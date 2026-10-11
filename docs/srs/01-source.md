@@ -1,0 +1,111 @@
+# Music Source — Software Requirements
+
+Prefix ID: `REQ-SRC-*`
+
+A *music source* is a local folder the user has given the app access to. Every song in the library comes
+from a music source.
+
+---
+
+### REQ-SRC-001: Add a folder as music source
+
+**Status:** Draft
+**Implementation:** _(none yet)_
+**Tests:** _(none yet)_
+
+**As a** listener
+**I want** to pick a folder on my computer and add it as a music source
+**So that** the songs inside it show up in my library
+
+**Acceptance Criteria:**
+- [ ] An "Add folder" action opens the browser's native folder picker (`showDirectoryPicker`).
+- [ ] After a folder is picked, it appears in the music source list with its name.
+- [ ] Adding a folder starts a scan of that folder (see `REQ-LIB-001`).
+- [ ] The user can add more than one folder.
+- [ ] Adding a folder that is already a source (same handle, checked with `isSameEntry`) does not create a duplicate; the user is told it is already added.
+- [ ] Cancelling the picker changes nothing and shows no error.
+
+**Notes:** Read access is enough here; write access is requested later, only for tag editing (`REQ-TAG-001`). Open question: when one folder is inside another, should the app warn or de-duplicate songs?
+
+---
+
+### REQ-SRC-002: Remember the list of added folders
+
+**Status:** Draft
+**Implementation:** _(none yet)_
+**Tests:** _(none yet)_
+
+**As a** listener
+**I want** the app to remember the folders I added
+**So that** I don't have to add them again every time I open it
+
+**Acceptance Criteria:**
+- [ ] Folder handles are stored in IndexedDB (they can't be stored in localStorage).
+- [ ] After a reload or browser restart, the music source list shows the same folders in the same order.
+- [ ] If stored data can't be read (e.g. site data was cleared), the app starts with an empty source list and does not crash.
+
+**Notes:** Pairs with `REQ-SRC-003` — the handle is remembered, but the browser may still ask for permission again.
+
+---
+
+### REQ-SRC-003: Restore folder permission
+
+**Status:** Draft
+**Implementation:** _(none yet)_
+**Tests:** _(none yet)_
+
+**As a** listener
+**I want** the app to remember that I gave it access to my folders, and to make re-granting easy when the browser asks again
+**So that** my library is usable right away when I come back
+
+**Acceptance Criteria:**
+- [ ] On startup, the app checks each stored folder with `queryPermission({ mode: 'read' })`.
+- [ ] Folders with `granted` permission work without any prompt.
+- [ ] If any folder is in the `prompt` state, the app shows one clear "Restore access" action; one click calls `requestPermission` for all of those folders. (The call needs a user gesture, so it can't run automatically on load.)
+- [ ] Each source shows its access state: available / needs access / denied.
+- [ ] Songs from a folder without access stay listed (from the cached index, `REQ-LIB-003`) but are marked unavailable. Trying to play one asks the user to restore access.
+- [ ] If permission is denied, the folder stays in the list in a "denied" state and can be retried or removed.
+
+**Notes:** Chrome 122+ can offer "Allow on every visit" persistent permissions; the app must work with or without it.
+
+---
+
+### REQ-SRC-004: Remove a music source
+
+**Status:** Draft
+**Implementation:** _(none yet)_
+**Tests:** _(none yet)_
+
+**As a** listener
+**I want** to remove a folder from my music sources
+**So that** its songs no longer appear in my library
+
+**Acceptance Criteria:**
+- [ ] Each source has a "Remove" action that asks for confirmation.
+- [ ] Removing a source deletes its stored handle and removes its songs from the library index.
+- [ ] Files on disk are never deleted or changed.
+- [ ] Songs from the removed source are removed from favorites and playlists, or kept as "missing" (to decide; see Notes).
+
+**Notes:** Inferred from "music source management"; not stated in draft.md. Open question: should favorites and playlist entries come back if the same folder is added again later?
+
+---
+
+### REQ-SRC-005: Rescan a music source
+
+**Status:** Draft
+**Implementation:** _(none yet)_
+**Tests:** _(none yet)_
+
+**As a** listener
+**I want** to rescan a folder
+**So that** songs I added, changed or deleted outside the app show up correctly in my library
+
+**Acceptance Criteria:**
+- [ ] Each source has a "Rescan" action, and there is a "Rescan all" action.
+- [ ] A rescan adds new files, updates changed files (different size or last-modified time) and removes deleted files from the index.
+- [ ] Unchanged songs keep their favorite and playlist entries.
+- [ ] Scan progress is shown (files scanned / songs found), and the app stays usable during the scan.
+
+**Notes:** Inferred; not stated in draft.md. Automatic rescan on startup could be a follow-up.
+
+---

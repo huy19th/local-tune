@@ -1,0 +1,101 @@
+# Local Tune — SRS Overview
+
+**Last updated:** 2026-10-11
+**Owner:** _(TBD)_
+**Source:** [`draft.md`](../../draft.md)
+
+## Product Goal
+
+Local Tune is a browser-based audio player for music files stored on the user's own machine. The user
+points it at one or more local folders, and it builds a browsable library (songs, albums, artists) from
+mp3, m4a, wav and flac files. Users can play the music, mark favorites, build playlists and edit song
+tags. Nothing is uploaded; everything stays on the device.
+
+## Feature Tracker
+
+Only tick an item when its requirement is `Implemented` or `Tested` in the module file **and** in the
+traceability matrix. An item without a Req ID is only an idea, not a commitment — write the requirement
+before writing code.
+
+### Music source management
+* [ ] Add folders as music source — `REQ-SRC-001`
+* [ ] Remember the list of added folders — `REQ-SRC-002`
+* [ ] Remember / restore folder permissions — `REQ-SRC-003`
+* [ ] Remove a music source — `REQ-SRC-004`
+* [ ] Rescan a music source — `REQ-SRC-005`
+
+### Library
+* [ ] Supported formats: mp3, m4a, wav, flac — `REQ-LIB-001`
+* [ ] Read song metadata (tags, duration, cover art) — `REQ-LIB-002`
+* [ ] Cache the library index between sessions — `REQ-LIB-003`
+* [ ] Songs view — `REQ-LIB-004`
+* [ ] Albums view — `REQ-LIB-005`
+* [ ] Artists view — `REQ-LIB-006`
+* [ ] Library search
+
+### Playback
+* [ ] Play a song (play/pause, seek, volume) — `REQ-PLAY-001`
+* [ ] Play queue (next/previous, auto-advance) — `REQ-PLAY-002`
+* [ ] Shuffle & repeat
+* [ ] OS media keys / Media Session integration
+
+### Favorites
+* [ ] Mark / unmark a song as favorite — `REQ-FAV-001`
+* [ ] Favorites view — `REQ-FAV-002`
+
+### Playlists
+* [ ] Create, rename, delete playlists — `REQ-PL-001`
+* [ ] Add, remove, reorder songs in a playlist — `REQ-PL-002`
+* [ ] Play a playlist — `REQ-PL-003`
+* [ ] Import / export playlists (m3u)
+
+### Tag editing
+* [ ] Edit a song's tags — `REQ-TAG-001`
+* [ ] Safe write-back of tags to the file — `REQ-TAG-002`
+* [ ] Batch-edit tags for multiple songs
+* [ ] Edit cover art
+
+### Quality — see [`nfr.md`](./nfr.md)
+* [ ] Browser compatibility & unsupported-browser message — `REQ-NFR-001`
+* [ ] Fully local / privacy — `REQ-NFR-002`
+* [ ] Large-library performance — `REQ-NFR-003`
+
+## Out of Scope
+
+_Proposed, needs confirmation — draft.md doesn't cover this._
+
+- Streaming services or any remote / cloud music source
+- Account system, cloud sync of favorites/playlists across devices
+- Native mobile or desktop apps (browser only)
+- Audio formats other than mp3, m4a, wav, flac (e.g. ogg, opus, wma)
+- Transcoding, audio effects / equalizer
+
+## Open Questions
+
+1. **Browsers:** Folder access and remembered permissions need the File System Access API, which only
+   desktop Chromium browsers (Chrome, Edge, Opera…) have. Is Chromium-only OK, or do Firefox/Safari
+   need a fallback (e.g. `<input webkitdirectory>`, without remembered folders)? See `REQ-NFR-001`.
+2. **WAV tag editing:** WAV has weak, inconsistent tag support (RIFF INFO / ID3 chunk). Should tag editing
+   cover WAV, or only mp3, m4a and flac? See `REQ-TAG-002`.
+3. **Favorites vs playlists:** Is "Favorites" a separate list (current assumption) or a built-in playlist?
+4. **Remove / rescan source** (`REQ-SRC-004`, `REQ-SRC-005`) are inferred from "music source management",
+   not stated in the draft — confirm.
+5. **Performance targets** in `REQ-NFR-003` are proposed numbers — confirm or adjust.
+
+## Modules
+
+| Module | File | ID prefix | Status |
+|---|---|---|---|
+| Music Source | `01-source.md` | `REQ-SRC-*` | active |
+| Library | `02-library.md` | `REQ-LIB-*` | active |
+| Playback | `03-playback.md` | `REQ-PLAY-*` | active |
+| Favorites | `04-favorites.md` | `REQ-FAV-*` | active |
+| Playlists | `05-playlists.md` | `REQ-PL-*` | active |
+| Tag Editor | `06-tags.md` | `REQ-TAG-*` | active |
+
+A `planned` module has no file yet — create it from the module template when writing its first requirement.
+
+## Links
+
+- Traceability matrix: [`traceability-matrix.md`](./traceability-matrix.md)
+- Non-functional requirements: [`nfr.md`](./nfr.md)

@@ -1,0 +1,35 @@
+# Traceability Matrix
+
+Source of truth for where each requirement is implemented, where it is tested, and its status.
+Always update it together with the matching SRS module file — the two must never disagree.
+
+| Req ID | Summary | File/Module | Method/Function | Test file | Status |
+|---|---|---|---|---|---|
+| REQ-SRC-001 | Add a folder as music source | | | | Draft |
+| REQ-SRC-002 | Remember the list of added folders | | | | Draft |
+| REQ-SRC-003 | Restore folder permission | | | | Draft |
+| REQ-SRC-004 | Remove a music source | | | | Draft |
+| REQ-SRC-005 | Rescan a music source | | | | Draft |
+| REQ-LIB-001 | Detect supported audio files (mp3, m4a, wav, flac) | | | | Draft |
+| REQ-LIB-002 | Read song metadata | | | | Draft |
+| REQ-LIB-003 | Cache the library index | | | | Draft |
+| REQ-LIB-004 | Songs view | | | | Draft |
+| REQ-LIB-005 | Albums view | | | | Draft |
+| REQ-LIB-006 | Artists view | | | | Draft |
+| REQ-PLAY-001 | Play a song | | | | Draft |
+| REQ-PLAY-002 | Play queue | | | | Draft |
+| REQ-FAV-001 | Mark a song as favorite | | | | Draft |
+| REQ-FAV-002 | Favorites view | | | | Draft |
+| REQ-PL-001 | Create, rename and delete playlists | | | | Draft |
+| REQ-PL-002 | Add, remove and reorder songs in a playlist | | | | Draft |
+| REQ-PL-003 | Play a playlist | | | | Draft |
+| REQ-TAG-001 | Edit a song's tags | | | | Draft |
+| REQ-TAG-002 | Safe write-back of tags | | | | Draft |
+| REQ-NFR-001 | Browser compatibility | | | | Draft |
+| REQ-NFR-002 | Fully local and private | | | | Draft |
+| REQ-NFR-003 | Large-library performance | | | | Draft |
+
+<!--
+Valid statuses: Draft | Approved | In Progress | Implemented | Tested
+Rule: whenever a requirement is added or changed in a module file, add or change its row here.
+-->
