@@ -1,6 +1,19 @@
 # Local Tune
 
 A browser-based local audio player. Requirements: [`docs/srs/00-overview.md`](docs/srs/00-overview.md).
+Implementation plan and phase results: [`docs/implementation-plan.md`](docs/implementation-plan.md).
+
+## Commands
+
+- `npm run dev` — dev server; `npm run build` — typecheck + production build
+- `npm run lint`, `npm run typecheck`
+- `npm test` — unit tests (Vitest, jsdom, fake-indexeddb)
+- `npm run test:e2e` — Playwright: Chromium runs everything, Firefox/WebKit only the unsupported-browser test;
+  Brave projects are added automatically when Brave is installed (path override: `BRAVE_PATH`)
+- `npm run fixtures` — regenerate `tests/fixtures/` (committed; only needed when the fixture set changes)
+
+E2E tests can't drive the native folder picker: use `copyFolderToOpfs()` from `e2e/helpers/opfs.ts` to get
+real directory handles from the Origin Private File System instead.
 
 ## SRS conventions for this project
 

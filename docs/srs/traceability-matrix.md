@@ -25,7 +25,7 @@ Always update it together with the matching SRS module file — the two must nev
 | REQ-PL-003 | Play a playlist | | | | Draft |
 | REQ-TAG-001 | Edit a song's tags | | | | Draft |
 | REQ-TAG-002 | Safe write-back of tags | | | | Draft |
-| REQ-NFR-001 | Browser compatibility | | | | Draft |
+| REQ-NFR-001 | Browser compatibility | `src/platform/support.ts`, `src/ui/UnsupportedBrowser.tsx` | `getMissingFeatures()`, `UnsupportedBrowser` | `src/platform/support.test.ts`, `src/app/App.test.tsx`, `e2e/unsupported-browser.spec.ts` | In Progress |
 | REQ-NFR-002 | Fully local and private | | | | Draft |
 | REQ-NFR-003 | Large-library performance | | | | Draft |
 

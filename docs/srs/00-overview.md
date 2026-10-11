@@ -67,16 +67,19 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
 - Streaming services or any remote / cloud music source
 - Account system, cloud sync of favorites/playlists across devices
 - Native mobile or desktop apps (browser only)
+- Firefox and Safari support (decided 2026-10-11; Chromium-only for now)
 - Audio formats other than mp3, m4a, wav, flac (e.g. ogg, opus, wma)
 - Transcoding, audio effects / equalizer
 
 ## Open Questions
 
-1. **Browsers:** Folder access and remembered permissions need the File System Access API, which only
-   desktop Chromium browsers (Chrome, Edge, Opera…) have. Is Chromium-only OK, or do Firefox/Safari
-   need a fallback (e.g. `<input webkitdirectory>`, without remembered folders)? See `REQ-NFR-001`.
+1. ~~**Browsers:** Chromium-only, or a Firefox/Safari fallback?~~ **Decided 2026-10-11: Chromium-only
+   for now.** Firefox/Safari get the unsupported-browser screen. A fallback can be added later as a new
+   requirement. See `REQ-NFR-001`.
 2. **WAV tag editing:** WAV has weak, inconsistent tag support (RIFF INFO / ID3 chunk). Should tag editing
    cover WAV, or only mp3, m4a and flac? See `REQ-TAG-002`.
+   *Spike S2 (2026-10-11):* writing WAV works and audio is unchanged, but the RIFF INFO chunk gets garbled
+   non-Latin text, which apps like Windows Explorer show. Details in `docs/implementation-plan.md` §8.
 3. **Favorites vs playlists:** Is "Favorites" a separate list (current assumption) or a built-in playlist?
 4. **Remove / rescan source** (`REQ-SRC-004`, `REQ-SRC-005`) are inferred from "music source management",
    not stated in the draft — confirm.
@@ -99,3 +102,4 @@ A `planned` module has no file yet — create it from the module template when w
 
 - Traceability matrix: [`traceability-matrix.md`](./traceability-matrix.md)
 - Non-functional requirements: [`nfr.md`](./nfr.md)
+- Implementation plan: [`../implementation-plan.md`](../implementation-plan.md)

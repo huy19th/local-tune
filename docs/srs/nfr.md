@@ -4,8 +4,10 @@ Prefix ID: `REQ-NFR-*`
 
 ### REQ-NFR-001: Browser compatibility
 
-**Status:** Draft
+**Status:** In Progress
 **Category:** Usability
+**Implementation:** `src/platform/support.ts → getMissingFeatures()`, `src/ui/UnsupportedBrowser.tsx → UnsupportedBrowser`, `src/app/App.tsx → App`
+**Tests:** `src/platform/support.test.ts`, `src/app/App.test.tsx`, `e2e/unsupported-browser.spec.ts`
 
 **Requirement:** The app runs in current desktop Chromium browsers (Chrome, Edge) that support the File
 System Access API (`showDirectoryPicker`, stored handles, `queryPermission` / `requestPermission`,
@@ -13,9 +15,10 @@ System Access API (`showDirectoryPicker`, stored handles, `queryPermission` / `r
 
 **Acceptance Criteria:**
 - [ ] All functional requirements pass in the latest stable Chrome and Edge on Windows and macOS.
-- [ ] Opening the app in Firefox or Safari shows the unsupported message and lists the supported browsers.
+- [x] Opening the app in Firefox or Safari shows the unsupported message and lists the supported browsers.
+- [x] Opening the app in Brave, which turns the File System Access API off by default, explains how to turn it on (`brave://flags/#file-system-access-api`).
 
-**Notes:** Open question 1 in `00-overview.md` — a limited fallback for Firefox/Safari may be wanted.
+**Notes:** Chromium-only decided on 2026-10-11 (question 1 in `00-overview.md`). No Firefox/Safari fallback for now; if one is wanted later, add it as a new requirement. Stays `In Progress` until the first criterion can be checked, i.e. once the functional requirements are built; E2E covers Chromium, Firefox and WebKit (Safari's engine) in CI. Brave criterion added 2026-10-11 after a user report; Brave E2E (default and with the API enabled) runs only on machines with Brave installed.
 
 ---
 

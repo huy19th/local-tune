@@ -43,6 +43,6 @@ Prefix ID: `REQ-TAG-*`
 - [ ] Writing uses `createWritable()`, which writes to a temporary file and only replaces the original on `close()`, so a failed or interrupted write leaves the original file intact.
 - [ ] For formats where editing isn't supported, the form is read-only and explains why.
 
-**Notes:** WAV support is an open question (`00-overview.md`, question 2). Needs tests with real sample files of each format.
+**Notes:** WAV support is an open question (`00-overview.md`, question 2). Writer: `taglib-wasm`, chosen in spike S2 — results and per-format quirks in `docs/implementation-plan.md` §8; the spike test `e2e/spike-tag-write.spec.ts` is the starting point for this requirement's tests.
 
 ---
