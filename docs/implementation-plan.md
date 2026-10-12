@@ -308,9 +308,39 @@ Carried over:
 
 | Criterion | Requirement | Phase |
 |---|---|---|
-| Adding a folder starts a scan (hook marked in `store.ts → addFolder()`) | `REQ-SRC-001` | 2 |
+| ~~Adding a folder starts a scan~~ — done in phase 2 | `REQ-SRC-001` | ~~2~~ |
 | Songs from folders without access are marked unavailable; playing one asks to restore access | `REQ-SRC-003` | 3 |
 | A denied folder can be removed | `REQ-SRC-003` | 6 (`REQ-SRC-004`) |
 
 **Manual check still needed:** the real picker and the real permission prompt (including Chrome's
 "Allow on every visit") can't be automated — check once by hand in Chrome and Edge.
+
+## 10. Phase 2 results (2026-10-12)
+
+Adding a folder now scans it in a Web Worker into IndexedDB; the Sources page shows each folder's song
+count from the cache, and live progress while scanning. `REQ-LIB-001`, `REQ-LIB-002` and `REQ-SRC-001` are
+`Tested`; `REQ-LIB-003` waits only for source removal (phase 6).
+
+- `src/features/library/scanner.ts` — walk, parse (`music-metadata`), batched writes, cover de-duplication by
+  SHA-256, and skipping files whose size + last-modified time are unchanged (ready for rescan, phase 6).
+- `src/workers/scan.worker.ts` — runs `scanSource()` and posts progress; writes to IndexedDB itself.
+- `src/features/library/store.ts` — per-source counts and scan state; starts one worker per scan.
+- Unit tests run the scanner in Node against the real fixtures; E2E runs the real worker in Chromium, and the
+  production build was checked once by hand.
+
+Findings:
+
+- **Junk files with audio extensions:** browsers set `File.type` from the extension and `music-metadata` trusts
+  it, so a corrupt `.mp3` "parses" with no audio stream instead of throwing. The scanner now rejects files
+  with neither codec nor duration. Unit-test fake files carry a MIME type, like real browser files.
+- **Worker crash:** a worker that failed to load left the scan "running" forever; `onerror` now ends it with an error.
+- **Dev server:** Vite reloaded the page the first time the worker loaded (new dependency discovered), killing the
+  scan. `optimizeDeps.include` in `vite.config.ts` pre-bundles the worker's dependencies. Production is unaffected.
+- **Scan cost:** the worker bundle is ~340 KB, loaded only when a scan runs.
+
+Open:
+
+| Item | Requirement | Phase |
+|---|---|---|
+| ~~A scan interrupted by closing the page leaves a partial index~~ — fixed 2026-10-12: folders without `lastScanAt` get a catch-up scan on startup / when access is restored (found via a folder added in the phase 1 build that stayed at 0 songs) | `REQ-LIB-003` | done |
+| Removing a source deletes its songs (and orphaned covers) | `REQ-LIB-003`, `REQ-SRC-004` | 6 |

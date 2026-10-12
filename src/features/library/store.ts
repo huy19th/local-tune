@@ -1,0 +1,123 @@
+import { useStore } from 'zustand'
+import { createStore } from 'zustand/vanilla'
+import { db, type LocalTuneDb } from '../../db/schema'
+import type { ScanMessage, ScanRequest } from '../../workers/scan.worker'
+import type { ScanProgress } from './scanner'
+
+export interface SourceLibrary {
+  /** Songs from this source in the library index. */
+  songCount: number
+  /** Present while a scan of this source is running. */
+  scanning?: ScanProgress
+  /** Result of the last scan in this session. */
+  lastScan?: ScanProgress
+  error?: string
+}
+
+export interface LibraryState {
+  bySource: Record<string, SourceLibrary>
+  /** Reads song counts from the cached index, without scanning (REQ-LIB-003). */
+  loadCounts(): Promise<void>
+  /** Scans a source in a worker; resolves when the scan ends (REQ-LIB-001..003). */
+  scanSource(sourceId: string, handle: FileSystemDirectoryHandle): Promise<void>
+  /**
+   * Scans sources that have access but have never finished a scan — added before scanning existed, or
+   * interrupted by closing the page. Each is tried at most once per session (REQ-LIB-003).
+   */
+  scanUnscanned(sources: readonly UnscannedCandidate[]): void
+}
+
+export interface UnscannedCandidate {
+  id: string
+  handle: FileSystemDirectoryHandle
+  access: PermissionState
+  lastScanAt?: number
+}
+
+export interface WorkerLike {
+  onmessage: ((event: MessageEvent<ScanMessage>) => void) | null
+  /** Fires when the worker script fails to load or throws outside the scan. */
+  onerror: ((event: ErrorEvent) => void) | null
+  postMessage(message: ScanRequest): void
+  terminate(): void
+}
+
+export interface LibraryDeps {
+  db: LocalTuneDb
+  createWorker: () => WorkerLike
+}
+
+/**
+ * @requirement REQ-LIB-001
+ * @requirement REQ-LIB-003
+ * @see docs/srs/02-library.md
+ */
+export function createLibraryStore(deps: LibraryDeps) {
+  return createStore<LibraryState>()((set, get) => {
+    const update = (sourceId: string, change: Partial<SourceLibrary>) => {
+      const current = get().bySource[sourceId] ?? { songCount: 0 }
+      set({ bySource: { ...get().bySource, [sourceId]: { ...current, ...change } } })
+    }
+
+    const catchUpTried = new Set<string>()
+
+    return {
+      bySource: {},
+
+      scanUnscanned(sources) {
+        for (const source of sources) {
+          if (source.access !== 'granted' || source.lastScanAt || catchUpTried.has(source.id)) continue
+          if (get().bySource[source.id]?.scanning) continue
+          catchUpTried.add(source.id)
+          void get().scanSource(source.id, source.handle)
+        }
+      },
+
+      async loadCounts() {
+        const sourceIds = (await deps.db.songs.orderBy('sourceId').uniqueKeys()) as string[]
+        const counts = await Promise.all(
+          sourceIds.map(async (id) => [id, await deps.db.songs.where('sourceId').equals(id).count()] as const),
+        )
+        const bySource = { ...get().bySource }
+        for (const [id, songCount] of counts) bySource[id] = { ...bySource[id], songCount }
+        set({ bySource })
+      },
+
+      scanSource(sourceId, handle) {
+        if (get().bySource[sourceId]?.scanning) return Promise.resolve()
+        update(sourceId, { scanning: { filesSeen: 0, songsFound: 0, skipped: 0 }, error: undefined })
+
+        return new Promise<void>((resolve) => {
+          const worker = deps.createWorker()
+          const finish = async (change: Partial<SourceLibrary>) => {
+            worker.terminate()
+            const songCount = await deps.db.songs.where('sourceId').equals(sourceId).count()
+            update(sourceId, { ...change, songCount, scanning: undefined })
+            resolve()
+          }
+          worker.onmessage = ({ data }) => {
+            if (data.type === 'progress') update(sourceId, { scanning: progressOf(data) })
+            else if (data.type === 'done') void finish({ lastScan: progressOf(data) })
+            else void finish({ error: data.message })
+          }
+          worker.onerror = (event) => {
+            event.preventDefault()
+            void finish({ error: event.message || 'the scanner stopped unexpectedly' })
+          }
+          worker.postMessage({ sourceId, handle })
+        })
+      },
+    }
+  })
+}
+
+const progressOf = ({ filesSeen, songsFound, skipped }: ScanProgress): ScanProgress => ({ filesSeen, songsFound, skipped })
+
+export const libraryStore = createLibraryStore({
+  db,
+  createWorker: () => new Worker(new URL('../../workers/scan.worker.ts', import.meta.url), { type: 'module' }),
+})
+
+export function useLibrary<T>(selector: (state: LibraryState) => T): T {
+  return useStore(libraryStore, selector)
+}

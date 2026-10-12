@@ -8,63 +8,64 @@ The library is the index of all songs found in the music sources (`01-source.md`
 
 ### REQ-LIB-001: Detect supported audio files
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/library/scanner.ts → audioFormatOf(), walkAudioFiles(), scanSource()`, `src/workers/scan.worker.ts`, `src/features/library/store.ts → scanSource()`
+**Tests:** `src/features/library/scanner.test.ts`, `src/features/library/store.test.ts`, `e2e/library.spec.ts`
 
 **As a** listener
 **I want** the app to find every supported audio file in my music folders
 **So that** my whole collection is in the library
 
 **Acceptance Criteria:**
-- [ ] Scanning covers the folder and all of its subfolders.
-- [ ] Files with the extensions `.mp3`, `.m4a`, `.wav` and `.flac` are added, ignoring case (e.g. `.MP3`).
-- [ ] All other files are ignored without error.
-- [ ] A file that can't be read or parsed is skipped and logged, and does not stop the scan.
-- [ ] Each song has a stable identity: source ID + relative path.
+- [x] Scanning covers the folder and all of its subfolders.
+- [x] Files with the extensions `.mp3`, `.m4a`, `.wav` and `.flac` are added, ignoring case (e.g. `.MP3`).
+- [x] All other files are ignored without error.
+- [x] A file that can't be read or parsed is skipped and logged, and does not stop the scan.
+- [x] Each song has a stable identity: source ID + relative path.
 
-**Notes:** The format list comes from draft.md. To decide: skip hidden/system folders (e.g. `.git`, `$RECYCLE.BIN`)?
+**Notes:** The format list comes from draft.md. Hidden folders (name starts with `.`) and Windows system folders (`$RECYCLE.BIN`, `System Volume Information`) are skipped — default chosen 2026-10-12, change if needed. A file counts as unreadable when parsing throws *or* finds no audio stream (browsers type files by extension, so a junk `.mp3` otherwise "parses").
 
 ---
 
 ### REQ-LIB-002: Read song metadata
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/library/scanner.ts → readSong()`
+**Tests:** `src/features/library/scanner.test.ts`, `e2e/library.spec.ts`
 
 **As a** listener
 **I want** each song to show its title, artist, album and cover art from its tags
 **So that** I can browse my music by what it is, not by file name
 
 **Acceptance Criteria:**
-- [ ] Reads tags from ID3v2 / ID3v1 (mp3), MP4 atoms (m4a), Vorbis comments (flac) and RIFF INFO / ID3 chunk (wav).
-- [ ] Fields read: title, artist, album, album artist, track number, disc number, year, genre, duration, embedded cover art.
-- [ ] Missing title → file name without extension; missing artist → "Unknown Artist"; missing album → "Unknown Album".
-- [ ] Duration is shown even when the tags have no duration field.
-- [ ] Non-ASCII text (e.g. Vietnamese, Japanese) displays correctly.
+- [x] Reads tags from ID3v2 / ID3v1 (mp3), MP4 atoms (m4a), Vorbis comments (flac) and RIFF INFO / ID3 chunk (wav).
+- [x] Fields read: title, artist, album, album artist, track number, disc number, year, genre, duration, embedded cover art.
+- [x] Missing title → file name without extension; missing artist → "Unknown Artist"; missing album → "Unknown Album".
+- [x] Duration is shown even when the tags have no duration field.
+- [x] Non-ASCII text (e.g. Vietnamese, Japanese) displays correctly.
 
-**Notes:** Likely uses a parsing library (e.g. `music-metadata`); decide during design.
+**Notes:** Uses `music-metadata` (`parseBlob`). Duration comes from the audio headers, not tags. Values are read and stored correctly (tested against `tests/fixtures/expected.json`); showing them is covered by the views (`REQ-LIB-004` onwards).
 
 ---
 
 ### REQ-LIB-003: Cache the library index
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** In Progress
+**Implementation:** `src/features/library/scanner.ts → scanSource()` (batched writes, skips unchanged files, records `lastScanAt`), `src/features/library/store.ts → loadCounts(), scanUnscanned()`
+**Tests:** `src/features/library/scanner.test.ts`, `src/features/library/store.test.ts`, `e2e/library.spec.ts`
 
 **As a** listener
 **I want** my library to appear immediately when I open the app
 **So that** I don't wait for a full scan every time
 
 **Acceptance Criteria:**
-- [ ] The song index (metadata, identity, size, last-modified time) is stored in IndexedDB.
-- [ ] On startup, the library is shown from the cache before any rescan.
-- [ ] Each cover image is stored once (not once per song) to limit storage.
+- [x] The song index (metadata, identity, size, last-modified time) is stored in IndexedDB.
+- [x] On startup, the library is shown from the cache before any rescan.
+- [x] Each cover image is stored once (not once per song) to limit storage.
+- [x] A folder that has never finished a scan (added before scanning existed, or the page was closed mid-scan) is scanned on startup, or as soon as its access is restored.
 - [ ] Removing a source removes its entries from the cache (`REQ-SRC-004`).
 
-**Notes:** —
+**Notes:** Stays `In Progress` until removing a source (`REQ-SRC-004`, phase 6) deletes its entries. Until the Songs view exists (phase 3), "shown from the cache" means the per-folder song counts on the Sources page.
 
 ---
 

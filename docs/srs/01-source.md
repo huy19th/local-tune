@@ -9,9 +9,9 @@ from a music source.
 
 ### REQ-SRC-001: Add a folder as music source
 
-**Status:** In Progress
-**Implementation:** `src/platform/fs.ts → pickDirectory()`, `src/features/sources/store.ts → addFolder()`, `src/features/sources/SourcesView.tsx → SourcesView`
-**Tests:** `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`
+**Status:** Tested
+**Implementation:** `src/platform/fs.ts → pickDirectory()`, `src/features/sources/store.ts → addFolder()`, `src/features/sources/SourcesView.tsx → SourcesView`; scan starts via `onSourceAdded` → `src/features/library/store.ts → scanSource()`
+**Tests:** `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`, `e2e/library.spec.ts`
 
 **As a** listener
 **I want** to pick a folder on my computer and add it as a music source
@@ -20,12 +20,12 @@ from a music source.
 **Acceptance Criteria:**
 - [x] An "Add folder" action opens the browser's native folder picker (`showDirectoryPicker`).
 - [x] After a folder is picked, it appears in the music source list with its name.
-- [ ] Adding a folder starts a scan of that folder (see `REQ-LIB-001`).
+- [x] Adding a folder starts a scan of that folder (see `REQ-LIB-001`).
 - [x] The user can add more than one folder.
 - [x] Adding a folder that is already a source (same handle, checked with `isSameEntry`) does not create a duplicate; the user is told it is already added.
 - [x] Cancelling the picker changes nothing and shows no error.
 
-**Notes:** Read access is enough here; write access is requested later, only for tag editing (`REQ-TAG-001`). Open question: when one folder is inside another, should the app warn or de-duplicate songs? Stays `In Progress` until phase 2 starts a scan when a folder is added (the only open criterion).
+**Notes:** Read access is enough here; write access is requested later, only for tag editing (`REQ-TAG-001`). Open question: when one folder is inside another, should the app warn or de-duplicate songs?
 
 ---
 

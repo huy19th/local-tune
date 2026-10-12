@@ -5,15 +5,15 @@ Always update it together with the matching SRS module file — the two must nev
 
 | Req ID | Summary | File/Module | Method/Function | Test file | Status |
 |---|---|---|---|---|---|
-| REQ-SRC-001 | Add a folder as music source | `src/platform/fs.ts`, `src/features/sources/store.ts`, `src/features/sources/SourcesView.tsx` | `pickDirectory()`, `addFolder()`, `SourcesView` | `src/features/sources/store.test.ts`, `e2e/sources.spec.ts` | In Progress |
+| REQ-SRC-001 | Add a folder as music source | `src/platform/fs.ts`, `src/features/sources/store.ts`, `src/features/sources/SourcesView.tsx` | `pickDirectory()`, `addFolder()`, `SourcesView` | `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`, `e2e/library.spec.ts` | Tested |
 | REQ-SRC-002 | Remember the list of added folders | `src/features/sources/repo.ts`, `src/features/sources/store.ts` | `dexieSourceRepo()`, `load()` | `src/features/sources/repo.test.ts`, `src/features/sources/store.test.ts`, `e2e/sources.spec.ts` | Tested |
 | REQ-SRC-003 | Restore folder permission | `src/platform/permissions.ts`, `src/features/sources/store.ts`, `src/features/sources/AccessBanner.tsx` | `queryReadAccess()`, `requestReadAccess()`, `restoreAccess()`, `AccessBanner` | `src/features/sources/store.test.ts`, `e2e/sources.spec.ts` | In Progress |
 | REQ-SRC-004 | Remove a music source | | | | Draft |
 | REQ-SRC-005 | Rescan a music source | | | | Draft |
 | REQ-SRC-006 | Welcome screen when there are no music sources | `src/features/sources/Welcome.tsx`, `src/features/sources/SourcesView.tsx`, `src/app/Shell.tsx` | `Welcome`, `SourcesView`, `Shell` | `e2e/welcome.spec.ts`, `src/app/App.test.tsx` | Tested |
-| REQ-LIB-001 | Detect supported audio files (mp3, m4a, wav, flac) | | | | Draft |
-| REQ-LIB-002 | Read song metadata | | | | Draft |
-| REQ-LIB-003 | Cache the library index | | | | Draft |
+| REQ-LIB-001 | Detect supported audio files (mp3, m4a, wav, flac) | `src/features/library/scanner.ts`, `src/workers/scan.worker.ts`, `src/features/library/store.ts` | `audioFormatOf()`, `walkAudioFiles()`, `scanSource()` | `src/features/library/scanner.test.ts`, `src/features/library/store.test.ts`, `e2e/library.spec.ts` | Tested |
+| REQ-LIB-002 | Read song metadata | `src/features/library/scanner.ts` | `readSong()` | `src/features/library/scanner.test.ts`, `e2e/library.spec.ts` | Tested |
+| REQ-LIB-003 | Cache the library index | `src/features/library/scanner.ts`, `src/features/library/store.ts` | `scanSource()`, `loadCounts()`, `scanUnscanned()` | `src/features/library/scanner.test.ts`, `src/features/library/store.test.ts`, `e2e/library.spec.ts` | In Progress |
 | REQ-LIB-004 | Songs view | | | | Draft |
 | REQ-LIB-005 | Albums view | | | | Draft |
 | REQ-LIB-006 | Artists view | | | | Draft |

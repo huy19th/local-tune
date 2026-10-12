@@ -3,6 +3,7 @@ import { createStore } from 'zustand/vanilla'
 import { db } from '../../db/schema'
 import { pickDirectory } from '../../platform/fs'
 import { queryReadAccess, requestReadAccess, type AccessState } from '../../platform/permissions'
+import { libraryStore } from '../library/store'
 import { dexieSourceRepo, type SourceRepo } from './repo'
 
 export interface Source {
@@ -11,6 +12,8 @@ export interface Source {
   handle: FileSystemDirectoryHandle
   order: number
   access: AccessState
+  /** When the last complete scan finished; unset if the folder has never been fully scanned. */
+  lastScanAt?: number
 }
 
 export interface Notice {
@@ -38,6 +41,8 @@ export interface SourcesDeps {
   requestAccess: (handle: FileSystemHandle) => Promise<AccessState>
   newId: () => string
   now: () => number
+  /** Called after a new folder is added — starts its scan (REQ-LIB-001). */
+  onSourceAdded?: (source: Source) => void
 }
 
 /**
@@ -72,6 +77,7 @@ export function createSourcesStore(deps: SourcesDeps) {
             name: r.name,
             handle: r.handle,
             order: r.order,
+            lastScanAt: r.lastScanAt,
             access: await deps.queryAccess(r.handle),
           })),
         )
@@ -108,8 +114,9 @@ export function createSourcesStore(deps: SourcesDeps) {
         const record = { id: deps.newId(), name: handle.name, handle, order, addedAt: deps.now() }
         await deps.repo.add(record)
         const access = await deps.queryAccess(handle)
-        set({ sources: [...get().sources, { ...record, access }], notice: null })
-        // Phase 2: start scanning the new folder here (REQ-LIB-001).
+        const source = { ...record, access }
+        set({ sources: [...get().sources, source], notice: null })
+        deps.onSourceAdded?.(source)
       },
 
       async restoreAccess(ids) {
@@ -157,6 +164,7 @@ export const sourcesStore = createSourcesStore({
   requestAccess: requestReadAccess,
   newId: () => crypto.randomUUID(),
   now: () => Date.now(),
+  onSourceAdded: (source) => void libraryStore.getState().scanSource(source.id, source.handle),
 })
 
 export function useSources<T>(selector: (state: SourcesState) => T): T {

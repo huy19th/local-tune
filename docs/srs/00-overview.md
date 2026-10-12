@@ -18,7 +18,7 @@ traceability matrix. An item without a Req ID is only an idea, not a commitment 
 before writing code.
 
 ### Music source management
-* [ ] Add folders as music source — `REQ-SRC-001`
+* [x] Add folders as music source — `REQ-SRC-001`
 * [x] Remember the list of added folders — `REQ-SRC-002`
 * [ ] Remember / restore folder permissions — `REQ-SRC-003`
 * [ ] Remove a music source — `REQ-SRC-004`
@@ -26,8 +26,8 @@ before writing code.
 * [x] Welcome screen when there are no music sources — `REQ-SRC-006`
 
 ### Library
-* [ ] Supported formats: mp3, m4a, wav, flac — `REQ-LIB-001`
-* [ ] Read song metadata (tags, duration, cover art) — `REQ-LIB-002`
+* [x] Supported formats: mp3, m4a, wav, flac — `REQ-LIB-001`
+* [x] Read song metadata (tags, duration, cover art) — `REQ-LIB-002`
 * [ ] Cache the library index between sessions — `REQ-LIB-003`
 * [ ] Songs view — `REQ-LIB-004`
 * [ ] Albums view — `REQ-LIB-005`

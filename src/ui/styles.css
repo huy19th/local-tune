@@ -58,7 +58,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   display: flex; align-items: center; gap: 12px; padding: 10px 12px;
   border-bottom: 1px solid var(--border);
 }
-.source-name { flex: 1; font-weight: 500; overflow-wrap: anywhere; }
+.source-main { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.source-name { font-weight: 500; overflow-wrap: anywhere; }
+.source-detail { font-size: 0.85rem; }
 .badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 999px; background: var(--surface); }
 .badge-granted { color: #2f9e44; }
 .badge-prompt { color: #e67700; }

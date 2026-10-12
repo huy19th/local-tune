@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { libraryStore } from '../features/library/store'
 import { AccessBanner, NoticeBar } from '../features/sources/AccessBanner'
 import { SourcesView } from '../features/sources/SourcesView'
 import { sourcesStore, useSources } from '../features/sources/store'
@@ -14,6 +15,9 @@ export function Shell() {
 
   useEffect(() => {
     void sourcesStore.getState().load()
+    void libraryStore.getState().loadCounts()
+    // Catch-up scans for folders that never finished one — on startup and when access is restored.
+    return sourcesStore.subscribe(({ sources }) => libraryStore.getState().scanUnscanned(sources))
   }, [])
 
   // Once sources have loaded, start on Songs — or on Sources (welcome screen) when there are no music

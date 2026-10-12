@@ -50,7 +50,7 @@ function permissions() {
   return perms
 }
 
-function setup(initial: SourceRecord[] = []) {
+function setup(initial: SourceRecord[] = [], extra: Partial<SourcesDeps> = {}) {
   const repo = memoryRepo(initial)
   const perms = permissions()
   const picks: (FileSystemDirectoryHandle | null | Error)[] = []
@@ -66,6 +66,7 @@ function setup(initial: SourceRecord[] = []) {
     requestAccess: (h) => perms.request(h),
     newId: () => `id-${++id}`,
     now: () => 1000,
+    ...extra,
   }
   return { store: createSourcesStore(deps), repo, perms, picks }
 }
@@ -116,6 +117,16 @@ describe('REQ-SRC-001: add a folder as music source', () => {
     await ctx.store.getState().addFolder()
     await ctx.store.getState().addFolder()
     expect(ctx.store.getState().sources).toHaveLength(2)
+  })
+
+  it('starts a scan of a newly added folder, but not of a duplicate (REQ-LIB-001)', async () => {
+    const added: string[] = []
+    const { store, picks } = setup([], { onSourceAdded: (s) => added.push(s.name) })
+    await store.getState().load()
+    picks.push(folder('/music/Jazz'), folder('/music/Jazz'))
+    await store.getState().addFolder()
+    await store.getState().addFolder()
+    expect(added).toEqual(['Jazz'])
   })
 
   it('changes nothing and shows nothing when the picker is cancelled', async () => {
