@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-10-11
+**Last updated:** 2026-10-12
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -19,10 +19,11 @@ before writing code.
 
 ### Music source management
 * [ ] Add folders as music source — `REQ-SRC-001`
-* [ ] Remember the list of added folders — `REQ-SRC-002`
+* [x] Remember the list of added folders — `REQ-SRC-002`
 * [ ] Remember / restore folder permissions — `REQ-SRC-003`
 * [ ] Remove a music source — `REQ-SRC-004`
 * [ ] Rescan a music source — `REQ-SRC-005`
+* [x] Welcome screen when there are no music sources — `REQ-SRC-006`
 
 ### Library
 * [ ] Supported formats: mp3, m4a, wav, flac — `REQ-LIB-001`

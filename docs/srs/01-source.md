@@ -9,40 +9,40 @@ from a music source.
 
 ### REQ-SRC-001: Add a folder as music source
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** In Progress
+**Implementation:** `src/platform/fs.ts → pickDirectory()`, `src/features/sources/store.ts → addFolder()`, `src/features/sources/SourcesView.tsx → SourcesView`
+**Tests:** `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`
 
 **As a** listener
 **I want** to pick a folder on my computer and add it as a music source
 **So that** the songs inside it show up in my library
 
 **Acceptance Criteria:**
-- [ ] An "Add folder" action opens the browser's native folder picker (`showDirectoryPicker`).
-- [ ] After a folder is picked, it appears in the music source list with its name.
+- [x] An "Add folder" action opens the browser's native folder picker (`showDirectoryPicker`).
+- [x] After a folder is picked, it appears in the music source list with its name.
 - [ ] Adding a folder starts a scan of that folder (see `REQ-LIB-001`).
-- [ ] The user can add more than one folder.
-- [ ] Adding a folder that is already a source (same handle, checked with `isSameEntry`) does not create a duplicate; the user is told it is already added.
-- [ ] Cancelling the picker changes nothing and shows no error.
+- [x] The user can add more than one folder.
+- [x] Adding a folder that is already a source (same handle, checked with `isSameEntry`) does not create a duplicate; the user is told it is already added.
+- [x] Cancelling the picker changes nothing and shows no error.
 
-**Notes:** Read access is enough here; write access is requested later, only for tag editing (`REQ-TAG-001`). Open question: when one folder is inside another, should the app warn or de-duplicate songs?
+**Notes:** Read access is enough here; write access is requested later, only for tag editing (`REQ-TAG-001`). Open question: when one folder is inside another, should the app warn or de-duplicate songs? Stays `In Progress` until phase 2 starts a scan when a folder is added (the only open criterion).
 
 ---
 
 ### REQ-SRC-002: Remember the list of added folders
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/sources/repo.ts → dexieSourceRepo()`, `src/features/sources/store.ts → load()`
+**Tests:** `src/features/sources/repo.test.ts`, `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`
 
 **As a** listener
 **I want** the app to remember the folders I added
 **So that** I don't have to add them again every time I open it
 
 **Acceptance Criteria:**
-- [ ] Folder handles are stored in IndexedDB (they can't be stored in localStorage).
-- [ ] After a reload or browser restart, the music source list shows the same folders in the same order.
-- [ ] If stored data can't be read (e.g. site data was cleared), the app starts with an empty source list and does not crash.
+- [x] Folder handles are stored in IndexedDB (they can't be stored in localStorage).
+- [x] After a reload or browser restart, the music source list shows the same folders in the same order.
+- [x] If stored data can't be read (e.g. site data was cleared), the app starts with an empty source list and does not crash.
 
 **Notes:** Pairs with `REQ-SRC-003` — the handle is remembered, but the browser may still ask for permission again.
 
@@ -50,23 +50,23 @@ from a music source.
 
 ### REQ-SRC-003: Restore folder permission
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** In Progress
+**Implementation:** `src/platform/permissions.ts → queryReadAccess(), requestReadAccess()`, `src/features/sources/store.ts → load(), restoreAccess()`, `src/features/sources/AccessBanner.tsx → AccessBanner`
+**Tests:** `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`
 
 **As a** listener
 **I want** the app to remember that I gave it access to my folders, and to make re-granting easy when the browser asks again
 **So that** my library is usable right away when I come back
 
 **Acceptance Criteria:**
-- [ ] On startup, the app checks each stored folder with `queryPermission({ mode: 'read' })`.
-- [ ] Folders with `granted` permission work without any prompt.
-- [ ] If any folder is in the `prompt` state, the app shows one clear "Restore access" action; one click calls `requestPermission` for all of those folders. (The call needs a user gesture, so it can't run automatically on load.)
-- [ ] Each source shows its access state: available / needs access / denied.
+- [x] On startup, the app checks each stored folder with `queryPermission({ mode: 'read' })`.
+- [x] Folders with `granted` permission work without any prompt.
+- [x] If any folder is in the `prompt` state, the app shows one clear "Restore access" action; one click calls `requestPermission` for all of those folders. (The call needs a user gesture, so it can't run automatically on load.)
+- [x] Each source shows its access state: available / needs access / denied.
 - [ ] Songs from a folder without access stay listed (from the cached index, `REQ-LIB-003`) but are marked unavailable. Trying to play one asks the user to restore access.
 - [ ] If permission is denied, the folder stays in the list in a "denied" state and can be retried or removed.
 
-**Notes:** Chrome 122+ can offer "Allow on every visit" persistent permissions; the app must work with or without it.
+**Notes:** Chrome 122+ can offer "Allow on every visit" persistent permissions; the app must work with or without it. Open criteria belong to later phases: unavailable songs need the library and player (phase 3); "removed" needs `REQ-SRC-004` (phase 6) — retrying a denied folder works now. Also: picking an already-added folder that lacks access restores its access instead of reporting a duplicate. The real permission prompt can only be checked by hand (E2E stubs it).
 
 ---
 
@@ -107,5 +107,27 @@ from a music source.
 - [ ] Scan progress is shown (files scanned / songs found), and the app stays usable during the scan.
 
 **Notes:** Inferred; not stated in draft.md. Automatic rescan on startup could be a follow-up.
+
+---
+
+### REQ-SRC-006: Welcome screen when there are no music sources
+
+**Status:** Tested
+**Implementation:** `src/features/sources/Welcome.tsx → Welcome`, `src/features/sources/SourcesView.tsx → SourcesView`, `src/app/Shell.tsx → Shell` (start page)
+**Tests:** `e2e/welcome.spec.ts`, `src/app/App.test.tsx`
+
+**As a** first-time listener
+**I want** the app to open on a welcome screen that explains what it does and lets me pick my music folder
+**So that** I know how to start and that my music stays on my computer
+
+**Acceptance Criteria:**
+- [x] When there are no music sources, the app opens on the Sources page instead of Songs.
+- [x] Instead of an empty list, the Sources page shows a short welcome: the app name, a one-line description, short facts about the app, a "Choose music folder" button and the supported formats.
+- [x] The facts only claim what the app does today: no account, nothing uploaded, music stays on this computer.
+- [x] "Choose music folder" opens the folder picker, like "Add folder" (`REQ-SRC-001`).
+- [x] After the first folder is added, the welcome is replaced by the normal source list.
+- [x] When at least one source exists, the app opens on Songs as before.
+
+**Notes:** Requested 2026-10-12 with a reference screenshot of another app's landing page (layout reference only; no copied text or branding). Trimmed the same day to keep text short, at the user's request. Adding a folder by drag and drop is a possible follow-up, not part of this requirement. Add "Works offline" to the facts once `REQ-NFR-002` is done.
 
 ---

@@ -45,11 +45,12 @@ describe('REQ-NFR-001: unsupported-browser screen', () => {
     expect(screen.getByText('brave://flags/#file-system-access-api')).toBeInTheDocument()
   })
 
-  it('shows the app shell when the API is available', () => {
+  it('shows the app shell when the API is available', async () => {
     installChromiumApis()
     render(<App />)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Songs' })).toBeInTheDocument()
+    // No sources stored yet, so it opens on the welcome screen (REQ-SRC-006).
+    expect(await screen.findByRole('heading', { name: 'Local Tune', level: 1 })).toBeInTheDocument()
   })
 })

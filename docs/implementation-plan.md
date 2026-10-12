@@ -288,3 +288,29 @@ Quirks to handle in phase 7:
 - Dexie schema v1 (`src/db/schema.ts`), matching the data model in section 2.
 - Test fixtures: `npm run fixtures` (ffmpeg via `ffmpeg-static`) generates `tests/fixtures/library` and
   `tests/fixtures/expected.json` (what a parser should read from each file).
+
+## 9. Phase 1 results (2026-10-12)
+
+Music sources work end to end: add folders, reload and keep them, and get access back with one click.
+`REQ-SRC-002` is `Tested`; `REQ-SRC-001` and `REQ-SRC-003` stay `In Progress` only for criteria that
+belong to later phases.
+
+- `src/platform/fs.ts`, `src/platform/permissions.ts` — the only code that calls the picker and permission APIs.
+- `src/features/sources/` — `repo.ts` (IndexedDB), `store.ts` (Zustand vanilla store with injected
+  dependencies, so it's unit-tested with fake handles), `SourcesView.tsx`, `AccessBanner.tsx`.
+- "Restore access" prompts for folders one by one, skips folders a previous prompt already granted (Chrome
+  can grant several at once), and if the browser blocks further prompts, asks the user to click again.
+- Picking an already-added folder that lacks access restores it instead of reporting a duplicate.
+- E2E: `e2e/helpers/fs-stubs.ts` stubs `showDirectoryPicker` (returns OPFS folders) and the permission
+  methods through an init script, so the app code has no test hooks.
+
+Carried over:
+
+| Criterion | Requirement | Phase |
+|---|---|---|
+| Adding a folder starts a scan (hook marked in `store.ts → addFolder()`) | `REQ-SRC-001` | 2 |
+| Songs from folders without access are marked unavailable; playing one asks to restore access | `REQ-SRC-003` | 3 |
+| A denied folder can be removed | `REQ-SRC-003` | 6 (`REQ-SRC-004`) |
+
+**Manual check still needed:** the real picker and the real permission prompt (including Chrome's
+"Allow on every visit") can't be automated — check once by hand in Chrome and Edge.
