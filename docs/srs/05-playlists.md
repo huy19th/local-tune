@@ -7,7 +7,7 @@ Prefix ID: `REQ-PL-*`
 ### REQ-PL-001: Create, rename and delete playlists
 
 **Status:** Tested
-**Implementation:** `src/features/playlists/store.ts → createPlaylistsStore(), nameProblem()`, `src/features/playlists/PlaylistsView.tsx → PlaylistsView, NewPlaylistButton`, `src/features/playlists/PlaylistPage.tsx → PlaylistPage`, `src/app/Shell.tsx → Shell`, `src/app/navigation.ts → navigationStore`, `src/ui/Dialog.tsx → NameDialog, ConfirmDialog`
+**Implementation:** `src/features/playlists/store.ts → createPlaylistsStore(), nameProblem(), playlistCoverIds()`, `src/features/playlists/PlaylistsView.tsx → PlaylistsView, NewPlaylistButton`, `src/ui/CardGrid.tsx → CardGrid, Card`, `src/ui/Cover.tsx → CoverMosaic`, `src/features/library/store.ts → useAlbumByKey()`, `src/features/playlists/PlaylistPage.tsx → PlaylistPage`, `src/app/Shell.tsx → Shell`, `src/app/navigation.ts → navigationStore`, `src/ui/Dialog.tsx → NameDialog, ConfirmDialog`
 **Tests:** `src/features/playlists/store.test.ts`, `e2e/playlists.spec.ts`
 
 **As a** listener
@@ -20,8 +20,9 @@ Prefix ID: `REQ-PL-*`
 - [x] Deleting a playlist never deletes song files.
 - [x] Playlists are stored in IndexedDB and survive a reload.
 - [x] All playlists are listed on the Playlists page (opened from the navigation); the navigation itself doesn't list them.
+- [x] The Playlists page shows the playlists as a grid; each card's picture is made of the album covers in the playlist.
 
-**Notes:** **Decided 2026-10-13 (default — change if needed):** two playlists can't have the same name, compared ignoring case and surrounding spaces ("Road trip" and " road TRIP" clash); renaming a playlist to a different case of its own name is fine. Names are trimmed. Playlists are sorted by name on the Playlists page, which also shows each one's song count and length. Creating a playlist from the Playlists page opens it. *Changed 2026-10-14 at the user's request:* playlists were also listed in the navigation under "Playlists"; now the user goes to the Playlists page to see them, and "Playlists" stays highlighted in the navigation while a playlist is open.
+**Notes:** **Decided 2026-10-13 (default — change if needed):** two playlists can't have the same name, compared ignoring case and surrounding spaces ("Road trip" and " road TRIP" clash); renaming a playlist to a different case of its own name is fine. Names are trimmed. Playlists are sorted by name on the Playlists page, which also shows each one's song count and length. Creating a playlist from the Playlists page opens it. *Changed 2026-10-14 at the user's request:* playlists were also listed in the navigation under "Playlists"; now the user goes to the Playlists page to see them, and "Playlists" stays highlighted in the navigation while a playlist is open. *Changed 2026-10-14 at the user's request:* the Playlists page is a grid of cards (like the Albums view) instead of a list. A card's picture comes from the albums of the playlist's songs still in the library, in playlist order: with fewer than 4 different albums, the first song's album cover; with 4 or more, the covers of the first 4 different albums, in a 2×2 square. Albums without cover art show the placeholder in their spot; a playlist with no song in the library shows only the placeholder.
 
 ---
 

@@ -2,6 +2,7 @@ import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import { db, type LocalTuneDb, type PlaylistRecord, type SongRecord } from '../../db/schema'
 import { formatDuration } from '../../ui/format'
+import type { Album } from '../library/grouping'
 
 export interface AddResult {
   /** Songs added to the end of the playlist. */
@@ -157,6 +158,29 @@ export function playlistSummary(playlist: PlaylistRecord, songById: ReadonlyMap<
   const count = playlist.songIds.length
   const duration = playlist.songIds.reduce((total, id) => total + (songById.get(id)?.duration ?? 0), 0)
   return `${count.toLocaleString()} ${count === 1 ? 'song' : 'songs'} · ${formatDuration(duration)}`
+}
+
+/**
+ * The album covers a playlist's card shows: the albums of its songs still in the library, in playlist order.
+ * With 4 albums or more, the covers of the first 4 (a 2×2 mosaic); with fewer, only the first song's album
+ * cover; none for a playlist with no song in the library. An album without cover art gives `undefined`.
+ *
+ * @requirement REQ-PL-001
+ * @see docs/srs/05-playlists.md
+ */
+export function playlistCoverIds(
+  playlist: PlaylistRecord,
+  songById: ReadonlyMap<string, SongRecord>,
+  albumByKey: ReadonlyMap<string, Album>,
+): (string | undefined)[] {
+  const albumKeys = new Set<string>()
+  for (const id of playlist.songIds) {
+    const song = songById.get(id)
+    if (song) albumKeys.add(song.albumKey)
+    if (albumKeys.size === 4) break
+  }
+  const keys = [...albumKeys]
+  return (keys.length < 4 ? keys.slice(0, 1) : keys).map((key) => albumByKey.get(key)?.coverId)
 }
 
 export const playlistsStore = createPlaylistsStore({ db, newId: () => crypto.randomUUID(), now: () => Date.now() })

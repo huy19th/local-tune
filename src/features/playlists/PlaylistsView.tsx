@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { navigationStore } from '../../app/navigation'
+import { Card, CardGrid } from '../../ui/CardGrid'
+import { CoverMosaic } from '../../ui/Cover'
 import { NameDialog } from '../../ui/Dialog'
 import { PlusIcon } from '../../ui/icons'
-import { useLibrary } from '../library/store'
-import { playlistsStore, playlistSummary, usePlaylists } from './store'
+import { useAlbumByKey, useLibrary } from '../library/store'
+import { playlistCoverIds, playlistsStore, playlistSummary, usePlaylists } from './store'
 
 /** "New playlist" button and its name dialog; opens the new playlist once created. */
 export function NewPlaylistButton({ className }: { className?: string }) {
@@ -30,8 +32,11 @@ export function NewPlaylistButton({ className }: { className?: string }) {
   )
 }
 
+/** Scroll position, kept while the user visits a playlist and comes back. */
+const scroll = { offset: 0 }
+
 /**
- * Every playlist with its song count and length.
+ * Grid of every playlist with its albums' covers, song count and length.
  *
  * @requirement REQ-PL-001
  * @see docs/srs/05-playlists.md
@@ -39,9 +44,10 @@ export function NewPlaylistButton({ className }: { className?: string }) {
 export function PlaylistsView() {
   const playlists = usePlaylists((s) => s.playlists)
   const songById = useLibrary((s) => s.songById)
+  const albumByKey = useAlbumByKey()
 
   return (
-    <section className="detail-page" aria-labelledby="playlists-heading">
+    <section className="library-view" aria-labelledby="playlists-heading">
       <header className="view-header">
         <h1 id="playlists-heading">Playlists</h1>
         <NewPlaylistButton className="primary new-playlist" />
@@ -52,20 +58,20 @@ export function PlaylistsView() {
           No playlists yet. Create one here, or use “Add to playlist” on any song, album or selection of songs.
         </p>
       ) : (
-        <ul className="playlist-list" aria-label="Playlists">
-          {playlists.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                className="playlist-row"
-                onClick={() => navigationStore.getState().open({ view: 'Playlists', playlistId: p.id })}
-              >
-                <span className="playlist-name">{p.name}</span>
-                <span className="muted">{playlistSummary(p, songById)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <CardGrid
+          items={playlists}
+          label="Playlists"
+          getKey={(p) => p.id}
+          renderCard={(p, coverSize) => (
+            <Card
+              cover={<CoverMosaic coverIds={playlistCoverIds(p, songById, albumByKey)} size={coverSize} />}
+              title={p.name}
+              subtitle={playlistSummary(p, songById)}
+              onClick={() => navigationStore.getState().open({ view: 'Playlists', playlistId: p.id })}
+            />
+          )}
+          scroll={scroll}
+        />
       )}
     </section>
   )

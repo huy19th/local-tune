@@ -36,3 +36,15 @@ export function Cover({ coverId, size }: { coverId?: string; size: number }) {
     </span>
   )
 }
+
+/** One cover, or four in a 2×2 square (a playlist's albums, REQ-PL-001). */
+export function CoverMosaic({ coverIds, size }: { coverIds: readonly (string | undefined)[]; size: number }) {
+  if (coverIds.length < 4) return <Cover coverId={coverIds[0]} size={size} />
+  return (
+    <span className="cover cover-mosaic" style={{ width: size, height: size }}>
+      {coverIds.slice(0, 4).map((coverId, i) => (
+        <Cover key={i} coverId={coverId} size={size / 2} />
+      ))}
+    </span>
+  )
+}

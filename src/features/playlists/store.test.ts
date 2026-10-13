@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createDb, type LocalTuneDb } from '../../db/schema'
-import { addedMessage, createPlaylistsStore } from './store'
+import { createDb, type LocalTuneDb, type PlaylistRecord, type SongRecord } from '../../db/schema'
+import type { Album } from '../library/grouping'
+import { addedMessage, createPlaylistsStore, playlistCoverIds } from './store'
 
 let db: LocalTuneDb
 afterEach(async () => {
@@ -69,6 +70,32 @@ describe('REQ-PL-001: create, rename and delete playlists', () => {
     const reloaded = reload()
     await reloaded.getState().load()
     expect(reloaded.getState().playlists).toEqual([])
+  })
+})
+
+describe('REQ-PL-001: playlist covers', () => {
+  // Songs s1…s6 on albums a, a, b, c, d, e; album "c" has no cover art.
+  const albumOf: Record<string, string> = { s1: 'a', s2: 'a', s3: 'b', s4: 'c', s5: 'd', s6: 'e' }
+  const songById = new Map(Object.entries(albumOf).map(([id, albumKey]) => [id, { id, albumKey } as SongRecord]))
+  const albumByKey = new Map(
+    ['a', 'b', 'c', 'd', 'e'].map((key) => [key, { key, coverId: key === 'c' ? undefined : `cover-${key}` } as Album]),
+  )
+  const coversOf = (...songIds: string[]) => playlistCoverIds({ songIds } as PlaylistRecord, songById, albumByKey)
+
+  it("shows the first song's album cover when the playlist has fewer than 4 albums", () => {
+    expect(coversOf('s3', 's1', 's2', 's5')).toEqual(['cover-b'])
+    expect(coversOf('s1')).toEqual(['cover-a'])
+  })
+
+  it('shows the covers of the first 4 albums, in playlist order, once it has 4 or more', () => {
+    expect(coversOf('s1', 's2', 's3', 's4', 's5', 's6')).toEqual(['cover-a', 'cover-b', undefined, 'cover-d'])
+    expect(coversOf('s6', 's5', 's1', 's3')).toEqual(['cover-e', 'cover-d', 'cover-a', 'cover-b'])
+  })
+
+  it('ignores songs no longer in the library, and has no cover when none is left', () => {
+    expect(coversOf('gone', 's5')).toEqual(['cover-d'])
+    expect(coversOf('gone')).toEqual([])
+    expect(coversOf()).toEqual([])
   })
 })
 

@@ -206,17 +206,22 @@ export function useLibrary<T>(selector: (state: LibraryState) => T): T {
 }
 
 // Albums and artists are derived from the song list, once per change of it, and shared by every view.
-let grouped: { songs: SongRecord[]; albums: Album[]; artists: Artist[] } | undefined
+let grouped:
+  | { songs: SongRecord[]; albums: Album[]; albumByKey: ReadonlyMap<string, Album>; artists: Artist[] }
+  | undefined
 function groupedLibrary(songs: SongRecord[]) {
   if (grouped?.songs !== songs) {
     const albums = groupAlbums(songs)
-    grouped = { songs, albums, artists: groupArtists(albums) }
+    grouped = { songs, albums, albumByKey: new Map(albums.map((a) => [a.key, a])), artists: groupArtists(albums) }
   }
   return grouped
 }
 
 /** Every album, sorted by name (REQ-LIB-005). */
 export const useAlbums = (): Album[] => groupedLibrary(useLibrary((s) => s.songs)).albums
+
+/** Every album by its key. */
+export const useAlbumByKey = (): ReadonlyMap<string, Album> => groupedLibrary(useLibrary((s) => s.songs)).albumByKey
 
 /** Every artist, sorted by name (REQ-LIB-006). */
 export const useArtists = (): Artist[] => groupedLibrary(useLibrary((s) => s.songs)).artists

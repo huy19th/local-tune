@@ -1,0 +1,96 @@
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+
+const MIN_CARD_WIDTH = 160
+const GAP = 20
+/** Height of the two text lines under a card's cover. */
+const CARD_TEXT_HEIGHT = 52
+
+/**
+ * A grid of square-cover cards that fills the width, virtualised by row (REQ-NFR-003). `scroll` keeps the
+ * scroll position while the user visits a detail page and comes back.
+ */
+export function CardGrid<T>({
+  items,
+  label,
+  getKey,
+  renderCard,
+  scroll,
+}: {
+  items: readonly T[]
+  label: string
+  getKey: (item: T) => string
+  renderCard: (item: T, coverSize: number) => ReactNode
+  scroll: { offset: number }
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const element = scrollRef.current
+    if (!element) return
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  const columns = Math.max(1, Math.floor((width + GAP) / (MIN_CARD_WIDTH + GAP)))
+  const cardWidth = Math.max(MIN_CARD_WIDTH, Math.floor((width - GAP * (columns - 1)) / columns))
+  const rowHeight = cardWidth + CARD_TEXT_HEIGHT + GAP
+
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns fresh functions each render
+  const virtualizer = useVirtualizer({
+    count: width ? Math.ceil(items.length / columns) : 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => rowHeight,
+    overscan: 3,
+  })
+  // Back on the grid: return to where the user was, once the grid has its full height.
+  const restored = useRef(false)
+  const gridReady = width > 0
+  useLayoutEffect(() => {
+    if (restored.current || !gridReady || !scrollRef.current) return
+    restored.current = true
+    scrollRef.current.scrollTop = scroll.offset
+  }, [gridReady, scroll])
+  useLayoutEffect(() => virtualizer.measure(), [virtualizer, rowHeight])
+
+  return (
+    <div className="library-scroll" ref={scrollRef} onScroll={(e) => (scroll.offset = e.currentTarget.scrollTop)}>
+      <ul aria-label={label} className="card-grid" style={{ height: virtualizer.getTotalSize() }}>
+        {virtualizer.getVirtualItems().flatMap((row) =>
+          items.slice(row.index * columns, (row.index + 1) * columns).map((item, column) => (
+            <li
+              key={getKey(item)}
+              style={{ width: cardWidth, transform: `translate(${column * (cardWidth + GAP)}px, ${row.start}px)` }}
+            >
+              {renderCard(item, cardWidth)}
+            </li>
+          )),
+        )}
+      </ul>
+    </div>
+  )
+}
+
+/** A cover with a title and a muted subtitle under it. */
+export function Card({
+  cover,
+  title,
+  subtitle,
+  onClick,
+  className = '',
+}: {
+  cover: ReactNode
+  title: string
+  subtitle: string
+  onClick: () => void
+  className?: string
+}) {
+  return (
+    <button type="button" className={`card ${className}`} onClick={onClick}>
+      {cover}
+      <span className="card-title">{title}</span>
+      <span className="card-subtitle muted">{subtitle}</span>
+    </button>
+  )
+}

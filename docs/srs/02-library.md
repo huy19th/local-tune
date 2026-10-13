@@ -96,7 +96,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 ### REQ-LIB-005: Albums view
 
 **Status:** Tested
-**Implementation:** `src/features/library/grouping.ts → groupAlbums()`, `src/features/library/store.ts → useAlbums()`, `src/features/library/AlbumsView.tsx → AlbumsView, AlbumCard`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/library/TrackList.tsx → TrackList`, `src/app/navigation.ts → navigationStore`
+**Implementation:** `src/features/library/grouping.ts → groupAlbums()`, `src/features/library/store.ts → useAlbums(), useAlbumByKey()`, `src/features/library/AlbumsView.tsx → AlbumsView, AlbumCard`, `src/ui/CardGrid.tsx → CardGrid, Card`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/library/TrackList.tsx → TrackList`, `src/app/navigation.ts → navigationStore`
 **Tests:** `src/features/library/grouping.test.ts`, `e2e/albums-artists.spec.ts`
 
 **As a** listener
@@ -117,7 +117,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 ### REQ-LIB-006: Artists view
 
 **Status:** Tested
-**Implementation:** `src/features/library/grouping.ts → groupArtists()`, `src/features/library/store.ts → useArtists()`, `src/features/library/ArtistsView.tsx → ArtistsView`, `src/features/library/ArtistPage.tsx → ArtistPage`, `src/features/library/TrackList.tsx → TrackList`
+**Implementation:** `src/features/library/grouping.ts → groupArtists()`, `src/features/library/store.ts → useArtists()`, `src/features/library/ArtistsView.tsx → ArtistsView`, `src/ui/CardGrid.tsx → CardGrid, Card`, `src/features/library/ArtistPage.tsx → ArtistPage`, `src/features/library/TrackList.tsx → TrackList`
 **Tests:** `src/features/library/grouping.test.ts`, `e2e/albums-artists.spec.ts`
 
 **As a** listener
@@ -125,7 +125,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 **So that** I can find everything by an artist I like
 
 **Acceptance Criteria:**
-- [x] Lists all artists alphabetically, with their album and song counts.
+- [x] Shows all artists alphabetically in a grid, each with a cover, name, and album and song counts.
 - [x] Opening an artist shows their albums and songs.
 - [x] The artist page has a "Play all" action.
 
@@ -133,6 +133,6 @@ The library is the index of all songs found in the music sources (`01-source.md`
 - **Artist vs album artist:** a song belongs only to the artist in its *artist* tag; the *album artist* tag is ignored here (it still groups albums, `REQ-LIB-005`). A compilation tagged "Various Artists" shows under each track artist with only their songs, and there is no "Various Artists" entry; a band's album with a guest track ("Band feat. X") shows under the band without that track. *Revised 2026-10-14:* counting the album artist too listed one artist twice when the two tags spell the name differently (e.g. artist "지다", album artist "JIDA"). The album page shows the album artist as a link only when an artist of that name exists.
 - **Several artists in one tag** ("A feat. B", "A; B", "A & B"): not split — the tag is one artist. Splitting would break names like "AC/DC" or "Simon & Garfunkel"; can be revisited later.
 
-Counts are the albums and songs the artist appears on by this rule. Names are compared ignoring case and surrounding spaces; "Unknown Artist" sorts last. The artist page lists albums oldest first (undated last); "Play all" plays the artist's songs album by album, in disc + track order. The artist list is virtualised (`REQ-NFR-003`); the artist page's song list is not — to check with the large-library benchmark in phase 8.
+Counts are the albums and songs the artist appears on by this rule. Names are compared ignoring case and surrounding spaces; "Unknown Artist" sorts last. The artist page lists albums oldest first (undated last); "Play all" plays the artist's songs album by album, in disc + track order. *Changed 2026-10-14 at the user's request:* the artists were a list of rows; now they are a grid like the Albums view, each card with a round cover (the first of the artist's albums that has cover art) above the name and counts. The artist grid is virtualised by row (`REQ-NFR-003`); the artist page's song list is not — to check with the large-library benchmark in phase 8.
 
 ---

@@ -4,7 +4,7 @@ import { addFixtureLibrary, insertIntoPlaylist, nav, nowPlaying, player, slowDow
 
 const playlistList = (page: Page) => page.getByRole('list', { name: 'Playlists', exact: true })
 /** Names on the Playlists page, in order. */
-const playlistNames = (page: Page) => playlistList(page).locator('.playlist-name')
+const playlistNames = (page: Page) => playlistList(page).locator('.card-title')
 
 /** Opens a playlist from the Playlists page (the navigation doesn't list playlists). */
 async function openPlaylist(page: Page, name: string) {
