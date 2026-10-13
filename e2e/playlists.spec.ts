@@ -2,7 +2,16 @@ import { expect, test, type Page } from '@playwright/test'
 import { setPermission } from './helpers/fs-stubs'
 import { addFixtureLibrary, insertIntoPlaylist, nav, nowPlaying, player, slowDown, songList, storedPlaylists } from './helpers/setup'
 
-const navPlaylists = (page: Page) => page.getByRole('list', { name: 'Your playlists' })
+const playlistList = (page: Page) => page.getByRole('list', { name: 'Playlists', exact: true })
+/** Names on the Playlists page, in order. */
+const playlistNames = (page: Page) => playlistList(page).locator('.playlist-name')
+
+/** Opens a playlist from the Playlists page (the navigation doesn't list playlists). */
+async function openPlaylist(page: Page, name: string) {
+  await nav(page).getByRole('button', { name: 'Playlists', exact: true }).click()
+  await playlistList(page).getByRole('button').filter({ has: page.getByText(name, { exact: true }) }).click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+}
 const playlistSongs = (page: Page) => page.getByRole('list', { name: 'Playlist songs' })
 const toast = (page: Page) => page.locator('.toast')
 const menu = (page: Page) => page.getByRole('menu', { name: 'Add to playlist' })
@@ -28,7 +37,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('REQ-PL-001: create, rename and delete playlists', () => {
-  test('creates, renames and deletes a playlist, listed in the navigation and kept after a reload', async ({ page }) => {
+  test('creates, renames and deletes a playlist, listed on the Playlists page and kept after a reload', async ({ page }) => {
     await nav(page).getByRole('button', { name: 'Playlists', exact: true }).click()
     await expect(page.getByText('No playlists yet.')).toBeVisible()
 
@@ -40,8 +49,12 @@ test.describe('REQ-PL-001: create, rename and delete playlists', () => {
 
     await createPlaylist(page, 'Road trip')
     await createPlaylist(page, 'Chill')
-    await expect(navPlaylists(page).getByRole('button')).toHaveText(['Chill', 'Road trip'])
-    await expect(navPlaylists(page).getByRole('button', { name: 'Chill' })).toHaveAttribute('aria-current', 'page')
+    // Playlists are listed on the Playlists page only, not in the navigation.
+    await expect(nav(page).getByRole('button', { name: 'Chill' })).toHaveCount(0)
+    await expect(nav(page).getByRole('button', { name: 'Playlists', exact: true })).toHaveAttribute('aria-current', 'page')
+    await nav(page).getByRole('button', { name: 'Playlists', exact: true }).click()
+    await expect(playlistNames(page)).toHaveText(['Chill', 'Road trip'])
+    await openPlaylist(page, 'Chill')
 
     // A name already used is refused, ignoring case.
     await page.getByRole('button', { name: 'Rename' }).click()
@@ -54,18 +67,19 @@ test.describe('REQ-PL-001: create, rename and delete playlists', () => {
 
     await expect.poll(async () => (await storedPlaylists(page)).map((p) => p.name)).toEqual(['Evening', 'Road trip'])
     await page.reload()
-    await expect(navPlaylists(page).getByRole('button')).toHaveText(['Evening', 'Road trip'])
+    await nav(page).getByRole('button', { name: 'Playlists', exact: true }).click()
+    await expect(playlistNames(page)).toHaveText(['Evening', 'Road trip'])
 
     // Deleting asks first; cancelling keeps the playlist.
-    await navPlaylists(page).getByRole('button', { name: 'Road trip' }).click()
+    await openPlaylist(page, 'Road trip')
     await page.getByRole('button', { name: 'Delete' }).click()
     await dialog(page, 'Delete playlist?').getByRole('button', { name: 'Cancel' }).click()
-    await expect(navPlaylists(page).getByRole('button')).toHaveCount(2)
+    await expect(page.getByRole('heading', { name: 'Road trip', level: 1 })).toBeVisible()
     await page.getByRole('button', { name: 'Delete' }).click()
     await expect(dialog(page, 'Delete playlist?')).toContainText('The songs stay in your library')
     await dialog(page, 'Delete playlist?').getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByRole('heading', { name: 'Playlists', level: 1 })).toBeVisible()
-    await expect(navPlaylists(page).getByRole('button')).toHaveText(['Evening'])
+    await expect(playlistNames(page)).toHaveText(['Evening'])
 
     // The songs are still there.
     await nav(page).getByRole('button', { name: 'Songs' }).click()
@@ -104,7 +118,7 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
     await menu(page).getByRole('menuitem', { name: 'Road trip' }).click()
     await expect(toast(page)).toHaveText(/Added 3 songs to “Road trip” \(1 already in it\)\./)
 
-    await navPlaylists(page).getByRole('button', { name: 'Road trip' }).click()
+    await openPlaylist(page, 'Road trip')
     await expect(playlistSongs(page).getByRole('listitem')).toHaveText([
       /Morning/,
       /Mùa thu Hà Nội|夜の歌/,
@@ -128,7 +142,7 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
     await createPlaylist(page, 'Mix')
     await nav(page).getByRole('button', { name: 'Songs' }).click()
     for (const title of ['Sunrise', 'Morning', 'Noon', 'Dusk']) await addSong(page, title, 'Mix')
-    await navPlaylists(page).getByRole('button', { name: 'Mix' }).click()
+    await openPlaylist(page, 'Mix')
     const rows = playlistSongs(page).getByRole('listitem')
     await expect(rows).toHaveText([/Sunrise/, /Morning/, /Noon/, /Dusk/])
 
@@ -156,7 +170,7 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
 
     await expect.poll(async () => (await storedPlaylists(page))[0]!.files).toEqual(['01 - Sunrise.mp3', '03 - Noon.flac', '04 - Dusk.wav'])
     await page.reload()
-    await navPlaylists(page).getByRole('button', { name: 'Mix' }).click()
+    await openPlaylist(page, 'Mix')
     await expect(rows).toHaveText([/Sunrise/, /Noon/, /Dusk/])
   })
 })
@@ -169,7 +183,7 @@ test.describe('REQ-PL-003: play a playlist', () => {
     await expect.poll(async () => (await storedPlaylists(page))[0]!.files).toHaveLength(3)
     await insertIntoPlaylist(page, 'Mix', 1, 'gone-source:Old/Lost Song.mp3')
     await page.reload()
-    await navPlaylists(page).getByRole('button', { name: 'Mix' }).click()
+    await openPlaylist(page, 'Mix')
 
     await expect(page.getByTestId('playlist-summary')).toHaveText(/^4 songs · 0:0[34]$/)
     const rows = playlistSongs(page).getByRole('listitem')
@@ -195,7 +209,7 @@ test.describe('REQ-PL-003: play a playlist', () => {
     await expect.poll(async () => (await storedPlaylists(page))[0]!.files).toHaveLength(2)
     await setPermission(page, 'My Music', 'prompt')
     await page.reload()
-    await navPlaylists(page).getByRole('button', { name: 'Mix' }).click()
+    await openPlaylist(page, 'Mix')
     await expect(playlistSongs(page).getByRole('listitem')).toHaveText([/Noon.*needs access/, /Sunrise.*needs access/])
   })
 })

@@ -10,7 +10,7 @@ import { libraryStore } from '../features/library/store'
 import { PlayerBar } from '../features/player/PlayerBar'
 import { PlaylistPage } from '../features/playlists/PlaylistPage'
 import { PlaylistsView } from '../features/playlists/PlaylistsView'
-import { playlistsStore, usePlaylists } from '../features/playlists/store'
+import { playlistsStore } from '../features/playlists/store'
 import { AccessBanner, NoticeBar } from '../features/sources/AccessBanner'
 import { SourcesView } from '../features/sources/SourcesView'
 import { sourcesStore, useSources } from '../features/sources/store'
@@ -21,9 +21,7 @@ export function Shell() {
   const route = useNavigation((s) => s.route)
   const sourcesStatus = useSources((s) => s.status)
   const hasSources = useSources((s) => s.sources.length > 0)
-  const playlists = usePlaylists((s) => s.playlists)
   const mainRef = useRef<HTMLElement>(null)
-  const playlistId = route && 'playlistId' in route ? route.playlistId : undefined
 
   useEffect(() => {
     void sourcesStore.getState().load()
@@ -57,27 +55,11 @@ export function Shell() {
             <li key={v}>
               <button
                 type="button"
-                aria-current={v === route?.view && !playlistId ? 'page' : undefined}
+                aria-current={v === route?.view ? 'page' : undefined}
                 onClick={() => navigationStore.getState().show(v)}
               >
                 {v}
               </button>
-              {/* REQ-PL-001: every playlist is listed in the navigation. */}
-              {v === 'Playlists' && playlists.length > 0 && (
-                <ul className="nav-playlists" aria-label="Your playlists">
-                  {playlists.map((p) => (
-                    <li key={p.id}>
-                      <button
-                        type="button"
-                        aria-current={p.id === playlistId ? 'page' : undefined}
-                        onClick={() => navigationStore.getState().show({ view: 'Playlists', playlistId: p.id })}
-                      >
-                        {p.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </li>
           ))}
         </ul>

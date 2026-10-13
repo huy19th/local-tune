@@ -19,9 +19,9 @@ Prefix ID: `REQ-PL-*`
 - [x] The user can rename and delete a playlist; deleting asks for confirmation.
 - [x] Deleting a playlist never deletes song files.
 - [x] Playlists are stored in IndexedDB and survive a reload.
-- [x] All playlists are listed in the navigation.
+- [x] All playlists are listed on the Playlists page (opened from the navigation); the navigation itself doesn't list them.
 
-**Notes:** **Decided 2026-10-13 (default — change if needed):** two playlists can't have the same name, compared ignoring case and surrounding spaces ("Road trip" and " road TRIP" clash); renaming a playlist to a different case of its own name is fine. Names are trimmed. Playlists are sorted by name, in the navigation (under "Playlists") and on the Playlists page, which also shows each one's song count and length. Creating a playlist from the Playlists page opens it.
+**Notes:** **Decided 2026-10-13 (default — change if needed):** two playlists can't have the same name, compared ignoring case and surrounding spaces ("Road trip" and " road TRIP" clash); renaming a playlist to a different case of its own name is fine. Names are trimmed. Playlists are sorted by name on the Playlists page, which also shows each one's song count and length. Creating a playlist from the Playlists page opens it. *Changed 2026-10-14 at the user's request:* playlists were also listed in the navigation under "Playlists"; now the user goes to the Playlists page to see them, and "Playlists" stays highlighted in the navigation while a playlist is open.
 
 ---
 

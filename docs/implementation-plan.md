@@ -411,7 +411,8 @@ Favorites and playlists. `REQ-FAV-001`, `REQ-FAV-002`, `REQ-PL-001`, `REQ-PL-002
 - `src/features/playlists/` — `store.ts` (create / rename / delete with name checks, add / remove / move, the
   "added / already in" message), `AddToPlaylistMenu` (song row, album, artist, Songs selection; "New playlist…"),
   `PlaylistsView`, `PlaylistPage` (count + total length, Play, Rename, Delete, drag and drop with `@dnd-kit/sortable`,
-  keyboard reordering included). Playlists are listed in the navigation under "Playlists".
+  keyboard reordering included). Playlists are listed on the Playlists page only (the navigation listed them too
+  until 2026-10-14, removed at the user's request).
 - `src/features/player/queue.ts` — `queueSkippingUnavailable()`: playlists leave unavailable songs out of
   the queue; a clicked one stays (to ask for access), and an all-unavailable list is queued whole for the same reason.
 - Songs view: checkbox per row (shift-click for a range, "Select all") and a selection bar with "Add to playlist".

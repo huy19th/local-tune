@@ -359,9 +359,6 @@ button.danger { background: #e03131; border-color: #e03131; }
 }
 .toast button { border: 0; background: transparent; color: inherit; font-size: 1.2rem; padding: 0 6px; }
 
-.nav-playlists { margin: 2px 0 6px 12px !important; }
-.nav-playlists button { padding: 5px 12px; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
 .songs-view .notice { margin: 12px 0 0; }
 .notice .notice-action { flex: none; border: 1px solid var(--border); font-size: inherit; padding: 6px 12px; }
 
