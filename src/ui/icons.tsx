@@ -1,6 +1,6 @@
 // Small inline icons. All decorative: buttons carry their own accessible names.
 
-type IconProps = { size?: number }
+export type IconProps = { size?: number }
 
 const Svg = ({ size = 20, children }: IconProps & { children: React.ReactNode }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="currentColor">
@@ -125,5 +125,33 @@ export const DragIcon = (p: IconProps) => (
     <circle cx="15" cy="12" r="1.6" />
     <circle cx="9" cy="18" r="1.6" />
     <circle cx="15" cy="18" r="1.6" />
+  </Svg>
+)
+
+export const AlbumIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path fillRule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
+  </Svg>
+)
+
+export const ArtistIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" />
+  </Svg>
+)
+
+export const PlaylistIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="2" y="4" width="13" height="2.4" rx="1.2" />
+    <rect x="2" y="10" width="13" height="2.4" rx="1.2" />
+    <rect x="2" y="16" width="8" height="2.4" rx="1.2" />
+    <path d="M17 4.6a.6.6 0 0 1 .6-.6H22v2.6h-2.6v11a3 3 0 1 1-2.4-2.94z" />
+  </Svg>
+)
+
+export const FolderIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M2 6a2 2 0 0 1 2-2h5.2a2 2 0 0 1 1.4.6l1.6 1.6H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" />
   </Svg>
 )

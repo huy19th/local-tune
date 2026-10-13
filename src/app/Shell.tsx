@@ -14,8 +14,18 @@ import { playlistsStore } from '../features/playlists/store'
 import { AccessBanner, NoticeBar } from '../features/sources/AccessBanner'
 import { SourcesView } from '../features/sources/SourcesView'
 import { sourcesStore, useSources } from '../features/sources/store'
+import { AlbumIcon, ArtistIcon, FolderIcon, HeartIcon, NoteIcon, PlaylistIcon, type IconProps } from '../ui/icons'
 import { Toast } from '../ui/Toast'
-import { navigationStore, useNavigation, VIEWS, type Route } from './navigation'
+import { navigationStore, useNavigation, VIEWS, type Route, type View } from './navigation'
+
+const VIEW_ICONS: Record<View, (p: IconProps) => React.ReactNode> = {
+  Songs: NoteIcon,
+  Albums: AlbumIcon,
+  Artists: ArtistIcon,
+  Favorites: HeartIcon,
+  Playlists: PlaylistIcon,
+  Sources: FolderIcon,
+}
 
 export function Shell() {
   const route = useNavigation((s) => s.route)
@@ -49,19 +59,26 @@ export function Shell() {
   return (
     <div className="shell">
       <nav className="nav" aria-label="Main">
-        <div className="brand">Local Tune</div>
+        <div className="brand">
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={34} height={34} />
+          Local Tune
+        </div>
         <ul>
-          {VIEWS.map((v) => (
-            <li key={v}>
-              <button
-                type="button"
-                aria-current={v === route?.view ? 'page' : undefined}
-                onClick={() => navigationStore.getState().show(v)}
-              >
-                {v}
-              </button>
-            </li>
-          ))}
+          {VIEWS.map((v) => {
+            const Icon = VIEW_ICONS[v]
+            return (
+              <li key={v}>
+                <button
+                  type="button"
+                  aria-current={v === route?.view ? 'page' : undefined}
+                  onClick={() => navigationStore.getState().show(v)}
+                >
+                  <Icon size={26} />
+                  {v}
+                </button>
+              </li>
+            )
+          })}
         </ul>
       </nav>
       <main className="main" ref={mainRef}>
