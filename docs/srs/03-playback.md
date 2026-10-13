@@ -2,8 +2,9 @@
 
 Prefix ID: `REQ-PLAY-*`
 
-draft.md doesn't list playback features, but a player has to play music. These are the minimum needed;
-extras (shuffle, repeat, media keys) are ideas in the Feature Tracker.
+draft.md doesn't list playback features, but a player has to play music. REQ-PLAY-001 and -002 are the
+minimum needed; shuffle and loop (REQ-PLAY-003, -004) were requested by the user on 2026-10-14. Media keys
+are still an idea in the Feature Tracker.
 
 ---
 
@@ -39,10 +40,58 @@ extras (shuffle, repeat, media keys) are ideas in the Feature Tracker.
 
 **Acceptance Criteria:**
 - [x] Playing a song from a list (songs, album, artist, favorites, playlist) puts that list in the queue, starting at the chosen song.
-- [x] When a song ends, the next one starts automatically; playback stops after the last song.
+- [x] When a song ends, the next one starts automatically; playback stops after the last song (unless looping, see REQ-PLAY-004).
 - [x] "Next" and "Previous" buttons work; one click on "Previous" goes to the previous song, however far into the current song (on the first song it restarts it).
 - [x] The user can see the queue.
 
 **Notes:** "Previous" changed 2026-10-13 at the user's request: it used to restart the current song once more than 3 seconds had played, which needed a second click to go back. The queue comes from `playList(songIds, start)`; the album, artist, favorites and playlist views will call the same function in their phases (tested from the Songs view now). Auto-advance never prompts for permission (no click to prompt from): songs from folders without access are skipped with a message.
 
 ---
+
+### REQ-PLAY-003: Shuffle
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → toggleShuffle(), playList(), shuffledOrder()`, `src/features/player/PlayerBar.tsx → PlayerBar`
+**Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+
+**As a** listener
+**I want** to play the queue in a random order
+**So that** I hear my music in a different order each time
+
+**Acceptance Criteria:**
+- [x] The player bar has a Shuffle button that turns shuffle on and off and shows whether it is on.
+- [x] With shuffle on, playing a song from a list plays that song first, then every other song of the list once, in a random order.
+- [x] Turning shuffle on while a song plays keeps that song playing and shuffles the songs after it.
+- [x] Turning shuffle off goes back to the list order and keeps the current song playing; playback goes on from its place in the list.
+- [x] The queue panel shows the songs in the order they will play.
+- [x] Shuffle is remembered between sessions.
+
+**Notes:** Defaults chosen 2026-10-14 (the user's request was "play queue in random order when enabled"; change if
+needed): the current song is never interrupted by toggling shuffle, and the setting is remembered like the volume.
+With loop list on, the queue starts again in the same shuffled order (it is not reshuffled). The setting is stored
+in the `settings` table under `shuffle`.
+
+---
+
+### REQ-PLAY-004: Loop
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → cycleLoop(), next(), previous()`, `src/features/player/PlayerBar.tsx → PlayerBar`, `src/ui/icons.tsx → LoopIcon`
+**Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+
+**As a** listener
+**I want** to loop the queue or the current song
+**So that** music keeps playing without me starting it again
+
+**Acceptance Criteria:**
+- [x] One Loop button in the player bar cycles through: off → loop list → loop one song → off. It shows the current mode.
+- [x] Loop list: after the last song of the queue, the first one plays; "Next" on the last song goes to the first, and "Previous" on the first song goes to the last.
+- [x] Loop one song: when the current song ends, it plays again from the start.
+- [x] With loop one song, "Next" and "Previous" still change the song.
+- [x] Off: playback stops after the last song (REQ-PLAY-002).
+- [x] The loop mode is remembered between sessions.
+
+**Notes:** Defaults chosen 2026-10-14 (change if needed): skipping with Next/Previous while looping one song moves to
+the other song (and keeps looping that one); "Previous" wrapping to the last song with loop list on. A song that
+fails to play is skipped as in REQ-PLAY-001, wrapping round with loop list on; if every song in the queue fails,
+playback stops instead of looping forever. The mode is stored in the `settings` table under `loop`.

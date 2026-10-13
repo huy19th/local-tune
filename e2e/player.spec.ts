@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { installFsStubs, pickFolder, setPermission } from './helpers/fs-stubs'
 import { copyFolderToOpfs, FIXTURE_LIBRARY } from './helpers/opfs'
+import { readTable } from './helpers/setup'
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const songList = (page: Page) => page.getByRole('list', { name: 'Songs' })
@@ -16,6 +17,10 @@ async function slowDown(page: Page) {
     audio.addEventListener('loadstart', () => (audio.playbackRate = 0.1))
   })
 }
+
+/** A stored setting. Poll it before a reload: the UI updates first and the write lands right after. */
+const savedSetting = async (page: Page, key: string) =>
+  (await readTable<{ key: string; value: unknown }>(page, 'settings')).find((s) => s.key === key)?.value
 
 const audioState = (page: Page) =>
   page.evaluate(() => {
@@ -144,6 +149,73 @@ test.describe('REQ-PLAY-002: play queue', () => {
     await expect(queue.locator('[aria-current="true"]')).toContainText('Sunrise')
     await queue.getByRole('button', { name: /Dusk/ }).click()
     await expect(nowPlaying(page)).toHaveText('Dusk')
+  })
+})
+
+test.describe('REQ-PLAY-003: shuffle', () => {
+  test('plays the chosen song first, and turning it off restores the list order', async ({ page }) => {
+    await slowDown(page)
+    const shuffle = player(page).getByRole('button', { name: 'Shuffle' })
+    await expect(shuffle).toHaveAttribute('aria-pressed', 'false')
+    await shuffle.click()
+    await expect(shuffle).toHaveAttribute('aria-pressed', 'true')
+
+    await page.getByRole('button', { name: 'Play Noon' }).click()
+    await expect(nowPlaying(page)).toHaveText('Noon')
+    await player(page).getByRole('button', { name: 'Queue' }).click()
+    const queueTitles = page.getByRole('complementary', { name: 'Queue' }).locator('.queue-title')
+    await expect(queueTitles).toHaveCount(9)
+    await expect(queueTitles.first()).toHaveText('Noon')
+
+    await shuffle.click()
+    const listTitles = await songList(page).locator('.song-title').allInnerTexts()
+    await expect(queueTitles).toHaveText(listTitles)
+    await expect(nowPlaying(page)).toHaveText('Noon')
+  })
+
+  test('is remembered after a reload', async ({ page }) => {
+    const shuffle = player(page).getByRole('button', { name: 'Shuffle' })
+    await shuffle.click()
+    await expect.poll(() => savedSetting(page, 'shuffle')).toBe(true)
+    await page.reload()
+    await expect(player(page).getByRole('button', { name: 'Shuffle' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+test.describe('REQ-PLAY-004: loop', () => {
+  test('one button cycles off → list → one song → off, and is remembered after a reload', async ({ page }) => {
+    await player(page).getByRole('button', { name: 'Loop: off' }).click()
+    await player(page).getByRole('button', { name: 'Loop: list' }).click()
+    await expect(player(page).getByRole('button', { name: 'Loop: one song' })).toBeVisible()
+    await expect.poll(() => savedSetting(page, 'loop')).toBe('one')
+    await page.reload()
+    await player(page).getByRole('button', { name: 'Loop: one song' }).click()
+    await expect(player(page).getByRole('button', { name: 'Loop: off' })).toBeVisible()
+  })
+
+  test('loop list: starts the queue again after the last song', async ({ page }) => {
+    await player(page).getByRole('button', { name: 'Loop: off' }).click()
+    const rows = songList(page).getByRole('listitem')
+    const first = await rows.nth(0).locator('.song-title').innerText()
+    await rows.nth(8).getByRole('button', { name: /^Play / }).click()
+    await expect(nowPlaying(page)).toHaveText(first, { timeout: 5_000 })
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false)
+  })
+
+  test('loop one song: plays the same song again when it ends', async ({ page }) => {
+    await player(page).getByRole('button', { name: 'Loop: off' }).click()
+    await player(page).getByRole('button', { name: 'Loop: list' }).click()
+    await page.evaluate(() => {
+      const audio = document.querySelector('audio')!
+      ;(window as unknown as { endedCount: number }).endedCount = 0
+      audio.addEventListener('ended', () => (window as unknown as { endedCount: number }).endedCount++)
+    })
+    await page.getByRole('button', { name: 'Play Sunrise' }).click()
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { endedCount: number }).endedCount), { timeout: 5_000 })
+      .toBeGreaterThanOrEqual(2)
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false)
   })
 })
 

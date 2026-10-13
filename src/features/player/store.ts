@@ -14,6 +14,11 @@ export interface AudioLike {
 
 export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused'
 
+/** `all` loops the queue, `one` loops the current song (REQ-PLAY-004). */
+export type LoopMode = 'off' | 'all' | 'one'
+
+const LOOP_MODES: readonly LoopMode[] = ['off', 'all', 'one']
+
 export interface PlayerState {
   /** Song IDs in play order. */
   queue: string[]
@@ -25,8 +30,11 @@ export interface PlayerState {
   volume: number
   error: string | null
   queueOpen: boolean
+  /** When on, `queue` holds the list in a random order (REQ-PLAY-003). */
+  shuffle: boolean
+  loop: LoopMode
 
-  /** Restores the saved volume and starts listening to the audio element. Call once. */
+  /** Restores the saved volume, shuffle and loop, and starts listening to the audio element. Call once. */
   init(): Promise<void>
   /** Replaces the queue with `songIds` and plays from `start` (REQ-PLAY-002). Call from a click. */
   playList(songIds: string[], start: number): Promise<void>
@@ -39,6 +47,9 @@ export interface PlayerState {
   setVolume(volume: number): void
   toggleQueue(): void
   dismissError(): void
+  toggleShuffle(): void
+  /** Cycles off → loop list → loop one song → off. */
+  cycleLoop(): void
 }
 
 export interface PlayerDeps {
@@ -51,6 +62,8 @@ export interface PlayerDeps {
   describe(songId: string): string
   urls: { create(file: File): string; revoke(url: string): void }
   settings: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> }
+  /** Random number in [0, 1) for shuffling; defaults to Math.random. */
+  random?: () => number
 }
 
 const DEFAULT_VOLUME = 0.8
@@ -64,19 +77,49 @@ function reasonOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
+/** Positions 0..length-1 in a random order, with `first` (when it is one of them) kept at the front. */
+function shuffledOrder(length: number, first: number, random: () => number): number[] {
+  const rest = Array.from({ length }, (_, i) => i).filter((i) => i !== first)
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[rest[i], rest[j]] = [rest[j]!, rest[i]!]
+  }
+  return first >= 0 && first < length ? [first, ...rest] : rest
+}
+
 /**
  * @requirement REQ-PLAY-001
  * @requirement REQ-PLAY-002
+ * @requirement REQ-PLAY-003
+ * @requirement REQ-PLAY-004
  * @see docs/srs/03-playback.md
  */
 export function createPlayerStore(deps: PlayerDeps) {
   return createStore<PlayerState>()((set, get) => {
     const { audio } = deps
+    const random = deps.random ?? Math.random
     let objectUrl: string | null = null
     /** Increases with every load, so results of an outdated load are ignored. */
     let loadToken = 0
     /** Songs that failed in a row; stops skipping once the whole queue has failed. */
     let failuresInARow = 0
+    /** The list as it was given; `queue` is this list, shuffled when shuffle is on. */
+    let listOrder: string[] = []
+    /** For each queue position, the song's position in `listOrder`. */
+    let positions: number[] = []
+
+    /** Sets the queue from `listOrder`, shuffled or not, with the song at list position `current` as the current one. */
+    const arrange = (current: number) => {
+      positions = get().shuffle ? shuffledOrder(listOrder.length, current, random) : listOrder.map((_, i) => i)
+      set({ queue: positions.map((i) => listOrder[i]!), index: current < 0 ? -1 : positions.indexOf(current) })
+    }
+
+    /** The position after `index`, wrapping round when the queue loops; -1 when there is none. */
+    const after = (index: number) => {
+      const { queue, loop } = get()
+      if (index < queue.length - 1) return index + 1
+      return loop === 'all' ? 0 : -1
+    }
 
     const stop = () => {
       audio.pause()
@@ -89,11 +132,12 @@ export function createPlayerStore(deps: PlayerDeps) {
       const { queue } = get()
       failuresInARow++
       set({ error: `Couldn't play “${deps.describe(queue[index]!)}”: ${reasonOf(err)}.` })
-      if (failuresInARow >= queue.length || index >= queue.length - 1) {
+      const nextIndex = after(index)
+      if (failuresInARow >= queue.length || nextIndex < 0) {
         set({ status: 'paused' })
         return
       }
-      void load(index + 1, false)
+      void load(nextIndex, false)
     }
 
     const load = async (index: number, fromClick: boolean) => {
@@ -138,20 +182,33 @@ export function createPlayerStore(deps: PlayerDeps) {
       volume: DEFAULT_VOLUME,
       error: null,
       queueOpen: false,
+      shuffle: false,
+      loop: 'off',
 
       async init() {
-        const saved = await deps.settings.get('volume')
+        const [saved, savedShuffle, savedLoop] = await Promise.all(
+          ['volume', 'shuffle', 'loop'].map((key) => deps.settings.get(key)),
+        )
         const volume = typeof saved === 'number' && saved >= 0 && saved <= 1 ? saved : DEFAULT_VOLUME
         audio.volume = volume
-        set({ volume })
+        // REQ-PLAY-003, REQ-PLAY-004: shuffle and loop are remembered between sessions
+        const loop = LOOP_MODES.find((mode) => mode === savedLoop) ?? 'off'
+        set({ volume, shuffle: savedShuffle === true, loop })
 
         audio.addEventListener('timeupdate', () => set({ currentTime: audio.currentTime }))
         audio.addEventListener('durationchange', () =>
           set({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }),
         )
         audio.addEventListener('ended', () => {
-          const { index, queue } = get()
-          if (index < queue.length - 1) void load(index + 1, false)
+          const { index, loop } = get()
+          if (loop === 'one') {
+            // REQ-PLAY-004: play the same song again, from the file already loaded
+            audio.currentTime = 0
+            void audio.play().then(() => set({ status: 'playing' }), (err) => fail(index, loadToken, err))
+            return
+          }
+          const nextIndex = after(index)
+          if (nextIndex >= 0) void load(nextIndex, false)
           else stop() // REQ-PLAY-002: playback stops after the last song
         })
         // Decoding errors surface here rather than from play().
@@ -167,8 +224,10 @@ export function createPlayerStore(deps: PlayerDeps) {
 
       async playList(songIds, start) {
         failuresInARow = 0
-        set({ queue: [...songIds], error: null })
-        await load(start, true)
+        listOrder = [...songIds]
+        arrange(start) // REQ-PLAY-003: when shuffled, the chosen song plays first
+        set({ error: null })
+        await load(get().index, true)
       },
 
       async jumpTo(index) {
@@ -190,21 +249,22 @@ export function createPlayerStore(deps: PlayerDeps) {
         }
       },
 
+      // Moves on even when looping one song: the user asked for another song.
       async next() {
-        const { index, queue } = get()
-        if (index < queue.length - 1) await get().jumpTo(index + 1)
+        const { index } = get()
+        if (index < 0) return
+        const nextIndex = after(index)
+        if (nextIndex >= 0) await get().jumpTo(nextIndex)
       },
 
       // Always goes back one song, however far into the current one (user request 2026-10-13);
-      // only the first song in the queue restarts instead.
+      // the first song in the queue restarts instead, unless the queue loops (then the last song plays).
       async previous() {
-        const { index } = get()
+        const { index, queue, loop } = get()
         if (index < 0) return
-        if (index === 0) {
-          get().seek(0)
-          return
-        }
-        await get().jumpTo(index - 1)
+        if (index > 0) await get().jumpTo(index - 1)
+        else if (loop === 'all' && queue.length > 1) await get().jumpTo(queue.length - 1)
+        else get().seek(0)
       },
 
       seek(seconds) {
@@ -225,6 +285,21 @@ export function createPlayerStore(deps: PlayerDeps) {
 
       dismissError() {
         set({ error: null })
+      },
+
+      // The current song keeps playing; only the order of the other songs changes.
+      toggleShuffle() {
+        const shuffle = !get().shuffle
+        const { index } = get()
+        set({ shuffle })
+        arrange(index >= 0 ? positions[index]! : -1)
+        void deps.settings.set('shuffle', shuffle)
+      },
+
+      cycleLoop() {
+        const loop = LOOP_MODES[(LOOP_MODES.indexOf(get().loop) + 1) % LOOP_MODES.length]!
+        set({ loop })
+        void deps.settings.set('loop', loop)
       },
     }
   })

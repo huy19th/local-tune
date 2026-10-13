@@ -64,7 +64,7 @@ input[type='range'] { accent-color: var(--accent); }
 }
 .icon-button:hover:not(:disabled) { background: var(--border); }
 .icon-button:disabled { opacity: 0.35; cursor: default; }
-.icon-button[aria-pressed='true'] { color: var(--accent); }
+.icon-button:is([aria-pressed='true'], .is-active) { color: var(--accent); }
 .play-button { width: 40px; height: 40px; background: var(--text); color: var(--bg); }
 .play-button:hover:not(:disabled) { background: var(--text); transform: scale(1.05); }
 

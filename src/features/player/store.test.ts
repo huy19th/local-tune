@@ -40,7 +40,7 @@ interface FakeSong {
   noAccess?: boolean
 }
 
-function setup(songs: Record<string, FakeSong>, saved: Record<string, unknown> = {}) {
+function setup(songs: Record<string, FakeSong>, saved: Record<string, unknown> = {}, random?: () => number) {
   const audio = fakeAudio()
   const settings = new Map(Object.entries(saved))
   const log = { created: [] as string[], revoked: [] as string[], accessRequests: [] as string[], grantOnRequest: true }
@@ -68,6 +68,7 @@ function setup(songs: Record<string, FakeSong>, saved: Record<string, unknown> =
       revoke: (url) => void log.revoked.push(url),
     },
     settings: { get: async (k) => settings.get(k), set: async (k, v) => void settings.set(k, v) },
+    random,
   }
   const store = createPlayerStore(deps)
   return { store, audio, settings, log, deps }
@@ -274,6 +275,182 @@ describe('REQ-PLAY-002: play queue', () => {
     expect(store.getState().queueOpen).toBe(true)
     store.getState().toggleQueue()
     expect(store.getState().queueOpen).toBe(false)
+  })
+})
+
+const fiveSongs = () =>
+  ({ a: { title: 'A' }, b: { title: 'B' }, c: { title: 'C' }, d: { title: 'D' }, e: { title: 'E' } }) as Record<string, FakeSong>
+/** Makes the shuffle predictable. */
+const alwaysZero = () => 0
+
+describe('REQ-PLAY-003: shuffle', () => {
+  it('is off by default', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    expect(store.getState().shuffle).toBe(false)
+  })
+
+  it('plays the chosen song first, then the rest of the list in a random order', async () => {
+    const { store } = setup(fiveSongs(), {}, alwaysZero)
+    await store.getState().init()
+    store.getState().toggleShuffle()
+    await store.getState().playList(['a', 'b', 'c', 'd', 'e'], 1)
+    expect(store.getState().queue).toEqual(['b', 'c', 'd', 'e', 'a'])
+    expect(store.getState().index).toBe(0)
+    expect(current(store)).toBe('b')
+  })
+
+  it('queues every song exactly once', async () => {
+    const { store } = setup(fiveSongs())
+    await store.getState().init()
+    store.getState().toggleShuffle()
+    await store.getState().playList(['a', 'b', 'c', 'd', 'e'], 3)
+    expect(current(store)).toBe('d')
+    expect([...store.getState().queue].sort()).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+
+  it('turning it on keeps the current song playing and shuffles the others after it', async () => {
+    const { store, log } = setup(fiveSongs(), {}, alwaysZero)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c', 'd', 'e'], 2)
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['c', 'b', 'd', 'e', 'a'])
+    expect(store.getState().index).toBe(0)
+    expect(log.created).toHaveLength(1) // the song was not reloaded
+  })
+
+  it('turning it off goes back to the list order, at the current song', async () => {
+    const { store } = setup(fiveSongs(), {}, alwaysZero)
+    await store.getState().init()
+    store.getState().toggleShuffle()
+    await store.getState().playList(['a', 'b', 'c', 'd', 'e'], 1)
+    await store.getState().next() // c
+    await store.getState().next() // d
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['a', 'b', 'c', 'd', 'e'])
+    expect(current(store)).toBe('d')
+    expect(store.getState().index).toBe(3)
+  })
+
+  it('handles a list with the same song twice', async () => {
+    const { store } = setup(songs(), {}, alwaysZero)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'a'], 2)
+    store.getState().toggleShuffle()
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['a', 'b', 'a'])
+    expect(store.getState().index).toBe(2)
+  })
+
+  it('is remembered between sessions', async () => {
+    const first = setup(songs())
+    await first.store.getState().init()
+    first.store.getState().toggleShuffle()
+    expect(first.settings.get('shuffle')).toBe(true)
+
+    const next = setup(songs(), { shuffle: true })
+    await next.store.getState().init()
+    expect(next.store.getState().shuffle).toBe(true)
+  })
+})
+
+describe('REQ-PLAY-004: loop', () => {
+  it('cycles off → list → one song → off, and is remembered between sessions', async () => {
+    const { store, settings } = setup(songs())
+    await store.getState().init()
+    expect(store.getState().loop).toBe('off')
+    store.getState().cycleLoop()
+    expect(store.getState().loop).toBe('all')
+    store.getState().cycleLoop()
+    expect(store.getState().loop).toBe('one')
+    expect(settings.get('loop')).toBe('one')
+    store.getState().cycleLoop()
+    expect(store.getState().loop).toBe('off')
+
+    const next = setup(songs(), { loop: 'all' })
+    await next.store.getState().init()
+    expect(next.store.getState().loop).toBe('all')
+    const invalid = setup(songs(), { loop: 'forever' })
+    await invalid.store.getState().init()
+    expect(invalid.store.getState().loop).toBe('off')
+  })
+
+  it('loop list: starts the queue again after the last song', async () => {
+    const { store, audio } = setup(songs(), { loop: 'all' })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 1)
+    audio.emit('ended')
+    await flush()
+    expect(current(store)).toBe('a')
+    expect(store.getState().status).toBe('playing')
+  })
+
+  it('loop list: "Next" on the last song goes to the first, "Previous" on the first to the last', async () => {
+    const { store } = setup(songs(), { loop: 'all' })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 2)
+    await store.getState().next()
+    expect(current(store)).toBe('a')
+    await store.getState().previous()
+    expect(current(store)).toBe('c')
+  })
+
+  it('loop list: keeps the shuffled order when it starts again', async () => {
+    const { store, audio } = setup(fiveSongs(), { loop: 'all', shuffle: true }, alwaysZero)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c', 'd', 'e'], 1)
+    const order = [...store.getState().queue]
+    await store.getState().jumpTo(4)
+    audio.emit('ended')
+    await flush()
+    expect(store.getState().queue).toEqual(order)
+    expect(store.getState().index).toBe(0)
+  })
+
+  it('loop list: a failing last song moves on to the first', async () => {
+    const list = songs()
+    list.b!.missing = true
+    const { store } = setup(list, { loop: 'all' })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 1)
+    await flush()
+    expect(current(store)).toBe('a')
+    expect(store.getState().status).toBe('playing')
+  })
+
+  it('loop list: stops when every song in the queue fails', async () => {
+    const list = songs()
+    for (const song of Object.values(list)) song.missing = true
+    const { store } = setup(list, { loop: 'all' })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 1)
+    await flush()
+    expect(store.getState().status).toBe('paused')
+  })
+
+  it('loop one song: plays the current song again when it ends, without reloading the file', async () => {
+    const { store, audio, log } = setup(songs(), { loop: 'one' })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    audio.currentTime = 99
+    audio.paused = true // the browser pauses at the end
+    audio.emit('ended')
+    await flush()
+    expect(current(store)).toBe('a')
+    expect(audio.currentTime).toBe(0)
+    expect(audio.paused).toBe(false)
+    expect(store.getState().status).toBe('playing')
+    expect(log.created).toHaveLength(1)
+  })
+
+  it('loop one song: "Next" and "Previous" still change the song', async () => {
+    const { store } = setup(songs(), { loop: 'one' })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    await store.getState().next()
+    expect(current(store)).toBe('b')
+    await store.getState().previous()
+    expect(current(store)).toBe('a')
   })
 })
 

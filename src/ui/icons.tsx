@@ -35,6 +35,36 @@ export const PreviousIcon = (p: IconProps) => (
   </Svg>
 )
 
+export const ShuffleIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path
+      d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.9-1.6 4-3.5M13 10.5C14.1 8.6 15.4 7 17 7h3"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <path d="M18 4.5v5l3-2.5zM18 14.5v5l3-2.5z" />
+  </Svg>
+)
+
+/** Loop icon; `one` adds a small "1" for looping a single song. */
+export const LoopIcon = ({ one = false, ...p }: IconProps & { one?: boolean }) => (
+  <Svg {...p}>
+    <path
+      d="M5 12V10a3 3 0 0 1 3-3h10M19 12v2a3 3 0 0 1-3 3H6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <path d="M16 4v6l3.5-3zM8 14v6l-3.5-3z" />
+    {one && (
+      <path d="M10.5 10.5 12 9.3v5.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    )}
+  </Svg>
+)
+
 export const VolumeIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.6A1 1 0 0 0 14 18.3V5.7a1 1 0 0 0-1.6-.8L8 8.5H5a1 1 0 0 0-1 1z" />

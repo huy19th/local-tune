@@ -1,16 +1,22 @@
 import { useStore } from 'zustand'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, VolumeIcon } from '../../ui/icons'
+import { LoopIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, VolumeIcon } from '../../ui/icons'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { libraryStore } from '../library/store'
 import { playerStore, useCurrentSong, usePlayer } from './player'
+import type { LoopMode } from './store'
+
+const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: list', one: 'Loop: one song' }
 
 /**
- * Always-visible player: now playing (with its favorite toggle), transport controls, seek bar, volume, queue.
+ * Always-visible player: now playing (with its favorite toggle), transport controls (with shuffle and loop),
+ * seek bar, volume, queue.
  *
  * @requirement REQ-PLAY-001
  * @requirement REQ-PLAY-002
+ * @requirement REQ-PLAY-003
+ * @requirement REQ-PLAY-004
  * @requirement REQ-FAV-001
  * @see docs/srs/03-playback.md
  */
@@ -24,6 +30,8 @@ export function PlayerBar() {
   const queueLength = usePlayer((s) => s.queue.length)
   const queueOpen = usePlayer((s) => s.queueOpen)
   const error = usePlayer((s) => s.error)
+  const shuffle = usePlayer((s) => s.shuffle)
+  const loop = usePlayer((s) => s.loop)
   const player = playerStore.getState()
 
   const duration = playerDuration || song?.duration || 0
@@ -59,6 +67,16 @@ export function PlayerBar() {
 
       <div className="transport">
         <div className="transport-buttons">
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Shuffle"
+            title="Shuffle"
+            aria-pressed={shuffle}
+            onClick={() => player.toggleShuffle()}
+          >
+            <ShuffleIcon size={18} />
+          </button>
           <button type="button" className="icon-button" aria-label="Previous" disabled={!hasSong} onClick={() => void player.previous()}>
             <PreviousIcon />
           </button>
@@ -75,10 +93,19 @@ export function PlayerBar() {
             type="button"
             className="icon-button"
             aria-label="Next"
-            disabled={!hasSong || index >= queueLength - 1}
+            disabled={!hasSong || (index >= queueLength - 1 && loop !== 'all')}
             onClick={() => void player.next()}
           >
             <NextIcon />
+          </button>
+          <button
+            type="button"
+            className={loop === 'off' ? 'icon-button' : 'icon-button is-active'}
+            aria-label={LOOP_LABELS[loop]}
+            title={LOOP_LABELS[loop]}
+            onClick={() => player.cycleLoop()}
+          >
+            <LoopIcon size={18} one={loop === 'one'} />
           </button>
         </div>
         <div className="seek">
