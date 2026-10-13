@@ -32,7 +32,7 @@ export function SongsView() {
   const scanning = useLibrary((s) => Object.values(s.bySource).some((l) => l.scanning))
   const currentId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
   const isPlaying = usePlayer((s) => s.status === 'playing')
-  const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'artist', descending: false })
+  const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'title', descending: false })
 
   const sorted = useMemo(() => sortSongs(songs, sort.key, sort.descending), [songs, sort])
   const accessBySource = useMemo(() => new Map(sources.map((s) => [s.id, s.access])), [sources])

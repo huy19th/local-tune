@@ -9,8 +9,8 @@ export const compareDiscTrack = (a: SongRecord, b: SongRecord) =>
   (a.disc ?? 1) - (b.disc ?? 1) || (a.track ?? 0) - (b.track ?? 0) || collator.compare(a.title, b.title)
 
 /**
- * Sorts songs for the Songs view. Ties fall back to artist, album, disc, track, title — so albums
- * stay in order when sorting by artist or album.
+ * Sorts songs for the Songs view. Ties fall back to title (always A→Z, even when the main sort is
+ * reversed), then artist, album, disc, track.
  *
  * @requirement REQ-LIB-004
  * @see docs/srs/02-library.md
@@ -27,6 +27,7 @@ export function sortSongs(songs: readonly SongRecord[], key: SortKey, descending
     }
   }
   const tieBreak = (a: SongRecord, b: SongRecord) =>
+    collator.compare(a.title, b.title) ||
     collator.compare(a.artist, b.artist) ||
     collator.compare(a.album, b.album) ||
     compareDiscTrack(a, b)

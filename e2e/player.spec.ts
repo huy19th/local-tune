@@ -47,14 +47,18 @@ test.describe('REQ-LIB-004: Songs view', () => {
 
   test('sorts by a column, and reverses on a second click', async ({ page }) => {
     const rows = songList(page).getByRole('listitem')
-    // Default: by artist, albums in track order.
-    await expect(rows.nth(1)).toContainText('Sunrise')
-    await expect(rows.nth(2)).toContainText('Morning')
-
-    await page.getByRole('button', { name: 'Sort by title' }).click()
+    // Default: by title, A→Z.
     await expect(rows.first()).toContainText('Dusk')
+    await expect(rows.nth(1)).toContainText('Morning')
     await page.getByRole('button', { name: 'Sort by title' }).click()
     await expect(rows.first()).toContainText('夜の歌')
+
+    // Other columns: ties sorted by title, A→Z even when reversed.
+    await page.getByRole('button', { name: 'Sort by artist' }).click()
+    const tones = rows.filter({ hasText: 'The Test Tones' }).locator('.song-title')
+    await expect(tones).toHaveText(['Dusk', 'Morning', 'Noon', 'Sunrise', 'Upper Case Extension'])
+    await page.getByRole('button', { name: 'Sort by artist' }).click()
+    await expect(tones).toHaveText(['Dusk', 'Morning', 'Noon', 'Sunrise', 'Upper Case Extension'])
   })
 })
 
@@ -101,7 +105,7 @@ test.describe('REQ-PLAY-001: play a song', () => {
     await slowDown(page)
     await page.getByRole('button', { name: 'Play Sunrise' }).click()
     await expect(player(page).getByRole('alert')).toHaveText(/Couldn't play “Sunrise”: the file was moved or deleted\./)
-    await expect(nowPlaying(page)).toHaveText('Morning')
+    await expect(nowPlaying(page)).toHaveText('Upper Case Extension')
   })
 })
 
@@ -121,14 +125,14 @@ test.describe('REQ-PLAY-002: play queue', () => {
 
   test('"Next" and "Previous" move through the queue', async ({ page }) => {
     await slowDown(page)
-    await page.getByRole('button', { name: 'Play Morning' }).click()
-    await expect(nowPlaying(page)).toHaveText('Morning')
-    await player(page).getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('button', { name: 'Play Noon' }).click()
     await expect(nowPlaying(page)).toHaveText('Noon')
+    await player(page).getByRole('button', { name: 'Next' }).click()
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
     // Well into the song: one click still goes back a song.
     await page.evaluate(() => (document.querySelector('audio')!.currentTime = 0.8))
     await player(page).getByRole('button', { name: 'Previous' }).click()
-    await expect(nowPlaying(page)).toHaveText('Morning')
+    await expect(nowPlaying(page)).toHaveText('Noon')
   })
 
   test('shows the queue, and plays a song picked from it', async ({ page }) => {

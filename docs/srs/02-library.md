@@ -82,12 +82,14 @@ The library is the index of all songs found in the music sources (`01-source.md`
 **Acceptance Criteria:**
 - [x] Lists every song in the library with title, artist, album and duration.
 - [x] Can sort by title, artist, album, duration and date added.
+- [x] Sorted by title, A→Z, by default.
+- [x] When sorted by another column, songs with the same value are sorted by title, A→Z (also when that column is reversed).
 - [x] Playing a song from this list puts the list in the queue in its current order (`REQ-PLAY-002`).
 - [x] The song that is playing is highlighted.
 - [ ] Each row offers: favorite toggle (`REQ-FAV-001`), add to playlist (`REQ-PL-002`), edit tags (`REQ-TAG-001`).
 - [x] When there are no sources, the view asks the user to add a folder.
 
-**Notes:** Must stay smooth with large libraries — see `REQ-NFR-003`; the list is virtualised (`@tanstack/react-virtual`). Favorite and add to playlist are on every row since phase 5 (shown on hover, a favorite heart always), plus row selection for adding several songs to a playlist; stays `In Progress` until edit tags (phase 7) — no placeholder button meanwhile. Play with the row's play button or a double-click. Ties sort by artist, album, disc, track; a missing disc number counts as disc 1.
+**Notes:** Must stay smooth with large libraries — see `REQ-NFR-003`; the list is virtualised (`@tanstack/react-virtual`). Favorite and add to playlist are on every row since phase 5 (shown on hover, a favorite heart always), plus row selection for adding several songs to a playlist; stays `In Progress` until edit tags (phase 7) — no placeholder button meanwhile. Play with the row's play button or a double-click. Ties sort by title (A→Z), then artist, album, disc, track (decided 2026-10-14; was artist, album, disc, track — so sorting by artist or album no longer keeps albums in track order; the Albums view does that). The same tie-break applies to Favorites' title/artist/album sorts.
 
 ---
 

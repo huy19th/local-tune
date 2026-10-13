@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SongRecord } from '../../db/schema'
 import { formatDuration } from '../../ui/format'
-import { sortSongs } from './sort'
+import { compareDiscTrack, sortSongs } from './sort'
 
 const song = (title: string, extra: Partial<SongRecord> = {}): SongRecord => ({
   id: title,
@@ -32,7 +32,7 @@ describe('REQ-LIB-004: sorting the Songs view', () => {
     expect(titles(sortSongs(songs, 'title', false))).toEqual(['Alpha', 'beta', 'Track 2', 'Track 10'])
   })
 
-  it('sorts by artist, keeping each album in track order', () => {
+  it('sorts by artist, then by title', () => {
     expect(titles(sortSongs(songs, 'artist', false))).toEqual(['Alpha', 'Track 2', 'Track 10', 'beta'])
   })
 
@@ -47,9 +47,16 @@ describe('REQ-LIB-004: sorting the Songs view', () => {
     expect(titles(sortSongs(vi, 'title', false)).slice(0, 2)).toEqual(['Anh', 'Ánh'])
   })
 
-  it('treats a missing disc number as disc 1', () => {
+  it('breaks ties by title A→Z, even when the main sort is reversed', () => {
+    const tied = [song('Cello', { artist: 'B' }), song('banjo', { artist: 'A' }), song('Accordion', { artist: 'A' })]
+    expect(titles(sortSongs(tied, 'artist', false))).toEqual(['Accordion', 'banjo', 'Cello'])
+    expect(titles(sortSongs(tied, 'artist', true))).toEqual(['Cello', 'Accordion', 'banjo'])
+    expect(titles(sortSongs(tied, 'duration', true))).toEqual(['Accordion', 'banjo', 'Cello'])
+  })
+
+  it('treats a missing disc number as disc 1 in album order', () => {
     const album = [song('Two', { disc: 1, track: 2 }), song('Four', { track: 4 }), song('One', { disc: 1, track: 1 })]
-    expect(titles(sortSongs(album, 'album', false))).toEqual(['One', 'Two', 'Four'])
+    expect(titles([...album].sort(compareDiscTrack))).toEqual(['One', 'Two', 'Four'])
   })
 
   it('does not change the input', () => {
