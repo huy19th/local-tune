@@ -2,14 +2,16 @@ import { useStore } from 'zustand'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
 import { NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, VolumeIcon } from '../../ui/icons'
+import { FavoriteButton } from '../favorites/FavoriteButton'
 import { libraryStore } from '../library/store'
 import { playerStore, useCurrentSong, usePlayer } from './player'
 
 /**
- * Always-visible player: now playing, transport controls, seek bar, volume, queue.
+ * Always-visible player: now playing (with its favorite toggle), transport controls, seek bar, volume, queue.
  *
  * @requirement REQ-PLAY-001
  * @requirement REQ-PLAY-002
+ * @requirement REQ-FAV-001
  * @see docs/srs/03-playback.md
  */
 export function PlayerBar() {
@@ -48,6 +50,7 @@ export function PlayerBar() {
               </span>
               <span className="muted">{song.artist}</span>
             </span>
+            <FavoriteButton songId={song.id} title={song.title} />
           </>
         ) : (
           <span className="muted">Nothing playing</span>

@@ -6,61 +6,61 @@ Prefix ID: `REQ-PL-*`
 
 ### REQ-PL-001: Create, rename and delete playlists
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/playlists/store.ts → createPlaylistsStore(), nameProblem()`, `src/features/playlists/PlaylistsView.tsx → PlaylistsView, NewPlaylistButton`, `src/features/playlists/PlaylistPage.tsx → PlaylistPage`, `src/app/Shell.tsx → Shell`, `src/app/navigation.ts → navigationStore`, `src/ui/Dialog.tsx → NameDialog, ConfirmDialog`
+**Tests:** `src/features/playlists/store.test.ts`, `e2e/playlists.spec.ts`
 
 **As a** listener
 **I want** to make my own playlists
 **So that** I can group songs for different moods or occasions
 
 **Acceptance Criteria:**
-- [ ] The user can create a playlist with a name; an empty name is not allowed.
-- [ ] The user can rename and delete a playlist; deleting asks for confirmation.
-- [ ] Deleting a playlist never deletes song files.
-- [ ] Playlists are stored in IndexedDB and survive a reload.
-- [ ] All playlists are listed in the navigation.
+- [x] The user can create a playlist with a name; an empty name is not allowed.
+- [x] The user can rename and delete a playlist; deleting asks for confirmation.
+- [x] Deleting a playlist never deletes song files.
+- [x] Playlists are stored in IndexedDB and survive a reload.
+- [x] All playlists are listed in the navigation.
 
-**Notes:** To decide: allow two playlists with the same name?
+**Notes:** **Decided 2026-10-13 (default — change if needed):** two playlists can't have the same name, compared ignoring case and surrounding spaces ("Road trip" and " road TRIP" clash); renaming a playlist to a different case of its own name is fine. Names are trimmed. Playlists are sorted by name, in the navigation (under "Playlists") and on the Playlists page, which also shows each one's song count and length. Creating a playlist from the Playlists page opens it.
 
 ---
 
 ### REQ-PL-002: Add, remove and reorder songs in a playlist
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/playlists/store.ts → addSongs(), removeSong(), move(), addedMessage()`, `src/features/playlists/AddToPlaylistMenu.tsx → AddToPlaylistMenu`, `src/features/library/TrackList.tsx → SongActions`, `src/features/library/SongsView.tsx → SongsView` (selection), `src/features/library/AlbumPage.tsx`, `src/features/library/ArtistPage.tsx`, `src/features/playlists/PlaylistPage.tsx → PlaylistRow`, `src/ui/toastStore.ts → showToast()`
+**Tests:** `src/features/playlists/store.test.ts`, `e2e/playlists.spec.ts`
 
 **As a** listener
 **I want** to add songs to a playlist, take them out, and change their order
 **So that** the playlist plays the way I want
 
 **Acceptance Criteria:**
-- [ ] "Add to playlist" is available on a song, an album and a selection of several songs, and can also create a new playlist.
-- [ ] When a song is already in the playlist, the app says so (whether duplicates are allowed is to decide).
-- [ ] Songs can be removed from a playlist.
-- [ ] Songs can be reordered by drag and drop.
-- [ ] Entries are stored by song identity, so tag edits don't break them.
+- [x] "Add to playlist" is available on a song, an album and a selection of several songs, and can also create a new playlist.
+- [x] When a song is already in the playlist, the app says so (whether duplicates are allowed is to decide).
+- [x] Songs can be removed from a playlist.
+- [x] Songs can be reordered by drag and drop.
+- [x] Entries are stored by song identity, so tag edits don't break them.
 
-**Notes:** —
+**Notes:** **Decided 2026-10-13 (default — change if needed):** a song appears in a playlist at most once. Adding songs skips those already in it and says so: "“Sunrise” is already in “Road trip”." for one song, "Added 2 songs to “Road trip” (1 already in it)." for several. "Add to playlist" is on every song row, on album and artist pages, and on a selection in the Songs view (checkbox per row, shift-click for a range, "Select all"). Songs are added at the end. Drag and drop uses `@dnd-kit/sortable` with a drag handle per row; the handle also works from the keyboard (Space to pick up, arrow keys to move, Space to drop).
 
 ---
 
 ### REQ-PL-003: Play a playlist
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/playlists/PlaylistPage.tsx → PlaylistPage`, `src/features/playlists/store.ts → playlistSummary()`, `src/features/player/queue.ts → queueSkippingUnavailable()`, `src/features/library/helpers.ts → playSkippingUnavailable(), useIsIdUnavailable()`
+**Tests:** `src/features/player/queue.test.ts`, `e2e/playlists.spec.ts`
 
 **As a** listener
 **I want** to play a playlist from start to end
 **So that** I can listen to my selection
 
 **Acceptance Criteria:**
-- [ ] The playlist page shows its songs, song count and total duration.
-- [ ] "Play" puts the playlist in the queue in its order (`REQ-PLAY-002`).
-- [ ] Unavailable songs are marked unavailable and skipped during playback.
+- [x] The playlist page shows its songs, song count and total duration.
+- [x] "Play" puts the playlist in the queue in its order (`REQ-PLAY-002`).
+- [x] Unavailable songs are marked unavailable and skipped during playback.
 
-**Notes:** —
+**Notes:** Unavailable means its folder lacks access, or the song is no longer in the library (shown by file name as "Not in your library", and can't be played). They are left out of the queue. Exception: clicking an unavailable song whose folder lacks access plays it and asks for access, as in other lists (`REQ-SRC-003`); and when nothing in the playlist is available, "Play" queues it all so the access prompt appears instead of nothing happening. The song count includes songs no longer in the library; the total duration counts the songs still in it.
 
 ---

@@ -215,8 +215,8 @@ All 23 requirements are covered.
 | 1 | ~~Chromium-only, or a Firefox/Safari fallback?~~ **Decided 2026-10-11: Chromium-only for now** | — |
 | — | ~~Tech stack in section 1 OK?~~ **Decided 2026-10-11: yes** | — |
 | — | ~~Artist vs album artist grouping; splitting multi-artist tags~~ **Defaults chosen 2026-10-13: both tags count, no splitting** (see `REQ-LIB-006` notes; change if needed) | — |
-| 3 | Favorites: separate list or built-in playlist? | Phase 5 |
-| — | Duplicate songs in a playlist; duplicate playlist names | Phase 5 |
+| 3 | ~~Favorites: separate list or built-in playlist?~~ **Default chosen 2026-10-13: separate list** (see `REQ-FAV-001`; change if needed) | — |
+| — | ~~Duplicate songs in a playlist; duplicate playlist names~~ **Defaults chosen 2026-10-13: neither allowed** (see `REQ-PL-001`, `REQ-PL-002`; change if needed) | — |
 | 4 | Confirm remove / rescan source; what happens to favorites and playlists of a removed source | Phase 6 |
 | 2 | Tag editing for WAV? | Phase 7 |
 | 5 | Performance targets | Phase 8 |
@@ -393,3 +393,48 @@ Open:
 | Navigation is in-memory: the browser's back button and a reload don't return to an album / artist page | — | later, if wanted |
 
 - **Bundle:** app 300 KB (95 KB gzip), +10 KB for this phase.
+
+## 13. Phase 5 results (2026-10-13)
+
+Favorites and playlists. `REQ-FAV-001`, `REQ-FAV-002`, `REQ-PL-001`, `REQ-PL-002` and `REQ-PL-003` are `Tested`;
+`REQ-LIB-004` now waits only for "edit tags" (phase 7).
+
+- **Decisions (defaults, change if needed):** favorites are a separate list, not a playlist. A song is in a playlist at
+  most once — adding it again says "already in", and adding several skips those already there. Playlist names must be
+  unique, ignoring case and surrounding spaces. Details in the `REQ-FAV-001`, `REQ-PL-001` and `REQ-PL-002` notes.
+- `src/features/favorites/` — `store.ts` (song ID → favorited-at; state first, then IndexedDB, so every heart updates at
+  once), `FavoriteButton` (song rows and player bar), `FavoritesView` (newest first, other sorts, "Play all", songs no
+  longer in the library listed under "Unavailable").
+- `src/features/playlists/` — `store.ts` (create / rename / delete with name checks, add / remove / move, the
+  "added / already in" message), `AddToPlaylistMenu` (song row, album, artist, Songs selection; "New playlist…"),
+  `PlaylistsView`, `PlaylistPage` (count + total length, Play, Rename, Delete, drag and drop with `@dnd-kit/sortable`,
+  keyboard reordering included). Playlists are listed in the navigation under "Playlists".
+- `src/features/player/queue.ts` — `queueSkippingUnavailable()`: playlists and favorites leave unavailable songs out of
+  the queue; a clicked one stays (to ask for access), and an all-unavailable list is queued whole for the same reason.
+- Songs view: checkbox per row (shift-click for a range, "Select all") and a selection bar with "Add to playlist".
+- Shared UI: `src/ui/Dialog.tsx` (native `<dialog>` for naming and confirming), `src/ui/Toast.tsx` + `toastStore.ts`.
+- `libraryStore.songsLoaded`: favorites and playlists don't call a song "not in your library" before the index has loaded.
+
+Found along the way:
+
+- **Menu closing itself:** the "Add to playlist" menu (fixed position, in a portal) closes when the page scrolls under
+  it. Focusing its first item before it was positioned scrolled the page; and the browser fires the scroll from
+  bringing a half-hidden row into view a frame *after* the click. Now it focuses with `preventScroll` once placed, and
+  only closes when its button has actually moved.
+- **E2E reload races:** the UI updates before the IndexedDB write commits, so a test that reloads right after a click
+  could lose the write. Tests now wait for the stored data (`readTable()`, `storedPlaylists()` in
+  `e2e/helpers/setup.ts`) before reloading; the new specs then passed 165/165 repeated runs.
+- **dnd-kit keyboard sensor** starts listening a moment after pick-up, so keys pressed instantly are dropped (matters
+  only for tests).
+- Songs that left the library can't be produced through the UI until source removal (phase 6), so tests write such
+  favorite / playlist entries straight into IndexedDB.
+
+Open:
+
+| Item | Requirement | Phase |
+|---|---|---|
+| Check that favorites and playlist entries survive a real tag edit | `REQ-FAV-001`, `REQ-PL-002`, `REQ-TAG-001` | 7 |
+| What removing a source does to its favorites and playlist entries (today: they show as "not in your library") | `REQ-SRC-004` | 6 |
+| Favorites and playlist pages aren't virtualised — to check with the 10k-song benchmark | `REQ-NFR-003` | 8 |
+
+- **Bundle:** app 364 KB (115 KB gzip), +64 KB (+20 KB gzip) for this phase, mostly dnd-kit.

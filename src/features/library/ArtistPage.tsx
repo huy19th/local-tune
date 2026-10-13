@@ -1,5 +1,6 @@
 import { BackButton } from '../../app/BackButton'
 import { PlayIcon } from '../../ui/icons'
+import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { AlbumCard } from './AlbumsView'
 import { artistKeyOf } from './grouping'
 import { useArtists } from './store'
@@ -33,9 +34,12 @@ export function ArtistPage({ artistKey }: { artistKey: string }) {
           <span className="detail-kind muted">Artist</span>
           <h1 id="artist-heading">{artist.name}</h1>
           <p className="detail-meta muted">{countsOf(artist.albums.length, artist.songs.length)}</p>
-          <button type="button" className="primary play-all" onClick={() => playSongs(artist.songs)}>
-            <PlayIcon size={18} /> Play all
-          </button>
+          <div className="detail-actions">
+            <button type="button" className="primary play-all" onClick={() => playSongs(artist.songs)}>
+              <PlayIcon size={18} /> Play all
+            </button>
+            <AddToPlaylistMenu songIds={artist.songs.map((s) => s.id)} label="Add to playlist" variant="button" />
+          </div>
         </div>
       </header>
 

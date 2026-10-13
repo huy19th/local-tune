@@ -62,3 +62,38 @@ export const NoteIcon = (p: IconProps) => (
     <path d="M9 17.5V6.7a1 1 0 0 1 .76-.97l8-2A1 1 0 0 1 19 4.7v10.8a2.5 2.5 0 1 1-2-2.45V8.3l-6 1.5v7.7a2.5 2.5 0 1 1-2-2.45z" />
   </Svg>
 )
+
+export const HeartIcon = ({ filled = false, ...p }: IconProps & { filled?: boolean }) => (
+  <Svg {...p}>
+    <path
+      d="M12 20.3l-1.2-1.1C6.4 15.3 3.5 12.6 3.5 9.3A4.6 4.6 0 0 1 8.1 4.7c1.5 0 3 .7 3.9 1.9a5.1 5.1 0 0 1 3.9-1.9 4.6 4.6 0 0 1 4.6 4.6c0 3.3-2.9 6-7.3 9.9z"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+    />
+  </Svg>
+)
+
+export const PlusIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M11 5a1 1 0 0 1 2 0v6h6a1 1 0 0 1 0 2h-6v6a1 1 0 0 1-2 0v-6H5a1 1 0 0 1 0-2h6z" />
+  </Svg>
+)
+
+export const CloseIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6.3 6.3a1 1 0 0 1 1.4 0L12 10.6l4.3-4.3a1 1 0 1 1 1.4 1.4L13.4 12l4.3 4.3a1 1 0 0 1-1.4 1.4L12 13.4l-4.3 4.3a1 1 0 0 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4z" />
+  </Svg>
+)
+
+export const DragIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="9" cy="6" r="1.6" />
+    <circle cx="15" cy="6" r="1.6" />
+    <circle cx="9" cy="12" r="1.6" />
+    <circle cx="15" cy="12" r="1.6" />
+    <circle cx="9" cy="18" r="1.6" />
+    <circle cx="15" cy="18" r="1.6" />
+  </Svg>
+)

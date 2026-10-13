@@ -41,13 +41,13 @@ before writing code.
 * [ ] OS media keys / Media Session integration
 
 ### Favorites
-* [ ] Mark / unmark a song as favorite — `REQ-FAV-001`
-* [ ] Favorites view — `REQ-FAV-002`
+* [x] Mark / unmark a song as favorite — `REQ-FAV-001`
+* [x] Favorites view — `REQ-FAV-002`
 
 ### Playlists
-* [ ] Create, rename, delete playlists — `REQ-PL-001`
-* [ ] Add, remove, reorder songs in a playlist — `REQ-PL-002`
-* [ ] Play a playlist — `REQ-PL-003`
+* [x] Create, rename, delete playlists — `REQ-PL-001`
+* [x] Add, remove, reorder songs in a playlist — `REQ-PL-002`
+* [x] Play a playlist — `REQ-PL-003`
 * [ ] Import / export playlists (m3u)
 
 ### Tag editing
@@ -81,7 +81,8 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
    cover WAV, or only mp3, m4a and flac? See `REQ-TAG-002`.
    *Spike S2 (2026-10-11):* writing WAV works and audio is unchanged, but the RIFF INFO chunk gets garbled
    non-Latin text, which apps like Windows Explorer show. Details in `docs/implementation-plan.md` §8.
-3. **Favorites vs playlists:** Is "Favorites" a separate list (current assumption) or a built-in playlist?
+3. ~~**Favorites vs playlists:** Is "Favorites" a separate list (current assumption) or a built-in playlist?~~
+   **Default chosen 2026-10-13: a separate list** (change if needed). See `REQ-FAV-001`.
 4. **Remove / rescan source** (`REQ-SRC-004`, `REQ-SRC-005`) are inferred from "music source management",
    not stated in the draft — confirm.
 5. **Performance targets** in `REQ-NFR-003` are proposed numbers — confirm or adjust.

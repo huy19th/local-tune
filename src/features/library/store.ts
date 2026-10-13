@@ -20,6 +20,8 @@ export interface LibraryState {
   /** Every song in the index, in no particular order (REQ-LIB-004). */
   songs: SongRecord[]
   songById: ReadonlyMap<string, SongRecord>
+  /** False until the song list has been read once — before that, a song missing from it may still exist. */
+  songsLoaded: boolean
   /** Reads all songs from the cached index. */
   loadSongs(): Promise<void>
   /** Reads song counts from the cached index, without scanning (REQ-LIB-003). */
@@ -82,10 +84,11 @@ export function createLibraryStore(deps: LibraryDeps) {
       bySource: {},
       songs: [],
       songById: new Map(),
+      songsLoaded: false,
 
       async loadSongs() {
         const songs = await deps.db.songs.toArray()
-        set({ songs, songById: new Map(songs.map((song) => [song.id, song])) })
+        set({ songs, songById: new Map(songs.map((song) => [song.id, song])), songsLoaded: true })
       },
 
       scanUnscanned(sources) {

@@ -3,6 +3,7 @@ import { navigationStore } from '../../app/navigation'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
 import { PlayIcon } from '../../ui/icons'
+import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { artistKeyOf } from './grouping'
 import { useAlbums } from './store'
 import { playSongs } from './helpers'
@@ -49,9 +50,12 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
               {formatDuration(duration)}
             </span>
           </p>
-          <button type="button" className="primary play-all" onClick={() => playSongs(album.songs)}>
-            <PlayIcon size={18} /> Play album
-          </button>
+          <div className="detail-actions">
+            <button type="button" className="primary play-all" onClick={() => playSongs(album.songs)}>
+              <PlayIcon size={18} /> Play album
+            </button>
+            <AddToPlaylistMenu songIds={album.songs.map((s) => s.id)} label="Add to playlist" variant="button" />
+          </div>
         </div>
       </header>
 

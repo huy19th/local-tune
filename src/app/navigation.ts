@@ -4,17 +4,21 @@ import { createStore } from 'zustand/vanilla'
 export const VIEWS = ['Songs', 'Albums', 'Artists', 'Favorites', 'Playlists', 'Sources'] as const
 export type View = (typeof VIEWS)[number]
 
-/** A top-level view, or an album / artist page (shown under Albums / Artists in the nav). */
-export type Route = { view: View } | { view: 'Albums'; albumKey: string } | { view: 'Artists'; artistKey: string }
+/** A top-level view, or an album / artist / playlist page (shown under its view in the nav). */
+export type Route =
+  | { view: View }
+  | { view: 'Albums'; albumKey: string }
+  | { view: 'Artists'; artistKey: string }
+  | { view: 'Playlists'; playlistId: string }
 
 interface NavigationState {
   /** Null until the start view is chosen. */
   route: Route | null
   /** Pages to go back to, most recent last. Cleared when a top-level view is picked. */
   history: Route[]
-  /** Shows a top-level view. */
-  show(view: View): void
-  /** Opens an album or artist page, remembering the current page for "Back". */
+  /** Shows a top-level view, or a page picked from the nav, starting a new history. */
+  show(target: View | Route): void
+  /** Opens an album, artist or playlist page, remembering the current page for "Back". */
   open(route: Route): void
   back(): void
 }
@@ -22,7 +26,7 @@ interface NavigationState {
 export const navigationStore = createStore<NavigationState>()((set, get) => ({
   route: null,
   history: [],
-  show: (view) => set({ route: { view }, history: [] }),
+  show: (target) => set({ route: typeof target === 'string' ? { view: target } : target, history: [] }),
   open(route) {
     const current = get().route
     set({ route, history: current ? [...get().history, current] : [] })

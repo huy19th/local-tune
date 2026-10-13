@@ -72,8 +72,8 @@ The library is the index of all songs found in the music sources (`01-source.md`
 ### REQ-LIB-004: Songs view
 
 **Status:** In Progress
-**Implementation:** `src/features/library/SongsView.tsx → SongsView`, `src/features/library/sort.ts → sortSongs()`, `src/features/library/store.ts → loadSongs()`
-**Tests:** `src/features/library/sort.test.ts`, `e2e/player.spec.ts`
+**Implementation:** `src/features/library/SongsView.tsx → SongsView`, `src/features/library/sort.ts → sortSongs()`, `src/features/library/store.ts → loadSongs()`, `src/features/library/TrackList.tsx → SongActions`
+**Tests:** `src/features/library/sort.test.ts`, `e2e/player.spec.ts`, `e2e/favorites.spec.ts`, `e2e/playlists.spec.ts`
 
 **As a** listener
 **I want** a list of all my songs
@@ -87,7 +87,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 - [ ] Each row offers: favorite toggle (`REQ-FAV-001`), add to playlist (`REQ-PL-002`), edit tags (`REQ-TAG-001`).
 - [x] When there are no sources, the view asks the user to add a folder.
 
-**Notes:** Must stay smooth with large libraries — see `REQ-NFR-003`; the list is virtualised (`@tanstack/react-virtual`). Stays `In Progress` until the row actions exist: favorite (phase 5), add to playlist (phase 5), edit tags (phase 7) — no placeholder buttons meanwhile. Play with the row's play button or a double-click. Ties sort by artist, album, disc, track; a missing disc number counts as disc 1.
+**Notes:** Must stay smooth with large libraries — see `REQ-NFR-003`; the list is virtualised (`@tanstack/react-virtual`). Favorite and add to playlist are on every row since phase 5 (shown on hover, a favorite heart always), plus row selection for adding several songs to a playlist; stays `In Progress` until edit tags (phase 7) — no placeholder button meanwhile. Play with the row's play button or a double-click. Ties sort by artist, album, disc, track; a missing disc number counts as disc 1.
 
 ---
 
