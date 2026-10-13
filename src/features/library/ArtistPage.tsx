@@ -5,6 +5,7 @@ import { AlbumCard } from './AlbumsView'
 import { artistKeyOf } from './grouping'
 import { useArtists } from './store'
 import { countsOf, playSongs } from './helpers'
+import { albumColumn } from './songColumns'
 import { TrackList } from './TrackList'
 
 /**
@@ -58,7 +59,7 @@ export function ArtistPage({ artistKey }: { artistKey: string }) {
       </ul>
 
       <h2>Songs</h2>
-      <TrackList songs={artist.songs} label="Artist songs" detail={(song) => song.album} showCover />
+      <TrackList songs={artist.songs} label="Artist songs" columns={[albumColumn]} showCover />
     </section>
   )
 }

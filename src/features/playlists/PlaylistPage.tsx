@@ -16,12 +16,16 @@ import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { ConfirmDialog, NameDialog } from '../../ui/Dialog'
 import { formatDuration } from '../../ui/format'
-import { CloseIcon, DragIcon, LockIcon, PlayIcon } from '../../ui/icons'
+import { CloseIcon, DragIcon, PlayIcon } from '../../ui/icons'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { fileNameOf, playSkippingUnavailable, useIsIdUnavailable } from '../library/helpers'
 import { useLibrary } from '../library/store'
+import { albumColumn, artistColumn, columnClass, songTableStyle } from '../library/songColumns'
+import { PlayButton, SongTableHeader } from '../library/TrackList'
 import { usePlayer } from '../player/player'
 import { playlistsStore, playlistSummary, usePlaylists } from './store'
+
+const COLUMNS = [artistColumn, albumColumn]
 
 /**
  * One playlist: songs in order (drag to reorder, remove), count and total length, play, rename and delete.
@@ -91,20 +95,23 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={songIds} strategy={verticalListSortingStrategy}>
-            <ol className="track-list playlist-tracks" aria-label="Playlist songs">
-              {songIds.map((songId, index) => (
-                <PlaylistRow
-                  key={songId}
-                  playlistId={playlist.id}
-                  songId={songId}
-                  song={songById.get(songId)}
-                  // Before the index loads, a song missing from it may still exist: don't call it missing yet.
-                  missing={songsLoaded && !songById.has(songId)}
-                  unavailable={isUnavailable(songId)}
-                  onPlay={() => play(index)}
-                />
-              ))}
-            </ol>
+            <div className="song-table" style={songTableStyle(['24px', '36px'], COLUMNS)}>
+              <SongTableHeader leading={['', '']} columns={COLUMNS} />
+              <ol className="track-list" aria-label="Playlist songs">
+                {songIds.map((songId, index) => (
+                  <PlaylistRow
+                    key={songId}
+                    playlistId={playlist.id}
+                    songId={songId}
+                    song={songById.get(songId)}
+                    // Before the index loads, a song missing from it may still exist: don't call it missing yet.
+                    missing={songsLoaded && !songById.has(songId)}
+                    unavailable={isUnavailable(songId)}
+                    onPlay={() => play(index)}
+                  />
+                ))}
+              </ol>
+            </div>
           </SortableContext>
         </DndContext>
       )}
@@ -159,13 +166,13 @@ function PlaylistRow({
   return (
     <li
       ref={setNodeRef}
-      className={`track-row playlist-row-item${current ? ' current' : ''}${unavailable ? ' unavailable' : ''}${isDragging ? ' dragging' : ''}`}
+      className={`song-row playlist-row-item${current ? ' current' : ''}${unavailable ? ' unavailable' : ''}${isDragging ? ' dragging' : ''}`}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-current={current ? 'true' : undefined}
       onDoubleClick={missing ? undefined : onPlay}
       title={missing ? 'No longer in your library' : unavailable ? 'Its folder needs access — play to restore it' : undefined}
     >
-      <span className="track-play">
+      <span className="song-select">
         <button
           type="button"
           ref={setActivatorNodeRef}
@@ -177,14 +184,31 @@ function PlaylistRow({
           <DragIcon size={16} />
         </button>
       </span>
+      <span className="song-play">
+        <PlayButton
+          title={title}
+          current={current}
+          unavailable={unavailable && !missing}
+          disabled={missing}
+          onPlay={onPlay}
+        />
+      </span>
       <span className="col-title">
-        <button type="button" className="icon-button" aria-label={`Play ${title}`} disabled={missing} onClick={onPlay}>
-          {unavailable && !missing ? <LockIcon size={16} /> : <PlayIcon size={16} />}
-        </button>
         <Cover coverId={song?.coverId} size={36} />
         <span className="song-title">{title}</span>
       </span>
-      <span className="track-detail muted">{missing ? 'Not in your library' : song?.artist}</span>
+      {missing || !song ? (
+        <>
+          <span className="col-artist muted">{missing ? 'Not in your library' : ''}</span>
+          <span className={columnClass(albumColumn)} />
+        </>
+      ) : (
+        COLUMNS.map((c) => (
+          <span key={c.key} className={columnClass(c)}>
+            {c.render(song)}
+          </span>
+        ))
+      )}
       <span className="col-duration muted">{formatDuration(song?.duration)}</span>
       <span className="song-actions">
         {song && <FavoriteButton songId={song.id} title={song.title} />}

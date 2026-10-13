@@ -194,7 +194,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 .song-list .song-row { position: absolute; top: 0; left: 0; right: 0; }
 .song-row > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.song-list .song-row:hover { background: var(--surface); }
+.song-row:not(.song-header):hover { background: var(--surface); }
 .song-row.current { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .song-row.current .song-title { color: var(--accent); font-weight: 600; }
 .song-row.unavailable { opacity: 0.55; }
@@ -204,7 +204,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
 }
 .song-header button[aria-pressed='true'] { color: var(--text); }
-.song-header .col-duration, .song-list .col-duration { text-align: right; }
+.song-row .col-duration { text-align: right; }
 .col-title { display: flex; align-items: center; gap: 10px; }
 .song-title { overflow: hidden; text-overflow: ellipsis; }
 .col-addedAt, .col-duration { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
@@ -251,30 +251,26 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .link-button:hover { text-decoration: underline; }
 .play-all { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 999px; font-weight: 600; }
 
-.track-list { list-style: none; margin: 0 0 24px; padding: 0; }
-.track-row {
-  display: grid; grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1.2fr) 56px 76px; align-items: center; gap: 12px;
-  min-height: 48px; padding: 0 8px; border-radius: 6px;
-}
-.track-row > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.track-row:hover { background: var(--surface); }
-.track-row.current { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.track-row.current .song-title { color: var(--accent); font-weight: 600; }
-.track-row.unavailable { opacity: 0.55; }
-.track-row .col-duration { text-align: right; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.track-play { position: relative; display: flex; align-items: center; justify-content: center; }
-.track-play .icon-button { width: 30px; height: 30px; }
+/* Song tables on album, artist and playlist pages: the Songs view's rows, with per-table columns. */
+.song-table { margin: 0 0 24px; }
+.song-table .song-row { grid-template-columns: var(--song-cols); }
+.song-table .song-header { margin-top: 0; }
+.track-list { list-style: none; margin: 0; padding: 0; }
+.track-list .song-row { height: 56px; }
+.song-header > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.song-header .col-lead { text-align: center; }
+.col-disc { text-align: center; font-variant-numeric: tabular-nums; }
+.song-play { position: relative; display: flex; align-items: center; justify-content: center; }
 .track-number { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
-/* Track number by default; the play button on hover / focus (always, when there's no number or it's locked). */
+/* Track number by default; the play button on hover / focus (always, when there's no number, it's locked or playing). */
 .track-number:not(:empty) + .icon-button { opacity: 0; }
-.track-row:is(:hover, :focus-within, .unavailable) .track-number { visibility: hidden; }
-.track-row:is(:hover, :focus-within, .unavailable) .icon-button { opacity: 1; }
-.track-detail { font-size: 0.9rem; }
+.song-row:is(:hover, :focus-within, .unavailable, .current) .track-number { visibility: hidden; }
+.song-row:is(:hover, :focus-within, .unavailable, .current) .track-number + .icon-button { opacity: 1; }
 
 @media (max-width: 900px) {
   .detail-header { flex-direction: column; align-items: flex-start; }
-  .track-row { grid-template-columns: 40px minmax(0, 1fr) 56px 76px; }
-  .track-row .track-detail { display: none; }
+  .song-table .song-row { grid-template-columns: var(--song-cols-narrow); }
+  .song-table .col-wide { display: none; }
 }
 
 .cover {
@@ -309,7 +305,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-actions .icon-button { width: 32px; height: 32px; color: var(--muted); }
 .song-actions .icon-button:hover:not(:disabled) { color: var(--text); }
 /* Row actions show on hover / focus; a favorite's heart always shows. */
-:is(.song-list .song-row, .track-row):not(:hover, :focus-within) .song-actions .icon-button:not(.is-favorite) { opacity: 0; }
+.song-row:not(.song-header, :hover, :focus-within) .song-actions .icon-button:not(.is-favorite) { opacity: 0; }
 .favorite-button.is-favorite, .favorite-button.is-favorite:hover:not(:disabled) { color: #e64980; }
 .now-playing .favorite-button { flex: none; color: var(--muted); }
 
@@ -372,8 +368,7 @@ button.danger { background: #e03131; border-color: #e03131; }
 .playlist-name { font-weight: 600; overflow-wrap: anywhere; }
 .new-playlist { display: inline-flex; align-items: center; gap: 6px; }
 
-.playlist-tracks .col-title .icon-button { flex: none; width: 30px; height: 30px; }
 .playlist-row-item { position: relative; background: var(--bg); }
 .playlist-row-item.dragging { z-index: 1; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
-.drag-handle { cursor: grab; color: var(--muted); touch-action: none; }
+.drag-handle { width: 24px; height: 30px; border-radius: 4px; cursor: grab; color: var(--muted); touch-action: none; }
 .dragging .drag-handle { cursor: grabbing; }

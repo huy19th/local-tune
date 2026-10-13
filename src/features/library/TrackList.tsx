@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
@@ -7,11 +8,33 @@ import { usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { sourcesStore } from '../sources/store'
 import { playSongs, useIsUnavailable } from './helpers'
+import { columnClass, songTableStyle, type TrackColumn } from './songColumns'
+
+/** The column labels above a song table's list. */
+export function SongTableHeader({ leading, columns }: { leading: readonly ReactNode[]; columns: readonly TrackColumn[] }) {
+  return (
+    <div className="song-row song-header" role="presentation">
+      {leading.map((cell, i) => (
+        <span key={i} className="col-lead">
+          {cell}
+        </span>
+      ))}
+      <span className="col-title">Title</span>
+      {columns.map((c) => (
+        <span key={c.key} className={columnClass(c)}>
+          {c.label}
+        </span>
+      ))}
+      <span className="col-duration">Time</span>
+      <span />
+    </div>
+  )
+}
 
 /**
- * A short, non-virtualised song list for album, artist and favorites pages: play button (or track number),
- * title, one detail column, duration, and the row actions (favorite, add to playlist). Highlights the current
- * song and marks unavailable ones.
+ * A short, non-virtualised song table for album and artist pages, in the same form as the Songs view: play
+ * button (or track number), title, the given columns, duration, and the row actions (favorite, add to
+ * playlist). Highlights the current song and marks unavailable ones.
  *
  * @requirement REQ-LIB-005
  * @requirement REQ-LIB-006
@@ -22,14 +45,15 @@ import { playSongs, useIsUnavailable } from './helpers'
 export function TrackList({
   songs,
   label,
-  detail,
+  columns,
   showCover = false,
   onPlay = (index) => playSongs(songs, index),
 }: {
   songs: readonly SongRecord[]
   label: string
-  /** Text of the column between the title and the duration (e.g. artist or album). */
-  detail: (song: SongRecord) => string | undefined
+  /** Columns between the title and the duration (e.g. artist, album). */
+  columns: readonly TrackColumn[]
+  /** Cover next to the title; otherwise the track number in place of the play button. */
   showCover?: boolean
   /** Plays the list from `index`; by default queues the whole list. */
   onPlay?: (index: number) => void
@@ -38,38 +62,80 @@ export function TrackList({
   const isUnavailable = useIsUnavailable()
 
   return (
-    <ol aria-label={label} className="track-list">
-      {songs.map((song, index) => {
-        const unavailable = isUnavailable(song)
-        const current = song.id === currentId
-        return (
-          <li
-            key={song.id}
-            className={`track-row${current ? ' current' : ''}${unavailable ? ' unavailable' : ''}`}
-            aria-current={current ? 'true' : undefined}
-            onDoubleClick={() => onPlay(index)}
-            title={unavailable ? 'Its folder needs access — play to restore it' : undefined}
-          >
-            <span className="track-play">
-              <span className="track-number muted" aria-hidden="true">
-                {showCover ? '' : (song.track ?? '')}
+    <div className="song-table" style={songTableStyle(['36px'], columns)}>
+      <SongTableHeader leading={[showCover ? '' : '#']} columns={columns} />
+      <ol aria-label={label} className="track-list">
+        {songs.map((song, index) => {
+          const unavailable = isUnavailable(song)
+          const current = song.id === currentId
+          return (
+            <li
+              key={song.id}
+              className={`song-row${current ? ' current' : ''}${unavailable ? ' unavailable' : ''}`}
+              aria-current={current ? 'true' : undefined}
+              onDoubleClick={() => onPlay(index)}
+              title={unavailable ? 'Its folder needs access — play to restore it' : undefined}
+            >
+              <span className="song-play">
+                <span className="track-number muted" aria-hidden="true">
+                  {showCover ? '' : (song.track ?? '')}
+                </span>
+                <PlayButton
+                  title={song.title}
+                  current={current}
+                  unavailable={unavailable}
+                  onPlay={() => onPlay(index)}
+                />
               </span>
-              <button type="button" className="icon-button" aria-label={`Play ${song.title}`} onClick={() => onPlay(index)}>
-                {unavailable ? <LockIcon size={16} /> : <PlayIcon size={16} />}
-              </button>
-            </span>
-            <span className="col-title">
-              {showCover && <Cover coverId={song.coverId} size={36} />}
-              <span className="song-title">{song.title}</span>
-            </span>
-            <span className="track-detail muted">{detail(song)}</span>
-            <span className="col-duration muted">{formatDuration(song.duration)}</span>
-            <SongActions song={song} />
-            {unavailable && <span className="visually-hidden">(needs access)</span>}
-          </li>
-        )
-      })}
-    </ol>
+              <span className="col-title">
+                {showCover && <Cover coverId={song.coverId} size={36} />}
+                <span className="song-title">{song.title}</span>
+              </span>
+              {columns.map((c) => (
+                <span key={c.key} className={columnClass(c)}>
+                  {c.render(song)}
+                </span>
+              ))}
+              <span className="col-duration muted">{formatDuration(song.duration)}</span>
+              <SongActions song={song} />
+              {unavailable && <span className="visually-hidden">(needs access)</span>}
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
+/** A row's play button: a lock when its folder needs access, an equalizer while it plays. */
+export function PlayButton({
+  title,
+  current,
+  unavailable,
+  disabled,
+  onPlay,
+}: {
+  title: string
+  current: boolean
+  unavailable: boolean
+  disabled?: boolean
+  onPlay: () => void
+}) {
+  const isPlaying = usePlayer((s) => s.status === 'playing')
+  return (
+    <button type="button" className="icon-button" aria-label={`Play ${title}`} disabled={disabled} onClick={onPlay}>
+      {unavailable ? <LockIcon size={16} /> : current && isPlaying ? <EqualizerIcon /> : <PlayIcon size={16} />}
+    </button>
+  )
+}
+
+function EqualizerIcon() {
+  return (
+    <span className="equalizer" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </span>
   )
 }
 

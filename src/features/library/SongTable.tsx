@@ -3,12 +3,11 @@ import { useMemo, useRef, useState, type ReactNode } from 'react'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { LockIcon, PlayIcon } from '../../ui/icons'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { useSources } from '../sources/store'
 import { sortSongs, type SortKey } from './sort'
-import { SongActions } from './TrackList'
+import { PlayButton, SongActions } from './TrackList'
 
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'title', label: 'Title' },
@@ -54,7 +53,6 @@ export function SongTable({
 }) {
   const sources = useSources((s) => s.sources)
   const currentId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
-  const isPlaying = usePlayer((s) => s.status === 'playing')
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'title', descending: false })
 
   const sorted = useMemo(() => sortSongs(songs, sort.key, sort.descending), [songs, sort])
@@ -171,14 +169,12 @@ export function SongTable({
                       />
                     </span>
                     <span className="song-play">
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Play ${song.title}`}
-                        onClick={() => play(item.index)}
-                      >
-                        {unavailable ? <LockIcon size={16} /> : current && isPlaying ? <EqualizerIcon /> : <PlayIcon size={16} />}
-                      </button>
+                      <PlayButton
+                        title={song.title}
+                        current={current}
+                        unavailable={unavailable}
+                        onPlay={() => play(item.index)}
+                      />
                     </span>
                     <span className="col-title">
                       <Cover coverId={song.coverId} size={36} />
@@ -198,15 +194,5 @@ export function SongTable({
         </>
       )}
     </section>
-  )
-}
-
-function EqualizerIcon() {
-  return (
-    <span className="equalizer" aria-hidden="true">
-      <span />
-      <span />
-      <span />
-    </span>
   )
 }

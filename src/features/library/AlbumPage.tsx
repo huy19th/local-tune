@@ -7,6 +7,7 @@ import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { artistKeyOf } from './grouping'
 import { useAlbums, useArtists } from './store'
 import { playSongs } from './helpers'
+import { artistColumn, type TrackColumn } from './songColumns'
 import { TrackList } from './TrackList'
 
 /**
@@ -71,14 +72,11 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
       <TrackList
         songs={album.songs}
         label="Album songs"
-        // Track artist only where it differs from the album artist (e.g. compilations, "feat." tracks);
-        // disc number only on multi-disc albums.
-        detail={(song) =>
-          [song.artist !== album.artist ? song.artist : undefined, discs > 1 ? `Disc ${song.disc ?? 1}` : undefined]
-            .filter(Boolean)
-            .join(' · ')
-        }
+        // Disc number only on multi-disc albums.
+        columns={discs > 1 ? [artistColumn, discColumn] : [artistColumn]}
       />
     </section>
   )
 }
+
+const discColumn: TrackColumn = { key: 'disc', label: 'Disc', width: '48px', wide: true, render: (s) => s.disc ?? 1 }
