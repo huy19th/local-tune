@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-10-12
+**Last updated:** 2026-10-13
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -30,8 +30,8 @@ before writing code.
 * [x] Read song metadata (tags, duration, cover art) — `REQ-LIB-002`
 * [ ] Cache the library index between sessions — `REQ-LIB-003`
 * [ ] Songs view — `REQ-LIB-004`
-* [ ] Albums view — `REQ-LIB-005`
-* [ ] Artists view — `REQ-LIB-006`
+* [x] Albums view — `REQ-LIB-005`
+* [x] Artists view — `REQ-LIB-006`
 * [ ] Library search
 
 ### Playback

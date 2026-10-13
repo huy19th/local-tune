@@ -1,0 +1,60 @@
+import { BackButton } from '../../app/BackButton'
+import { PlayIcon } from '../../ui/icons'
+import { AlbumCard } from './AlbumsView'
+import { artistKeyOf } from './grouping'
+import { useArtists } from './store'
+import { countsOf, playSongs } from './helpers'
+import { TrackList } from './TrackList'
+
+/**
+ * One artist: their albums and songs, and "Play all".
+ *
+ * @requirement REQ-LIB-006
+ * @see docs/srs/02-library.md
+ */
+export function ArtistPage({ artistKey }: { artistKey: string }) {
+  const artist = useArtists().find((a) => a.key === artistKey)
+
+  if (!artist) {
+    return (
+      <section aria-labelledby="artist-heading">
+        <BackButton />
+        <h1 id="artist-heading">Artist not found</h1>
+        <p className="muted">This artist is no longer in your library.</p>
+      </section>
+    )
+  }
+
+  return (
+    <section className="detail-page" aria-labelledby="artist-heading">
+      <BackButton />
+      <header className="detail-header">
+        <div className="detail-info">
+          <span className="detail-kind muted">Artist</span>
+          <h1 id="artist-heading">{artist.name}</h1>
+          <p className="detail-meta muted">{countsOf(artist.albums.length, artist.songs.length)}</p>
+          <button type="button" className="primary play-all" onClick={() => playSongs(artist.songs)}>
+            <PlayIcon size={18} /> Play all
+          </button>
+        </div>
+      </header>
+
+      <h2 id="artist-albums">Albums</h2>
+      <ul className="album-row" aria-labelledby="artist-albums">
+        {artist.albums.map((album) => (
+          <li key={album.key}>
+            <AlbumCard
+              album={album}
+              coverSize={160}
+              // Only worth showing when the album is credited to someone else (compilations, guest tracks).
+              subtitle={artistKeyOf(album.artist) === artist.key ? (album.year?.toString() ?? '') : album.artist}
+            />
+          </li>
+        ))}
+      </ul>
+
+      <h2>Songs</h2>
+      <TrackList songs={artist.songs} label="Artist songs" detail={(song) => song.album} showCover />
+    </section>
+  )
+}

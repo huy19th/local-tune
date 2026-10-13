@@ -1,18 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { AlbumPage } from '../features/library/AlbumPage'
+import { AlbumsView } from '../features/library/AlbumsView'
+import { ArtistPage } from '../features/library/ArtistPage'
+import { ArtistsView } from '../features/library/ArtistsView'
 import { SongsView } from '../features/library/SongsView'
 import { libraryStore } from '../features/library/store'
 import { PlayerBar } from '../features/player/PlayerBar'
 import { AccessBanner, NoticeBar } from '../features/sources/AccessBanner'
 import { SourcesView } from '../features/sources/SourcesView'
 import { sourcesStore, useSources } from '../features/sources/store'
-
-const VIEWS = ['Songs', 'Albums', 'Artists', 'Favorites', 'Playlists', 'Sources'] as const
-type View = (typeof VIEWS)[number]
+import { navigationStore, useNavigation, VIEWS, type Route } from './navigation'
 
 export function Shell() {
-  const [chosenView, setView] = useState<View | null>(null)
+  const route = useNavigation((s) => s.route)
   const sourcesStatus = useSources((s) => s.status)
   const hasSources = useSources((s) => s.sources.length > 0)
+  const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     void sourcesStore.getState().load()
@@ -24,9 +27,16 @@ export function Shell() {
 
   // Once sources have loaded, start on Songs — or on Sources (welcome screen) when there are no music
   // sources yet (REQ-SRC-006). Chosen once, so adding the first folder keeps the user on Sources.
-  const [startView, setStartView] = useState<View | null>(null)
-  if (startView === null && sourcesStatus === 'ready') setStartView(hasSources ? 'Songs' : 'Sources')
-  const view = chosenView ?? startView
+  useEffect(() => {
+    if (sourcesStatus === 'ready' && navigationStore.getState().route === null) {
+      navigationStore.getState().show(hasSources ? 'Songs' : 'Sources')
+    }
+  }, [sourcesStatus, hasSources])
+
+  // Each page starts at the top.
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0
+  }, [route])
 
   return (
     <div className="shell">
@@ -35,28 +45,45 @@ export function Shell() {
         <ul>
           {VIEWS.map((v) => (
             <li key={v}>
-              <button type="button" aria-current={v === view ? 'page' : undefined} onClick={() => setView(v)}>
+              <button
+                type="button"
+                aria-current={v === route?.view ? 'page' : undefined}
+                onClick={() => navigationStore.getState().show(v)}
+              >
                 {v}
               </button>
             </li>
           ))}
         </ul>
       </nav>
-      <main className="main">
+      <main className="main" ref={mainRef}>
         <AccessBanner />
         <NoticeBar />
-        {view === null ? null : view === 'Sources' ? (
-          <SourcesView />
-        ) : view === 'Songs' ? (
-          <SongsView />
-        ) : (
-          <>
-            <h1>{view}</h1>
-            <p className="muted">Coming soon.</p>
-          </>
-        )}
+        {route && <Page route={route} />}
       </main>
       <PlayerBar />
     </div>
   )
+}
+
+function Page({ route }: { route: Route }) {
+  if ('albumKey' in route) return <AlbumPage key={route.albumKey} albumKey={route.albumKey} />
+  if ('artistKey' in route) return <ArtistPage key={route.artistKey} artistKey={route.artistKey} />
+  switch (route.view) {
+    case 'Sources':
+      return <SourcesView />
+    case 'Songs':
+      return <SongsView />
+    case 'Albums':
+      return <AlbumsView />
+    case 'Artists':
+      return <ArtistsView />
+    default:
+      return (
+        <>
+          <h1>{route.view}</h1>
+          <p className="muted">Coming soon.</p>
+        </>
+      )
+  }
 }

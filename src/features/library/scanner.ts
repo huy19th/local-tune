@@ -1,5 +1,6 @@
 import { parseBlob } from 'music-metadata'
 import type { AudioFormat, CoverRecord, LocalTuneDb, SongRecord } from '../../db/schema'
+import { UNKNOWN_ALBUM, UNKNOWN_ARTIST } from './grouping'
 
 const FORMAT_BY_EXTENSION: Record<string, AudioFormat> = {
   '.mp3': 'mp3',
@@ -10,9 +11,6 @@ const FORMAT_BY_EXTENSION: Record<string, AudioFormat> = {
 
 /** Folders never scanned: hidden folders (".git", ".Trash") and Windows system folders. */
 const SKIPPED_FOLDERS = new Set(['$recycle.bin', 'system volume information'])
-
-export const UNKNOWN_ARTIST = 'Unknown Artist'
-export const UNKNOWN_ALBUM = 'Unknown Album'
 
 /**
  * @requirement REQ-LIB-001

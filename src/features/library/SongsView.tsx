@@ -4,9 +4,10 @@ import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
 import { LockIcon, PlayIcon } from '../../ui/icons'
 import { playerStore, usePlayer } from '../player/player'
-import { sourcesStore, useSources } from '../sources/store'
+import { useSources } from '../sources/store'
 import { sortSongs, type SortKey } from './sort'
 import { useLibrary } from './store'
+import { AddFolderPrompt } from './TrackList'
 
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'title', label: 'Title' },
@@ -47,17 +48,7 @@ export function SongsView() {
   const toggleSort = (key: SortKey) =>
     setSort((current) => ({ key, descending: current.key === key ? !current.descending : false }))
 
-  if (sources.length === 0) {
-    return (
-      <section className="empty-view" aria-labelledby="songs-heading">
-        <h1 id="songs-heading">Songs</h1>
-        <p className="muted">Add a music folder to see your songs here.</p>
-        <button type="button" className="primary" onClick={() => void sourcesStore.getState().addFolder()}>
-          Add folder
-        </button>
-      </section>
-    )
-  }
+  if (sources.length === 0) return <AddFolderPrompt headingId="songs-heading" title="Songs" what="songs" />
 
   return (
     <section className="songs-view" aria-labelledby="songs-heading">

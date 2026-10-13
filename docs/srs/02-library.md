@@ -93,40 +93,44 @@ The library is the index of all songs found in the music sources (`01-source.md`
 
 ### REQ-LIB-005: Albums view
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/library/grouping.ts → groupAlbums()`, `src/features/library/store.ts → useAlbums()`, `src/features/library/AlbumsView.tsx → AlbumsView, AlbumCard`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/library/TrackList.tsx → TrackList`, `src/app/navigation.ts → navigationStore`
+**Tests:** `src/features/library/grouping.test.ts`, `e2e/albums-artists.spec.ts`
 
 **As a** listener
 **I want** to browse my music by album
 **So that** I can listen to whole albums
 
 **Acceptance Criteria:**
-- [ ] Shows a grid of albums with cover art, album name and album artist.
-- [ ] Songs are grouped into an album by album name + album artist (artist when album artist is missing), so two different albums with the same name don't merge.
-- [ ] Albums without cover art show a placeholder.
-- [ ] Opening an album shows its songs ordered by disc number, then track number.
-- [ ] The album page has a "Play album" action.
+- [x] Shows a grid of albums with cover art, album name and album artist.
+- [x] Songs are grouped into an album by album name + album artist (artist when album artist is missing), so two different albums with the same name don't merge.
+- [x] Albums without cover art show a placeholder.
+- [x] Opening an album shows its songs ordered by disc number, then track number.
+- [x] The album page has a "Play album" action.
 
-**Notes:** —
+**Notes:** Names are compared ignoring case and surrounding spaces. Albums sort by name, then artist, with "Unknown Album" last. A missing disc number counts as disc 1; a missing track number sorts first. The album's cover and year come from the first song (in disc + track order) that has them. The album page names the track artist only where it differs from the album artist, and the disc only on multi-disc albums; the artist name opens the artist page (`REQ-LIB-006`). The grid is virtualised by row (`REQ-NFR-003`).
 
 ---
 
 ### REQ-LIB-006: Artists view
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/library/grouping.ts → groupArtists()`, `src/features/library/store.ts → useArtists()`, `src/features/library/ArtistsView.tsx → ArtistsView`, `src/features/library/ArtistPage.tsx → ArtistPage`, `src/features/library/TrackList.tsx → TrackList`
+**Tests:** `src/features/library/grouping.test.ts`, `e2e/albums-artists.spec.ts`
 
 **As a** listener
 **I want** to browse my music by artist
 **So that** I can find everything by an artist I like
 
 **Acceptance Criteria:**
-- [ ] Lists all artists alphabetically, with their album and song counts.
-- [ ] Opening an artist shows their albums and songs.
-- [ ] The artist page has a "Play all" action.
+- [x] Lists all artists alphabetically, with their album and song counts.
+- [x] Opening an artist shows their albums and songs.
+- [x] The artist page has a "Play all" action.
 
-**Notes:** Open questions: group by artist or by album artist? How to handle several artists in one tag ("A feat. B", "A; B")?
+**Notes:** Defaults chosen 2026-10-13 for the open questions — change if needed:
+- **Artist vs album artist:** a song belongs to the artist in its *artist* tag **and** to the one in its *album artist* tag. A compilation tagged "Various Artists" shows under "Various Artists" with all its songs, and under each track artist with only their songs; a band's album with a guest track ("Band feat. X") shows the whole album under the band.
+- **Several artists in one tag** ("A feat. B", "A; B", "A & B"): not split — the tag is one artist. Splitting would break names like "AC/DC" or "Simon & Garfunkel"; can be revisited later.
+
+Counts are the albums and songs the artist appears on by this rule. Names are compared ignoring case and surrounding spaces; "Unknown Artist" sorts last. The artist page lists albums oldest first (undated last); "Play all" plays the artist's songs album by album, in disc + track order. The artist list is virtualised (`REQ-NFR-003`); the artist page's song list is not — to check with the large-library benchmark in phase 8.
 
 ---

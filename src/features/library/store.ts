@@ -2,6 +2,7 @@ import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import { db, type LocalTuneDb, type SongRecord } from '../../db/schema'
 import type { ScanMessage, ScanRequest } from '../../workers/scan.worker'
+import { groupAlbums, groupArtists, type Album, type Artist } from './grouping'
 import type { ScanProgress } from './scanner'
 
 export interface SourceLibrary {
@@ -149,3 +150,19 @@ export const libraryStore = createLibraryStore({
 export function useLibrary<T>(selector: (state: LibraryState) => T): T {
   return useStore(libraryStore, selector)
 }
+
+// Albums and artists are derived from the song list, once per change of it, and shared by every view.
+let grouped: { songs: SongRecord[]; albums: Album[]; artists: Artist[] } | undefined
+function groupedLibrary(songs: SongRecord[]) {
+  if (grouped?.songs !== songs) {
+    const albums = groupAlbums(songs)
+    grouped = { songs, albums, artists: groupArtists(albums) }
+  }
+  return grouped
+}
+
+/** Every album, sorted by name (REQ-LIB-005). */
+export const useAlbums = (): Album[] => groupedLibrary(useLibrary((s) => s.songs)).albums
+
+/** Every artist, sorted by name (REQ-LIB-006). */
+export const useArtists = (): Artist[] => groupedLibrary(useLibrary((s) => s.songs)).artists

@@ -1,6 +1,6 @@
 # Local Tune — Implementation Plan
 
-**Last updated:** 2026-10-11
+**Last updated:** 2026-10-13
 **Based on:** [`docs/srs/`](./srs/00-overview.md) (all requirements currently `Draft`)
 
 This plan orders the SRS requirements into phases, picks a tech stack, and lists the decisions and risks
@@ -214,7 +214,7 @@ All 23 requirements are covered.
 |---|---|---|
 | 1 | ~~Chromium-only, or a Firefox/Safari fallback?~~ **Decided 2026-10-11: Chromium-only for now** | — |
 | — | ~~Tech stack in section 1 OK?~~ **Decided 2026-10-11: yes** | — |
-| — | Artist vs album artist grouping; splitting multi-artist tags | Phase 4 |
+| — | ~~Artist vs album artist grouping; splitting multi-artist tags~~ **Defaults chosen 2026-10-13: both tags count, no splitting** (see `REQ-LIB-006` notes; change if needed) | — |
 | 3 | Favorites: separate list or built-in playlist? | Phase 5 |
 | — | Duplicate songs in a playlist; duplicate playlist names | Phase 5 |
 | 4 | Confirm remove / rescan source; what happens to favorites and playlists of a removed source | Phase 6 |
@@ -367,3 +367,29 @@ Found along the way:
   instead of the stopped state. Fixed in the test; the player suite then passed 150/150 repeated runs.
 - **Codecs:** Playwright's Chromium and Brave both play mp3, m4a (AAC), flac and wav.
 - **Bundle:** app 290 KB (93 KB gzip) + scan worker 340 KB loaded on demand.
+
+## 12. Phase 4 results (2026-10-13)
+
+Browse by album and by artist. `REQ-LIB-005` and `REQ-LIB-006` are `Tested`.
+
+- **Decision (defaults, change if needed):** a song belongs to the artist in its artist tag *and* to its album
+  artist, so compilations show under "Various Artists" and under each track artist. Tags naming several artists
+  ("A feat. B") are not split, which keeps names like "AC/DC" intact. Details in the `REQ-LIB-006` notes.
+- `src/features/library/grouping.ts` — pure `groupAlbums()` / `groupArtists()` over the song list (unit-tested);
+  `store.ts → useAlbums()` / `useArtists()` group once per song-list change and share the result between views.
+- `AlbumsView` (grid virtualised by row, columns from the container width), `AlbumPage` (disc + track order,
+  "Play album", link to the artist), `ArtistsView` (virtualised list with counts), `ArtistPage` (albums oldest
+  first, songs, "Play all"). `TrackList` is the shared song list for both pages.
+- `src/app/navigation.ts` — small navigation store: top-level views plus album / artist pages with "Back".
+  The album grid and artist list keep their scroll position when you come back from a page.
+- `UNKNOWN_ARTIST` / `UNKNOWN_ALBUM` moved from `scanner.ts` to `grouping.ts`, so the main bundle doesn't pull in
+  the scanner (and `music-metadata`). "Unknown …" names sort last.
+
+Open:
+
+| Item | Requirement | Phase |
+|---|---|---|
+| The artist page's song list isn't virtualised — fine for normal artists, to check with "Unknown Artist" in a 10k-song library | `REQ-NFR-003` | 8 |
+| Navigation is in-memory: the browser's back button and a reload don't return to an album / artist page | — | later, if wanted |
+
+- **Bundle:** app 300 KB (95 KB gzip), +10 KB for this phase.

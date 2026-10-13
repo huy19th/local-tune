@@ -4,6 +4,10 @@ export type SortKey = 'title' | 'artist' | 'album' | 'duration' | 'addedAt'
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
 
+/** Album order: disc, then track, then title. A missing disc number means disc 1, so a single-disc album without the tag keeps track order. */
+export const compareDiscTrack = (a: SongRecord, b: SongRecord) =>
+  (a.disc ?? 1) - (b.disc ?? 1) || (a.track ?? 0) - (b.track ?? 0) || collator.compare(a.title, b.title)
+
 /**
  * Sorts songs for the Songs view. Ties fall back to artist, album, disc, track, title — so albums
  * stay in order when sorting by artist or album.
@@ -25,9 +29,6 @@ export function sortSongs(songs: readonly SongRecord[], key: SortKey, descending
   const tieBreak = (a: SongRecord, b: SongRecord) =>
     collator.compare(a.artist, b.artist) ||
     collator.compare(a.album, b.album) ||
-    // A missing disc number means disc 1, so a single-disc album without the tag keeps track order.
-    (a.disc ?? 1) - (b.disc ?? 1) ||
-    (a.track ?? 0) - (b.track ?? 0) ||
-    collator.compare(a.title, b.title)
+    compareDiscTrack(a, b)
   return [...songs].sort((a, b) => (descending ? -byKey(a, b) : byKey(a, b)) || tieBreak(a, b))
 }
