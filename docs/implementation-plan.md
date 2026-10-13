@@ -214,7 +214,7 @@ All 23 requirements are covered.
 |---|---|---|
 | 1 | ~~Chromium-only, or a Firefox/Safari fallback?~~ **Decided 2026-10-11: Chromium-only for now** | — |
 | — | ~~Tech stack in section 1 OK?~~ **Decided 2026-10-11: yes** | — |
-| — | ~~Artist vs album artist grouping; splitting multi-artist tags~~ **Defaults chosen 2026-10-13: both tags count, no splitting** (see `REQ-LIB-006` notes; change if needed) | — |
+| — | ~~Artist vs album artist grouping; splitting multi-artist tags~~ **Defaults chosen 2026-10-13, revised 2026-10-14: artist tag only, no splitting** (see `REQ-LIB-006` notes; change if needed) | — |
 | 3 | ~~Favorites: separate list or built-in playlist?~~ **Default chosen 2026-10-13: separate list** (see `REQ-FAV-001`; change if needed) | — |
 | — | ~~Duplicate songs in a playlist; duplicate playlist names~~ **Defaults chosen 2026-10-13: neither allowed** (see `REQ-PL-001`, `REQ-PL-002`; change if needed) | — |
 | 4 | Confirm remove / rescan source; what happens to favorites and playlists of a removed source | Phase 6 |
@@ -372,8 +372,9 @@ Found along the way:
 
 Browse by album and by artist. `REQ-LIB-005` and `REQ-LIB-006` are `Tested`.
 
-- **Decision (defaults, change if needed):** a song belongs to the artist in its artist tag *and* to its album
-  artist, so compilations show under "Various Artists" and under each track artist. Tags naming several artists
+- **Decision (defaults, change if needed):** a song belongs only to the artist in its artist tag (revised
+  2026-10-14: counting the album artist too listed one artist twice when the tags spell it differently, e.g.
+  "지다" / "JIDA"), so compilations show under each track artist only. Tags naming several artists
   ("A feat. B") are not split, which keeps names like "AC/DC" intact. Details in the `REQ-LIB-006` notes.
 - `src/features/library/grouping.ts` — pure `groupAlbums()` / `groupArtists()` over the song list (unit-tested);
   `store.ts → useAlbums()` / `useArtists()` group once per song-list change and share the result between views.

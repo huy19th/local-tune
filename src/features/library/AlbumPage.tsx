@@ -5,7 +5,7 @@ import { formatDuration } from '../../ui/format'
 import { PlayIcon } from '../../ui/icons'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { artistKeyOf } from './grouping'
-import { useAlbums } from './store'
+import { useAlbums, useArtists } from './store'
 import { playSongs } from './helpers'
 import { TrackList } from './TrackList'
 
@@ -17,6 +17,7 @@ import { TrackList } from './TrackList'
  */
 export function AlbumPage({ albumKey }: { albumKey: string }) {
   const album = useAlbums().find((a) => a.key === albumKey)
+  const artists = useArtists()
 
   if (!album) {
     return (
@@ -32,6 +33,10 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
   const discs = new Set(album.songs.map((s) => s.disc ?? 1)).size
   const showArtist = (artist: string) => () =>
     navigationStore.getState().open({ view: 'Artists', artistKey: artistKeyOf(artist) })
+  // Artists come from track artist tags only (REQ-LIB-006), so an album artist such as "Various Artists"
+  // may have no artist page to open.
+  const albumArtistKey = artistKeyOf(album.artist)
+  const hasArtistPage = artists.some((a) => a.key === albumArtistKey)
 
   return (
     <section className="detail-page" aria-labelledby="album-heading">
@@ -42,9 +47,13 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
           <span className="detail-kind muted">Album</span>
           <h1 id="album-heading">{album.name}</h1>
           <p className="detail-meta">
-            <button type="button" className="link-button" onClick={showArtist(album.artist)}>
-              {album.artist}
-            </button>
+            {hasArtistPage ? (
+              <button type="button" className="link-button" onClick={showArtist(album.artist)}>
+                {album.artist}
+              </button>
+            ) : (
+              <span>{album.artist}</span>
+            )}
             <span className="muted">
               {album.year && ` · ${album.year}`} · {album.songs.length} {album.songs.length === 1 ? 'song' : 'songs'} ·{' '}
               {formatDuration(duration)}

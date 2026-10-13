@@ -91,20 +91,21 @@ describe('REQ-LIB-006: group albums into artists', () => {
     ])
   })
 
-  it('puts a song under both its artist and its album artist', () => {
+  it('puts a song under its artist only, ignoring the album artist', () => {
     const artists = groupArtists(
       groupAlbums([
         song('one', { album: 'Mix', artist: 'A', albumArtist: 'Various Artists' }),
         song('two', { album: 'Mix', artist: 'B', albumArtist: 'Various Artists' }),
         song('solo', { album: 'Solo', artist: 'A' }),
+        song('k', { album: 'K', artist: '지다', albumArtist: 'JIDA' }),
       ]),
     )
     const byName = new Map(artists.map((a) => [a.name, a]))
-    expect([...byName.keys()]).toEqual(['A', 'B', 'Various Artists'])
+    expect([...byName.keys()]).toEqual(['A', 'B', '지다'])
     expect(byName.get('A')!.albums.map((a) => a.name)).toEqual(['Mix', 'Solo'])
     expect(titles(byName.get('A')!.songs)).toEqual(['one', 'solo'])
     expect(titles(byName.get('B')!.songs)).toEqual(['two'])
-    expect(titles(byName.get('Various Artists')!.songs)).toEqual(['one', 'two'])
+    expect(titles(byName.get('지다')!.songs)).toEqual(['k'])
   })
 
   it('does not split tags naming several artists', () => {

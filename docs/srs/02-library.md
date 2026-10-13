@@ -129,8 +129,8 @@ The library is the index of all songs found in the music sources (`01-source.md`
 - [x] Opening an artist shows their albums and songs.
 - [x] The artist page has a "Play all" action.
 
-**Notes:** Defaults chosen 2026-10-13 for the open questions — change if needed:
-- **Artist vs album artist:** a song belongs to the artist in its *artist* tag **and** to the one in its *album artist* tag. A compilation tagged "Various Artists" shows under "Various Artists" with all its songs, and under each track artist with only their songs; a band's album with a guest track ("Band feat. X") shows the whole album under the band.
+**Notes:** Defaults chosen 2026-10-13 for the open questions, revised 2026-10-14 — change if needed:
+- **Artist vs album artist:** a song belongs only to the artist in its *artist* tag; the *album artist* tag is ignored here (it still groups albums, `REQ-LIB-005`). A compilation tagged "Various Artists" shows under each track artist with only their songs, and there is no "Various Artists" entry; a band's album with a guest track ("Band feat. X") shows under the band without that track. *Revised 2026-10-14:* counting the album artist too listed one artist twice when the two tags spell the name differently (e.g. artist "지다", album artist "JIDA"). The album page shows the album artist as a link only when an artist of that name exists.
 - **Several artists in one tag** ("A feat. B", "A; B", "A & B"): not split — the tag is one artist. Splitting would break names like "AC/DC" or "Simon & Garfunkel"; can be revisited later.
 
 Counts are the albums and songs the artist appears on by this rule. Names are compared ignoring case and surrounding spaces; "Unknown Artist" sorts last. The artist page lists albums oldest first (undated last); "Play all" plays the artist's songs album by album, in disc + track order. The artist list is virtualised (`REQ-NFR-003`); the artist page's song list is not — to check with the large-library benchmark in phase 8.

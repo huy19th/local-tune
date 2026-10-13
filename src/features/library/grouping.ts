@@ -68,9 +68,10 @@ export function groupAlbums(songs: readonly SongRecord[]): Album[] {
 }
 
 /**
- * Groups albums into artists. A song belongs to the artist in its artist tag and to the one in its album
- * artist tag, so a compilation shows under "Various Artists" and under each of its track artists. Tags
- * naming several artists ("A feat. B") are not split. Sorted alphabetically.
+ * Groups albums into artists. A song belongs only to the artist in its artist tag; the album artist tag
+ * is ignored, so a compilation shows under each of its track artists and an album artist spelled
+ * differently from the track artists ("JIDA" vs "지다") doesn't add a second artist. Tags naming several
+ * artists ("A feat. B") are not split. Sorted alphabetically.
  *
  * @requirement REQ-LIB-006
  * @see docs/srs/02-library.md
@@ -85,10 +86,7 @@ export function groupArtists(albums: readonly Album[]): Artist[] {
     artist.songs.add(song)
   }
   for (const album of albums) {
-    for (const song of album.songs) {
-      add(song.artist, album, song)
-      if (song.albumArtist) add(song.albumArtist, album, song)
-    }
+    for (const song of album.songs) add(song.artist, album, song)
   }
 
   const artists = [...byKey].map(([key, { name, albums, songs }]): Artist => {
