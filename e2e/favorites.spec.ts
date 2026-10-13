@@ -47,21 +47,25 @@ test.describe('REQ-FAV-002: Favorites view', () => {
     await expect(page.getByText('No favorites yet.')).toBeVisible()
   })
 
-  test('lists favorites newest first, plays them all, and drops unfavorited songs', async ({ page }) => {
-    for (const title of ['Morning', 'Sunrise', 'Upper Case Extension']) await heart(page, title).click()
+  test('lists favorites like the Songs view, plays them from the clicked song, and drops unfavorited songs', async ({ page }) => {
+    for (const title of ['Sunrise', 'Upper Case Extension', 'Morning']) await heart(page, title).click()
     await nav(page).getByRole('button', { name: 'Favorites' }).click()
     const rows = favoriteList(page).getByRole('listitem')
-    await expect(rows).toHaveText([/Upper Case Extension/, /Sunrise/, /Morning/])
-
-    await page.getByLabel('Sort by').selectOption('title')
+    // Same columns and sorting as Songs: by title by default, column headers to change it.
     await expect(rows).toHaveText([/Morning/, /Sunrise/, /Upper Case Extension/])
-    await page.getByLabel('Sort by').selectOption('recent')
+    await expect(rows.filter({ hasText: 'Sunrise' })).toContainText('First Light')
+    await page.getByRole('button', { name: 'Sort by title' }).click()
+    await expect(rows).toHaveText([/Upper Case Extension/, /Sunrise/, /Morning/])
+    await expect(page.getByRole('button', { name: 'Play all' })).toHaveCount(0)
 
+    // Playing one plays the favorites, in the shown order, from that song on.
     await slowDown(page)
-    await page.getByRole('button', { name: 'Play all' }).click()
-    await expect(nowPlaying(page)).toHaveText('Upper Case Extension')
+    await favoriteList(page).getByRole('button', { name: 'Play Sunrise' }).click()
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
     await player(page).getByRole('button', { name: 'Queue' }).click()
-    await expect(page.getByRole('complementary', { name: 'Queue' }).getByRole('listitem')).toHaveCount(3)
+    const queue = page.getByRole('complementary', { name: 'Queue' })
+    await expect(queue.getByRole('listitem')).toHaveText([/Upper Case Extension/, /Sunrise/, /Morning/])
+    await expect(queue.locator('[aria-current="true"]')).toContainText('Sunrise')
 
     await favoriteList(page).getByRole('button', { name: 'Favorite Sunrise' }).click()
     await expect(rows).toHaveText([/Upper Case Extension/, /Morning/])
@@ -78,10 +82,12 @@ test.describe('REQ-FAV-002: Favorites view', () => {
 
     // No folder access: still listed, marked as needing access.
     await expect(favoriteList(page).getByRole('listitem')).toHaveText([/Sunrise.*needs access/])
-    // Not in the library: listed separately and can be removed.
-    const missing = page.getByRole('list', { name: 'Unavailable' })
-    await expect(missing.getByRole('listitem')).toHaveText([/Lost Song\s*Not in your library/])
-    await missing.getByRole('button', { name: 'Remove Lost Song from favorites' }).click()
-    await expect(page.getByRole('list', { name: 'Unavailable' })).toHaveCount(0)
+    // Not in the library: named in a notice, and can be removed.
+    const missing = page.getByRole('region', { name: 'Unavailable favorites' })
+    await expect(missing).toContainText('1 favorite is no longer in your library')
+    await expect(missing).toContainText('Lost Song')
+    await missing.getByRole('button', { name: 'Remove from favorites' }).click()
+    await expect(missing).toHaveCount(0)
+    await expect(favoriteList(page).getByRole('listitem')).toHaveCount(1)
   })
 })

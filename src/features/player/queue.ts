@@ -4,7 +4,6 @@
  * When nothing is available, the whole list is queued, so playing it asks for access instead of doing nothing.
  *
  * @requirement REQ-PL-003
- * @requirement REQ-FAV-002
  * @see docs/srs/05-playlists.md
  */
 export function queueSkippingUnavailable(

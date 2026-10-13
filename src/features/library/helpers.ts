@@ -30,7 +30,7 @@ export function playSongs(songs: readonly SongRecord[], index = 0) {
   void playerStore.getState().playList(songs.map((s) => s.id), index)
 }
 
-/** Plays a list, leaving unavailable songs out of the queue (REQ-PL-003, REQ-FAV-002). */
+/** Plays a list, leaving unavailable songs out of the queue (REQ-PL-003). */
 export function playSkippingUnavailable(songIds: readonly string[], isUnavailable: (songId: string) => boolean, index?: number) {
   const queue = queueSkippingUnavailable(songIds, isUnavailable, index)
   void playerStore.getState().playList(queue.songIds, queue.start)

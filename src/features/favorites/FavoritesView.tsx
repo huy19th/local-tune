@@ -1,23 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { SongRecord } from '../../db/schema'
-import { CloseIcon, HeartIcon, PlayIcon } from '../../ui/icons'
-import { fileNameOf, playSkippingUnavailable, useIsIdUnavailable } from '../library/helpers'
-import { sortSongs } from '../library/sort'
+import { HeartIcon } from '../../ui/icons'
+import { fileNameOf } from '../library/helpers'
+import { SongTable } from '../library/SongTable'
 import { useLibrary } from '../library/store'
-import { TrackList } from '../library/TrackList'
 import { favoritesStore, useFavorites } from './store'
 
-const SORTS = {
-  recent: 'Recently favorited',
-  title: 'Title',
-  artist: 'Artist',
-  album: 'Album',
-} as const
-type FavoritesSort = keyof typeof SORTS
-
 /**
- * All favorite songs, most recently favorited first. Favorites whose song left the library (source removed,
- * file deleted) are listed separately instead of disappearing.
+ * All favorite songs, in the same list as the Songs view (same columns, sorting, selection and row actions).
+ * Playing one plays the favorites from that song on. Favorites whose song left the library (source removed,
+ * file deleted) are named in a notice instead of disappearing.
  *
  * @requirement REQ-FAV-002
  * @see docs/srs/04-favorites.md
@@ -26,102 +18,51 @@ export function FavoritesView() {
   const addedAt = useFavorites((s) => s.addedAt)
   const songById = useLibrary((s) => s.songById)
   const songsLoaded = useLibrary((s) => s.songsLoaded)
-  const isUnavailable = useIsIdUnavailable()
-  const [sort, setSort] = useState<FavoritesSort>('recent')
 
   const { songs, missing } = useMemo(() => {
     const songs: SongRecord[] = []
     const missing: string[] = []
-    const newestFirst = [...addedAt].sort((a, b) => b[1] - a[1])
-    for (const [songId] of newestFirst) {
+    for (const songId of addedAt.keys()) {
       const song = songById.get(songId)
       if (song) songs.push(song)
+      // Before the index loads, a song missing from it may still exist: don't call it missing yet.
       else if (songsLoaded) missing.push(songId)
     }
-    return { songs: sort === 'recent' ? songs : sortSongs(songs, sort, false), missing }
-  }, [addedAt, songById, songsLoaded, sort])
-
-  const ids = songs.map((s) => s.id)
-  const play = (index?: number) => playSkippingUnavailable(ids, isUnavailable, index)
+    return { songs, missing }
+  }, [addedAt, songById, songsLoaded])
 
   return (
-    <section className="detail-page favorites-view" aria-labelledby="favorites-heading">
-      <header className="view-header">
-        <h1 id="favorites-heading">Favorites</h1>
-        {addedAt.size > 0 && (
-          <span className="muted">
-            {addedAt.size.toLocaleString()} {addedAt.size === 1 ? 'song' : 'songs'}
-          </span>
-        )}
-      </header>
-
-      {addedAt.size === 0 ? (
-        <div className="empty-view">
-          <p className="muted">
-            No favorites yet. Click the heart <HeartIcon size={16} /> next to any song — or in the player — to add it
-            here.
-          </p>
-        </div>
-      ) : (
-        <>
-          <div className="list-toolbar">
-            <button type="button" className="primary play-all" disabled={songs.length === 0} onClick={() => play()}>
-              <PlayIcon size={18} /> Play all
-            </button>
-            <label className="sort-select">
-              Sort by{' '}
-              <select value={sort} onChange={(e) => setSort(e.currentTarget.value as FavoritesSort)}>
-                {Object.entries(SORTS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <TrackList songs={songs} label="Favorite songs" detail={(song) => song.artist} showCover onPlay={play} />
-
-          {missing.length > 0 && (
-            <>
-              <h2 id="favorites-missing">Unavailable</h2>
-              <p className="muted">
-                These songs are no longer in your library — their folder was removed, or the file was deleted or moved.
-              </p>
-              <ul className="track-list" aria-labelledby="favorites-missing">
-                {missing.map((songId) => (
-                  <MissingRow key={songId} songId={songId} />
-                ))}
-              </ul>
-            </>
-          )}
-        </>
-      )}
-    </section>
+    <SongTable
+      songs={songs}
+      title="Favorites"
+      headingId="favorites-heading"
+      listLabel="Favorite songs"
+      empty={
+        <p className="muted">
+          No favorites yet. Click the heart <HeartIcon size={16} /> next to any song — or in the player — to add it here.
+        </p>
+      }
+    >
+      {missing.length > 0 && <MissingNotice songIds={missing} />}
+    </SongTable>
   )
 }
 
-function MissingRow({ songId }: { songId: string }) {
-  const name = fileNameOf(songId)
+function MissingNotice({ songIds }: { songIds: string[] }) {
+  const names = songIds.map(fileNameOf)
   return (
-    <li className="track-row unavailable missing-row">
-      <span />
-      <span className="col-title">
-        <span className="song-title">{name}</span>
+    <div className="notice" role="region" aria-label="Unavailable favorites">
+      <span>
+        {songIds.length === 1 ? '1 favorite is' : `${songIds.length} favorites are`} no longer in your library — the
+        folder was removed, or the file was deleted or moved: {names.join(', ')}.
       </span>
-      <span className="track-detail muted">Not in your library</span>
-      <span />
-      <span className="song-actions">
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={`Remove ${name} from favorites`}
-          title="Remove from favorites"
-          onClick={() => void favoritesStore.getState().remove(songId)}
-        >
-          <CloseIcon size={18} />
-        </button>
-      </span>
-    </li>
+      <button
+        type="button"
+        className="notice-action"
+        onClick={() => songIds.forEach((id) => void favoritesStore.getState().remove(id))}
+      >
+        Remove from favorites
+      </button>
+    </div>
   )
 }

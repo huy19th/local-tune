@@ -72,7 +72,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 ### REQ-LIB-004: Songs view
 
 **Status:** In Progress
-**Implementation:** `src/features/library/SongsView.tsx → SongsView`, `src/features/library/sort.ts → sortSongs()`, `src/features/library/store.ts → loadSongs()`, `src/features/library/TrackList.tsx → SongActions`
+**Implementation:** `src/features/library/SongsView.tsx → SongsView`, `src/features/library/SongTable.tsx → SongTable`, `src/features/library/sort.ts → sortSongs()`, `src/features/library/store.ts → loadSongs()`, `src/features/library/TrackList.tsx → SongActions`
 **Tests:** `src/features/library/sort.test.ts`, `e2e/player.spec.ts`, `e2e/favorites.spec.ts`, `e2e/playlists.spec.ts`
 
 **As a** listener

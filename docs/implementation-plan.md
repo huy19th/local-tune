@@ -403,13 +403,15 @@ Favorites and playlists. `REQ-FAV-001`, `REQ-FAV-002`, `REQ-PL-001`, `REQ-PL-002
   most once — adding it again says "already in", and adding several skips those already there. Playlist names must be
   unique, ignoring case and surrounding spaces. Details in the `REQ-FAV-001`, `REQ-PL-001` and `REQ-PL-002` notes.
 - `src/features/favorites/` — `store.ts` (song ID → favorited-at; state first, then IndexedDB, so every heart updates at
-  once), `FavoriteButton` (song rows and player bar), `FavoritesView` (newest first, other sorts, "Play all", songs no
-  longer in the library listed under "Unavailable").
+  once), `FavoriteButton` (song rows and player bar), `FavoritesView` (the Songs view's list — same columns, sorting and
+  selection; playing a favorite plays the favorites from that song on; songs no longer in the library named in a notice).
+  The Songs list moved into `src/features/library/SongTable.tsx` so both views share it (changed 2026-10-14 at the
+  user's request, replacing "newest first", a sort menu and "Play all").
 - `src/features/playlists/` — `store.ts` (create / rename / delete with name checks, add / remove / move, the
   "added / already in" message), `AddToPlaylistMenu` (song row, album, artist, Songs selection; "New playlist…"),
   `PlaylistsView`, `PlaylistPage` (count + total length, Play, Rename, Delete, drag and drop with `@dnd-kit/sortable`,
   keyboard reordering included). Playlists are listed in the navigation under "Playlists".
-- `src/features/player/queue.ts` — `queueSkippingUnavailable()`: playlists and favorites leave unavailable songs out of
+- `src/features/player/queue.ts` — `queueSkippingUnavailable()`: playlists leave unavailable songs out of
   the queue; a clicked one stays (to ask for access), and an all-unavailable list is queued whole for the same reason.
 - Songs view: checkbox per row (shift-click for a range, "Select all") and a selection bar with "Add to playlist".
 - Shared UI: `src/ui/Dialog.tsx` (native `<dialog>` for naming and confirming), `src/ui/Toast.tsx` + `toastStore.ts`.
@@ -435,6 +437,6 @@ Open:
 |---|---|---|
 | Check that favorites and playlist entries survive a real tag edit | `REQ-FAV-001`, `REQ-PL-002`, `REQ-TAG-001` | 7 |
 | What removing a source does to its favorites and playlist entries (today: they show as "not in your library") | `REQ-SRC-004` | 6 |
-| Favorites and playlist pages aren't virtualised — to check with the 10k-song benchmark | `REQ-NFR-003` | 8 |
+| The playlist page isn't virtualised — to check with the 10k-song benchmark | `REQ-NFR-003` | 8 |
 
 - **Bundle:** app 364 KB (115 KB gzip), +64 KB (+20 KB gzip) for this phase, mostly dnd-kit.
