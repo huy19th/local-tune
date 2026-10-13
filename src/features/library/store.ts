@@ -1,6 +1,6 @@
 import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
-import { db, type LocalTuneDb } from '../../db/schema'
+import { db, type LocalTuneDb, type SongRecord } from '../../db/schema'
 import type { ScanMessage, ScanRequest } from '../../workers/scan.worker'
 import type { ScanProgress } from './scanner'
 
@@ -16,6 +16,11 @@ export interface SourceLibrary {
 
 export interface LibraryState {
   bySource: Record<string, SourceLibrary>
+  /** Every song in the index, in no particular order (REQ-LIB-004). */
+  songs: SongRecord[]
+  songById: ReadonlyMap<string, SongRecord>
+  /** Reads all songs from the cached index. */
+  loadSongs(): Promise<void>
   /** Reads song counts from the cached index, without scanning (REQ-LIB-003). */
   loadCounts(): Promise<void>
   /** Scans a source in a worker; resolves when the scan ends (REQ-LIB-001..003). */
@@ -45,6 +50,8 @@ export interface WorkerLike {
 export interface LibraryDeps {
   db: LocalTuneDb
   createWorker: () => WorkerLike
+  /** Minimum time between song-list refreshes while a scan runs. */
+  refreshIntervalMs?: number
 }
 
 /**
@@ -61,8 +68,24 @@ export function createLibraryStore(deps: LibraryDeps) {
 
     const catchUpTried = new Set<string>()
 
+    // While scanning, refresh the song list now and then so a long first scan fills in gradually.
+    let lastRefresh = 0
+    const refreshDuringScan = () => {
+      const now = Date.now()
+      if (now - lastRefresh < (deps.refreshIntervalMs ?? 2000)) return
+      lastRefresh = now
+      void get().loadSongs()
+    }
+
     return {
       bySource: {},
+      songs: [],
+      songById: new Map(),
+
+      async loadSongs() {
+        const songs = await deps.db.songs.toArray()
+        set({ songs, songById: new Map(songs.map((song) => [song.id, song])) })
+      },
 
       scanUnscanned(sources) {
         for (const source of sources) {
@@ -92,11 +115,16 @@ export function createLibraryStore(deps: LibraryDeps) {
           const finish = async (change: Partial<SourceLibrary>) => {
             worker.terminate()
             const songCount = await deps.db.songs.where('sourceId').equals(sourceId).count()
+            await get().loadSongs()
+            // Last, so the scan only looks finished once the song list and count are both up to date.
             update(sourceId, { ...change, songCount, scanning: undefined })
             resolve()
           }
           worker.onmessage = ({ data }) => {
-            if (data.type === 'progress') update(sourceId, { scanning: progressOf(data) })
+            if (data.type === 'progress') {
+              update(sourceId, { scanning: progressOf(data) })
+              refreshDuringScan()
+            }
             else if (data.type === 'done') void finish({ lastScan: progressOf(data) })
             else void finish({ error: data.message })
           }

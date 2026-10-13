@@ -35,8 +35,8 @@ before writing code.
 * [ ] Library search
 
 ### Playback
-* [ ] Play a song (play/pause, seek, volume) — `REQ-PLAY-001`
-* [ ] Play queue (next/previous, auto-advance) — `REQ-PLAY-002`
+* [x] Play a song (play/pause, seek, volume) — `REQ-PLAY-001`
+* [x] Play queue (next/previous, auto-advance) — `REQ-PLAY-002`
 * [ ] Shuffle & repeat
 * [ ] OS media keys / Media Session integration
 

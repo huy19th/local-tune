@@ -1,0 +1,64 @@
+// Small inline icons. All decorative: buttons carry their own accessible names.
+
+type IconProps = { size?: number }
+
+const Svg = ({ size = 20, children }: IconProps & { children: React.ReactNode }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="currentColor">
+    {children}
+  </svg>
+)
+
+export const PlayIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
+  </Svg>
+)
+
+export const PauseIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="6" y="5" width="4" height="14" rx="1" />
+    <rect x="14" y="5" width="4" height="14" rx="1" />
+  </Svg>
+)
+
+export const NextIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 6.5v11a1 1 0 0 0 1.55.83L14 13.2V17a1 1 0 0 0 2 0V7a1 1 0 0 0-2 0v3.8L6.55 5.67A1 1 0 0 0 5 6.5z" transform="translate(2 0)" />
+  </Svg>
+)
+
+export const PreviousIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <g transform="matrix(-1 0 0 1 24 0)">
+      <path d="M5 6.5v11a1 1 0 0 0 1.55.83L14 13.2V17a1 1 0 0 0 2 0V7a1 1 0 0 0-2 0v3.8L6.55 5.67A1 1 0 0 0 5 6.5z" transform="translate(2 0)" />
+    </g>
+  </Svg>
+)
+
+export const VolumeIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.6A1 1 0 0 0 14 18.3V5.7a1 1 0 0 0-1.6-.8L8 8.5H5a1 1 0 0 0-1 1z" />
+    <path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </Svg>
+)
+
+export const QueueIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="5" width="13" height="2" rx="1" />
+    <rect x="3" y="11" width="13" height="2" rx="1" />
+    <rect x="3" y="17" width="8" height="2" rx="1" />
+    <path d="M15 15.5v5l4.5-2.5z" />
+  </Svg>
+)
+
+export const LockIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10zm2 0h6V8a3 3 0 0 0-6 0z" />
+  </Svg>
+)
+
+export const NoteIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 17.5V6.7a1 1 0 0 1 .76-.97l8-2A1 1 0 0 1 19 4.7v10.8a2.5 2.5 0 1 1-2-2.45V8.3l-6 1.5v7.7a2.5 2.5 0 1 1-2-2.45z" />
+  </Svg>
+)

@@ -51,8 +51,8 @@ from a music source.
 ### REQ-SRC-003: Restore folder permission
 
 **Status:** In Progress
-**Implementation:** `src/platform/permissions.ts → queryReadAccess(), requestReadAccess()`, `src/features/sources/store.ts → load(), restoreAccess()`, `src/features/sources/AccessBanner.tsx → AccessBanner`
-**Tests:** `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`
+**Implementation:** `src/platform/permissions.ts → queryReadAccess(), requestReadAccess()`, `src/features/sources/store.ts → load(), restoreAccess()`, `src/features/sources/AccessBanner.tsx → AccessBanner`, `src/features/player/player.ts → ensureAccess()`, `src/features/library/SongsView.tsx` (unavailable rows)
+**Tests:** `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`, `src/features/player/store.test.ts`, `e2e/player.spec.ts`
 
 **As a** listener
 **I want** the app to remember that I gave it access to my folders, and to make re-granting easy when the browser asks again
@@ -63,10 +63,10 @@ from a music source.
 - [x] Folders with `granted` permission work without any prompt.
 - [x] If any folder is in the `prompt` state, the app shows one clear "Restore access" action; one click calls `requestPermission` for all of those folders. (The call needs a user gesture, so it can't run automatically on load.)
 - [x] Each source shows its access state: available / needs access / denied.
-- [ ] Songs from a folder without access stay listed (from the cached index, `REQ-LIB-003`) but are marked unavailable. Trying to play one asks the user to restore access.
+- [x] Songs from a folder without access stay listed (from the cached index, `REQ-LIB-003`) but are marked unavailable. Trying to play one asks the user to restore access.
 - [ ] If permission is denied, the folder stays in the list in a "denied" state and can be retried or removed.
 
-**Notes:** Chrome 122+ can offer "Allow on every visit" persistent permissions; the app must work with or without it. Open criteria belong to later phases: unavailable songs need the library and player (phase 3); "removed" needs `REQ-SRC-004` (phase 6) — retrying a denied folder works now. Also: picking an already-added folder that lacks access restores its access instead of reporting a duplicate. The real permission prompt can only be checked by hand (E2E stubs it).
+**Notes:** Chrome 122+ can offer "Allow on every visit" persistent permissions; the app must work with or without it. Open criterion belongs to a later phase: "removed" needs `REQ-SRC-004` (phase 6) — retrying a denied folder works now. Also: picking an already-added folder that lacks access restores its access instead of reporting a duplicate. The real permission prompt can only be checked by hand (E2E stubs it).
 
 ---
 

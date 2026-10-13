@@ -1,0 +1,68 @@
+import { useStore } from 'zustand'
+import { db } from '../../db/schema'
+import { getFileAt } from '../../platform/fs'
+import { libraryStore } from '../library/store'
+import { sourcesStore } from '../sources/store'
+import { createPlayerStore, type PlayerState } from './store'
+
+/** One audio element for the whole app, kept in the page so the browser treats it as the media session. */
+function createAudioElement(): HTMLAudioElement {
+  const audio = document.createElement('audio')
+  audio.preload = 'auto'
+  audio.hidden = true
+  document.body.append(audio)
+  return audio
+}
+
+const sourceOf = (songId: string) => {
+  const song = libraryStore.getState().songById.get(songId)
+  const source = song && sourcesStore.getState().sources.find((s) => s.id === song.sourceId)
+  return { song, source }
+}
+
+/**
+ * @requirement REQ-PLAY-001
+ * @requirement REQ-SRC-003
+ * @see docs/srs/03-playback.md
+ */
+export const playerStore = createPlayerStore({
+  audio: createAudioElement(),
+
+  async loadFile(songId) {
+    const { song, source } = sourceOf(songId)
+    if (!song || !source) throw new DOMException('Song is no longer in the library', 'NotFoundError')
+    return getFileAt(source.handle, song.relPath)
+  },
+
+  // REQ-SRC-003: playing a song from a folder without access asks to restore it.
+  async ensureAccess(songId) {
+    const { song, source } = sourceOf(songId)
+    if (!song || !source) return true // loadFile reports the real problem
+    if (source.access === 'granted') return true
+    await sourcesStore.getState().restoreAccess([source.id])
+    return sourcesStore.getState().sources.find((s) => s.id === source.id)?.access === 'granted'
+  },
+
+  describe(songId) {
+    return libraryStore.getState().songById.get(songId)?.title ?? 'this song'
+  },
+
+  urls: { create: (file) => URL.createObjectURL(file), revoke: (url) => URL.revokeObjectURL(url) },
+
+  settings: {
+    get: async (key) => (await db.settings.get(key))?.value,
+    set: async (key, value) => {
+      await db.settings.put({ key, value })
+    },
+  },
+})
+
+export function usePlayer<T>(selector: (state: PlayerState) => T): T {
+  return useStore(playerStore, selector)
+}
+
+/** The song that is playing (or paused), if any. */
+export function useCurrentSong() {
+  const songId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
+  return useStore(libraryStore, (s) => (songId ? s.songById.get(songId) : undefined))
+}

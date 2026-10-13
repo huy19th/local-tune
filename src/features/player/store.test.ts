@@ -1,0 +1,316 @@
+import { describe, expect, it } from 'vitest'
+import { createPlayerStore, type AudioLike, type PlayerDeps } from './store'
+
+function fakeAudio() {
+  const listeners = new Map<string, (() => void)[]>()
+  const audio = {
+    src: '',
+    currentTime: 0,
+    duration: NaN,
+    volume: 1,
+    paused: true,
+    /** When set, the next play() rejects with it. */
+    playError: null as Error | null,
+    async play() {
+      if (audio.playError) {
+        const err = audio.playError
+        audio.playError = null
+        throw err
+      }
+      audio.paused = false
+    },
+    pause() {
+      audio.paused = true
+    },
+    addEventListener(type: string, listener: () => void) {
+      listeners.set(type, [...(listeners.get(type) ?? []), listener])
+    },
+    emit(type: string) {
+      for (const listener of listeners.get(type) ?? []) listener()
+    },
+  }
+  return audio
+}
+
+interface FakeSong {
+  title: string
+  /** File moved or deleted. */
+  missing?: boolean
+  /** Folder without permission. */
+  noAccess?: boolean
+}
+
+function setup(songs: Record<string, FakeSong>, saved: Record<string, unknown> = {}) {
+  const audio = fakeAudio()
+  const settings = new Map(Object.entries(saved))
+  const log = { created: [] as string[], revoked: [] as string[], accessRequests: [] as string[], grantOnRequest: true }
+  let urlCount = 0
+  const deps: PlayerDeps = {
+    audio: audio as AudioLike,
+    async loadFile(id) {
+      const song = songs[id]!
+      if (song.missing) throw new DOMException('gone', 'NotFoundError')
+      if (song.noAccess) throw new DOMException('denied', 'NotAllowedError')
+      return new File(['x'], `${id}.mp3`)
+    },
+    async ensureAccess(id) {
+      log.accessRequests.push(id)
+      if (songs[id]!.noAccess && log.grantOnRequest) songs[id]!.noAccess = false
+      return !songs[id]!.noAccess
+    },
+    describe: (id) => songs[id]?.title ?? id,
+    urls: {
+      create: (file) => {
+        const url = `blob:${++urlCount}:${file.name}`
+        log.created.push(url)
+        return url
+      },
+      revoke: (url) => void log.revoked.push(url),
+    },
+    settings: { get: async (k) => settings.get(k), set: async (k, v) => void settings.set(k, v) },
+  }
+  const store = createPlayerStore(deps)
+  return { store, audio, settings, log, deps }
+}
+
+const songs = () => ({ a: { title: 'A' }, b: { title: 'B' }, c: { title: 'C' } }) as Record<string, FakeSong>
+const current = (store: ReturnType<typeof setup>['store']) => store.getState().queue[store.getState().index]
+const flush = () => new Promise((r) => setTimeout(r, 0))
+
+describe('REQ-PLAY-001: play a song', () => {
+  it('plays the chosen song', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 1)
+    expect(store.getState()).toMatchObject({ status: 'playing', index: 1, error: null })
+    expect(audio.src).toBe('blob:1:b.mp3')
+    expect(audio.paused).toBe(false)
+  })
+
+  it('revokes the previous object URL when the song changes', async () => {
+    const { store, log } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    await store.getState().next()
+    expect(log.created).toEqual(['blob:1:a.mp3', 'blob:2:b.mp3'])
+    expect(log.revoked).toEqual(['blob:1:a.mp3'])
+  })
+
+  it('pauses and resumes', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a'], 0)
+    store.getState().togglePlay()
+    expect(store.getState().status).toBe('paused')
+    expect(audio.paused).toBe(true)
+    store.getState().togglePlay()
+    await flush()
+    expect(store.getState().status).toBe('playing')
+  })
+
+  it('seeks', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a'], 0)
+    store.getState().seek(42)
+    expect(audio.currentTime).toBe(42)
+    expect(store.getState().currentTime).toBe(42)
+  })
+
+  it('tracks time and duration from the audio element', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a'], 0)
+    audio.duration = 200
+    audio.emit('durationchange')
+    audio.currentTime = 12.5
+    audio.emit('timeupdate')
+    expect(store.getState()).toMatchObject({ duration: 200, currentTime: 12.5 })
+  })
+
+  it('remembers the volume between sessions', async () => {
+    const first = setup(songs())
+    await first.store.getState().init()
+    expect(first.store.getState().volume).toBe(0.8) // default
+    first.store.getState().setVolume(0.35)
+    expect(first.audio.volume).toBe(0.35)
+    expect(first.settings.get('volume')).toBe(0.35)
+
+    const next = setup(songs(), { volume: 0.35 })
+    await next.store.getState().init()
+    expect(next.store.getState().volume).toBe(0.35)
+    expect(next.audio.volume).toBe(0.35)
+  })
+
+  it('ignores an invalid saved volume and clamps new values', async () => {
+    const { store, audio } = setup(songs(), { volume: 'loud' })
+    await store.getState().init()
+    expect(store.getState().volume).toBe(0.8)
+    store.getState().setVolume(3)
+    expect(audio.volume).toBe(1)
+  })
+
+  it('shows an error and moves on when a file was moved or deleted', async () => {
+    const list = songs()
+    list.a!.missing = true
+    const { store } = setup(list)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 0)
+    await flush()
+    expect(current(store)).toBe('b')
+    expect(store.getState().status).toBe('playing')
+    expect(store.getState().error).toBe('Couldn\'t play “A”: the file was moved or deleted.')
+  })
+
+  it('moves on when the browser cannot decode a file', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    audio.emit('error')
+    await flush()
+    expect(current(store)).toBe('b')
+    expect(store.getState().error).toBe('Couldn\'t play “A”: the file format is not supported.')
+  })
+
+  it('stops instead of looping when every song in the queue fails', async () => {
+    const list = songs()
+    for (const song of Object.values(list)) song.missing = true
+    const { store } = setup(list)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 0)
+    await flush()
+    expect(store.getState().status).toBe('paused')
+    expect(store.getState().error).toBe('Couldn\'t play “C”: the file was moved or deleted.')
+  })
+
+  it('ignores a slow load that a newer choice replaced', async () => {
+    const { store, deps } = setup(songs())
+    await store.getState().init()
+    let release!: () => void
+    const original = deps.loadFile
+    deps.loadFile = async (id) => {
+      if (id === 'a') await new Promise<void>((r) => (release = r))
+      return original(id)
+    }
+    const slow = store.getState().playList(['a'], 0)
+    await store.getState().playList(['c'], 0)
+    release()
+    await slow
+    expect(current(store)).toBe('c')
+    expect(store.getState().status).toBe('playing')
+  })
+})
+
+describe('REQ-PLAY-002: play queue', () => {
+  it('puts the whole list in the queue, starting at the chosen song', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 2)
+    expect(store.getState().queue).toEqual(['a', 'b', 'c'])
+    expect(current(store)).toBe('c')
+  })
+
+  it('starts the next song when one ends, and stops after the last', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    audio.emit('ended')
+    await flush()
+    expect(current(store)).toBe('b')
+    expect(store.getState().status).toBe('playing')
+
+    audio.currentTime = 99
+    audio.emit('ended')
+    expect(store.getState()).toMatchObject({ status: 'paused', currentTime: 0, index: 1 })
+    expect(audio.paused).toBe(true)
+    expect(audio.currentTime).toBe(0)
+  })
+
+  it('"Next" goes forward and does nothing on the last song', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    await store.getState().next()
+    expect(current(store)).toBe('b')
+    await store.getState().next()
+    expect(current(store)).toBe('b')
+  })
+
+  it('"Previous" goes back one song in one click, however far into the song', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 2)
+
+    audio.currentTime = 95 // well into the song
+    await store.getState().previous()
+    expect(current(store)).toBe('b')
+
+    audio.currentTime = 1
+    await store.getState().previous()
+    expect(current(store)).toBe('a')
+  })
+
+  it('"Previous" on the first song restarts it', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    audio.currentTime = 40
+    await store.getState().previous()
+    expect(current(store)).toBe('a')
+    expect(audio.currentTime).toBe(0)
+  })
+
+  it('jumps to a song in the queue', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 0)
+    await store.getState().jumpTo(2)
+    expect(current(store)).toBe('c')
+  })
+
+  it('opens and closes the queue panel', () => {
+    const { store } = setup(songs())
+    store.getState().toggleQueue()
+    expect(store.getState().queueOpen).toBe(true)
+    store.getState().toggleQueue()
+    expect(store.getState().queueOpen).toBe(false)
+  })
+})
+
+describe('REQ-SRC-003: songs from folders without access', () => {
+  it('asks for access when such a song is played, then plays it', async () => {
+    const list = songs()
+    list.b!.noAccess = true
+    const { store, log } = setup(list)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 1)
+    expect(log.accessRequests).toEqual(['b'])
+    expect(store.getState()).toMatchObject({ status: 'playing', error: null })
+  })
+
+  it('explains, and plays nothing, when access is not given', async () => {
+    const list = songs()
+    list.b!.noAccess = true
+    const { store, log, audio } = setup(list)
+    log.grantOnRequest = false
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 1)
+    expect(store.getState().status).toBe('paused')
+    expect(store.getState().error).toBe('“B” is in a folder Local Tune needs access to.')
+    expect(audio.src).toBe('')
+  })
+
+  it('skips such songs during auto-advance without prompting (no click to prompt from)', async () => {
+    const list = songs()
+    list.b!.noAccess = true
+    const { store, audio, log } = setup(list)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 0)
+    log.accessRequests.length = 0
+    audio.emit('ended')
+    await flush()
+    expect(log.accessRequests).toEqual([])
+    expect(current(store)).toBe('c')
+    expect(store.getState().error).toBe('Couldn\'t play “B”: no permission to read its folder.')
+  })
+})

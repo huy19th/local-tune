@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDb, type LocalTuneDb, type SongRecord } from '../../db/schema'
 import type { ScanMessage, ScanRequest } from '../../workers/scan.worker'
 import { createLibraryStore, type WorkerLike } from './store'
@@ -126,7 +126,7 @@ describe('REQ-LIB-001: scanning a source in a worker', () => {
 
     // The scan fails: it is not retried on later calls in this session (no loop).
     workers[0]!.send({ type: 'error', message: 'boom' })
-    await Promise.resolve()
+    await vi.waitFor(() => expect(store.getState().bySource['never-scanned']?.error).toBe('boom'))
     store.getState().scanUnscanned(sources)
     expect(started).toEqual(['never-scanned'])
 

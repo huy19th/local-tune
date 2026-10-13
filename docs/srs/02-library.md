@@ -71,23 +71,23 @@ The library is the index of all songs found in the music sources (`01-source.md`
 
 ### REQ-LIB-004: Songs view
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** In Progress
+**Implementation:** `src/features/library/SongsView.tsx → SongsView`, `src/features/library/sort.ts → sortSongs()`, `src/features/library/store.ts → loadSongs()`
+**Tests:** `src/features/library/sort.test.ts`, `e2e/player.spec.ts`
 
 **As a** listener
 **I want** a list of all my songs
 **So that** I can find and play any song
 
 **Acceptance Criteria:**
-- [ ] Lists every song in the library with title, artist, album and duration.
-- [ ] Can sort by title, artist, album, duration and date added.
-- [ ] Playing a song from this list puts the list in the queue in its current order (`REQ-PLAY-002`).
-- [ ] The song that is playing is highlighted.
+- [x] Lists every song in the library with title, artist, album and duration.
+- [x] Can sort by title, artist, album, duration and date added.
+- [x] Playing a song from this list puts the list in the queue in its current order (`REQ-PLAY-002`).
+- [x] The song that is playing is highlighted.
 - [ ] Each row offers: favorite toggle (`REQ-FAV-001`), add to playlist (`REQ-PL-002`), edit tags (`REQ-TAG-001`).
-- [ ] When there are no sources, the view asks the user to add a folder.
+- [x] When there are no sources, the view asks the user to add a folder.
 
-**Notes:** Must stay smooth with large libraries — see `REQ-NFR-003`.
+**Notes:** Must stay smooth with large libraries — see `REQ-NFR-003`; the list is virtualised (`@tanstack/react-virtual`). Stays `In Progress` until the row actions exist: favorite (phase 5), add to playlist (phase 5), edit tags (phase 7) — no placeholder buttons meanwhile. Play with the row's play button or a double-click. Ties sort by artist, album, disc, track; a missing disc number counts as disc 1.
 
 ---
 

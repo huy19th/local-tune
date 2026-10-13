@@ -15,6 +15,7 @@
     "fixtures": "node scripts/make-fixtures.mjs"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "^3.14.17",
     "dexie": "^4.4.6",
     "music-metadata": "^12.1.0",
     "react": "^18.3.1",

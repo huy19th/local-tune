@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { SongsView } from '../features/library/SongsView'
 import { libraryStore } from '../features/library/store'
+import { PlayerBar } from '../features/player/PlayerBar'
 import { AccessBanner, NoticeBar } from '../features/sources/AccessBanner'
 import { SourcesView } from '../features/sources/SourcesView'
 import { sourcesStore, useSources } from '../features/sources/store'
-import { PlayerBar } from '../ui/PlayerBar'
 
 const VIEWS = ['Songs', 'Albums', 'Artists', 'Favorites', 'Playlists', 'Sources'] as const
 type View = (typeof VIEWS)[number]
@@ -16,6 +17,7 @@ export function Shell() {
   useEffect(() => {
     void sourcesStore.getState().load()
     void libraryStore.getState().loadCounts()
+    void libraryStore.getState().loadSongs()
     // Catch-up scans for folders that never finished one — on startup and when access is restored.
     return sourcesStore.subscribe(({ sources }) => libraryStore.getState().scanUnscanned(sources))
   }, [])
@@ -45,6 +47,8 @@ export function Shell() {
         <NoticeBar />
         {view === null ? null : view === 'Sources' ? (
           <SourcesView />
+        ) : view === 'Songs' ? (
+          <SongsView />
         ) : (
           <>
             <h1>{view}</h1>

@@ -117,7 +117,7 @@ the traceability matrix and the Feature Tracker together, as `CLAUDE.md` require
 | Item | Covers |
 |---|---|
 | Audio engine: one `HTMLAudioElement`, object URL per song (revoked on change), error → skip to next | `REQ-PLAY-001` |
-| Queue store: play-from-list, next / previous (3-second rule), auto-advance, queue panel | `REQ-PLAY-002` |
+| Queue store: play-from-list, next / previous, auto-advance, queue panel | `REQ-PLAY-002` |
 | Player bar: controls, seek, time, volume (saved in `settings`), now-playing info | `REQ-PLAY-001` |
 | Songs view: virtualised list, sorting, current-song highlight, row actions (placeholders for later phases), empty state | `REQ-LIB-004` |
 | Unavailable songs (no permission) marked, and playing one asks to restore access | `REQ-SRC-003` |
@@ -309,7 +309,7 @@ Carried over:
 | Criterion | Requirement | Phase |
 |---|---|---|
 | ~~Adding a folder starts a scan~~ — done in phase 2 | `REQ-SRC-001` | ~~2~~ |
-| Songs from folders without access are marked unavailable; playing one asks to restore access | `REQ-SRC-003` | 3 |
+| ~~Songs from folders without access are marked unavailable; playing one asks to restore access~~ — done in phase 3 | `REQ-SRC-003` | ~~3~~ |
 | A denied folder can be removed | `REQ-SRC-003` | 6 (`REQ-SRC-004`) |
 
 **Manual check still needed:** the real picker and the real permission prompt (including Chrome's
@@ -344,3 +344,26 @@ Open:
 |---|---|---|
 | ~~A scan interrupted by closing the page leaves a partial index~~ — fixed 2026-10-12: folders without `lastScanAt` get a catch-up scan on startup / when access is restored (found via a folder added in the phase 1 build that stayed at 0 songs) | `REQ-LIB-003` | done |
 | Removing a source deletes its songs (and orphaned covers) | `REQ-LIB-003`, `REQ-SRC-004` | 6 |
+
+## 11. Phase 3 results (2026-10-12)
+
+First usable version: browse the Songs view and play through it. `REQ-PLAY-001` and `REQ-PLAY-002` are
+`Tested`; `REQ-LIB-004` waits only for its row actions (favorite and add to playlist in phase 5, edit tags in
+phase 7); `REQ-SRC-003` now waits only for source removal (phase 6).
+
+- `src/features/player/store.ts` — queue and playback logic over an injected audio element, file loader and
+  permission check (unit-tested with a fake `<audio>`); `player.ts` wires the real ones.
+- One `<audio>` element; object URLs are revoked on every song change; volume saved in `settings`.
+- Failures (deleted file, no permission, undecodable) show a message and skip ahead; if the whole queue fails,
+  playback stops instead of looping. A slower, outdated load can't override a newer choice.
+- Playing a song from a folder without access asks for it (inside the click); auto-advance never prompts.
+- `src/features/library/SongsView.tsx` — virtualised list with cover, title, artist, album, date added, time;
+  sortable columns; current song highlighted. Songs refresh after each scan and every ~2 s during one.
+
+Found along the way:
+
+- **Disc order:** a missing disc number sorted as disc 0, putting a WAV's track 4 before track 1. Now counts as disc 1.
+- **Flaky E2E:** the play button also reads "Play" (disabled) while a song loads; a test caught that moment
+  instead of the stopped state. Fixed in the test; the player suite then passed 150/150 repeated runs.
+- **Codecs:** Playwright's Chromium and Brave both play mp3, m4a (AAC), flac and wav.
+- **Bundle:** app 290 KB (93 KB gzip) + scan worker 340 KB loaded on demand.
