@@ -50,9 +50,9 @@ The library is the index of all songs found in the music sources (`01-source.md`
 
 ### REQ-LIB-003: Cache the library index
 
-**Status:** In Progress
-**Implementation:** `src/features/library/scanner.ts → scanSource()` (batched writes, skips unchanged files, records `lastScanAt`), `src/features/library/store.ts → loadCounts(), scanUnscanned()`
-**Tests:** `src/features/library/scanner.test.ts`, `src/features/library/store.test.ts`, `e2e/library.spec.ts`
+**Status:** Tested
+**Implementation:** `src/features/library/scanner.ts → scanSource()` (batched writes, skips unchanged files, records `lastScanAt`), `src/features/library/store.ts → loadCounts(), scanUnscanned(), forgetSource()`, `src/features/sources/repo.ts → remove()`, `src/features/library/cleanup.ts → deleteSongs()`
+**Tests:** `src/features/library/scanner.test.ts`, `src/features/library/store.test.ts`, `src/features/sources/repo.test.ts`, `e2e/library.spec.ts`, `e2e/source-maintenance.spec.ts`
 
 **As a** listener
 **I want** my library to appear immediately when I open the app
@@ -63,9 +63,9 @@ The library is the index of all songs found in the music sources (`01-source.md`
 - [x] On startup, the library is shown from the cache before any rescan.
 - [x] Each cover image is stored once (not once per song) to limit storage.
 - [x] A folder that has never finished a scan (added before scanning existed, or the page was closed mid-scan) is scanned on startup, or as soon as its access is restored.
-- [ ] Removing a source removes its entries from the cache (`REQ-SRC-004`).
+- [x] Removing a source removes its entries from the cache (`REQ-SRC-004`), including covers no other song uses.
 
-**Notes:** Stays `In Progress` until removing a source (`REQ-SRC-004`, phase 6) deletes its entries. Until the Songs view exists (phase 3), "shown from the cache" means the per-folder song counts on the Sources page.
+**Notes:** Rescans (`REQ-SRC-005`) also delete covers that lost their last song. Until the Songs view exists (phase 3), "shown from the cache" means the per-folder song counts on the Sources page.
 
 ---
 

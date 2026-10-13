@@ -3,7 +3,9 @@ import { createStore } from 'zustand/vanilla'
 import { db } from '../../db/schema'
 import { pickDirectory } from '../../platform/fs'
 import { queryReadAccess, requestReadAccess, type AccessState } from '../../platform/permissions'
+import { favoritesStore } from '../favorites/store'
 import { libraryStore } from '../library/store'
+import { playlistsStore } from '../playlists/store'
 import { dexieSourceRepo, type SourceRepo } from './repo'
 
 export interface Source {
@@ -31,6 +33,11 @@ export interface SourcesState {
   addFolder(): Promise<void>
   /** Asks for access to the given sources, or to every source that lacks it (REQ-SRC-003). Call from a click. */
   restoreAccess(ids?: string[]): Promise<void>
+  /**
+   * Removes a source: its handle, songs, favorites and playlist entries (REQ-SRC-004). Ask the user first.
+   * Resolves to false (with an error notice) if it couldn't be removed.
+   */
+  removeSource(id: string): Promise<boolean>
   dismissNotice(): void
 }
 
@@ -43,12 +50,17 @@ export interface SourcesDeps {
   now: () => number
   /** Called after a new folder is added — starts its scan (REQ-LIB-001). */
   onSourceAdded?: (source: Source) => void
+  /** Called before a source is deleted — stops its scan, so nothing is written for it afterwards. */
+  onRemoving?: (source: Source) => void
+  /** Called after a source and its data were deleted — refreshes the other stores (REQ-SRC-004). */
+  onSourceRemoved?: (source: Source) => Promise<void> | void
 }
 
 /**
  * @requirement REQ-SRC-001
  * @requirement REQ-SRC-002
  * @requirement REQ-SRC-003
+ * @requirement REQ-SRC-004
  * @see docs/srs/01-source.md
  */
 export function createSourcesStore(deps: SourcesDeps) {
@@ -150,6 +162,21 @@ export function createSourcesStore(deps: SourcesDeps) {
         })
       },
 
+      async removeSource(id) {
+        const source = get().sources.find((s) => s.id === id)
+        if (!source) return true
+        deps.onRemoving?.(source)
+        try {
+          await deps.repo.remove(id)
+        } catch (err) {
+          set({ notice: { kind: 'error', text: `Couldn't remove “${source.name}”: ${(err as Error).message}` } })
+          return false
+        }
+        set({ sources: get().sources.filter((s) => s.id !== id), notice: null })
+        await deps.onSourceRemoved?.(source)
+        return true
+      },
+
       dismissNotice() {
         set({ notice: null })
       },
@@ -165,6 +192,14 @@ export const sourcesStore = createSourcesStore({
   newId: () => crypto.randomUUID(),
   now: () => Date.now(),
   onSourceAdded: (source) => void libraryStore.getState().scanSource(source.id, source.handle),
+  onRemoving: (source) => libraryStore.getState().stopScan(source.id),
+  onSourceRemoved: async (source) => {
+    await Promise.all([
+      libraryStore.getState().forgetSource(source.id),
+      favoritesStore.getState().load(),
+      playlistsStore.getState().load(),
+    ])
+  },
 })
 
 export function useSources<T>(selector: (state: SourcesState) => T): T {

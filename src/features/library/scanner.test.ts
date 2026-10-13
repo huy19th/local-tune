@@ -88,7 +88,7 @@ describe('REQ-LIB-001: detect supported audio files', () => {
     const result = await scanSource({ db, sourceId: 'src', handle: diskFolder(LIBRARY), now: () => 1, log })
 
     // 10 audio-named files: 9 valid + Junk/corrupt.mp3. notes.txt is not looked at.
-    expect(result).toEqual({ filesSeen: 10, songsFound: 9, skipped: 1 })
+    expect(result).toMatchObject({ filesSeen: 10, songsFound: 9, skipped: 1 })
     expect(log).toHaveBeenCalledWith('Skipped "Junk/corrupt.mp3"', expect.any(Error))
     expect((await db.songs.toArray()).map((s) => s.relPath).sort()).toEqual(Object.keys(expected).sort())
   })
@@ -217,5 +217,124 @@ describe('REQ-LIB-003: cache the library index', () => {
     await scanSource({ db, sourceId: 's', handle: diskFolder(LIBRARY), now: () => 1, log: quiet, batchSize: 2, onProgress })
     expect(await db.songs.count()).toBe(9)
     expect(onProgress).toHaveBeenLastCalledWith({ filesSeen: 10, songsFound: 9, skipped: 1 })
+  })
+})
+
+describe('REQ-SRC-005: rescan a music source', () => {
+  const SUNRISE = 'The Test Tones/First Light/01 - Sunrise.mp3' // has the shared cover
+  const LOUD = 'LOUD.MP3' // no cover
+
+  /** A file handle whose file on disk and last-modified time the test can change. */
+  function swappableFile(path: string, mtime: number) {
+    const file = { path, mtime }
+    const handle = {
+      kind: 'file',
+      name: 'swappable',
+      getFile: () => diskFile(fixture(file.path), file.path.split('/').pop()!, () => file.mtime).getFile(),
+    } as unknown as FileSystemFileHandle
+    return { file, handle }
+  }
+
+  it('adds new files, updates changed ones and removes deleted ones', async () => {
+    const changing = swappableFile(LOUD, 1000)
+    const children: Record<string, FakeEntry> = {
+      'keep.mp3': diskFile(fixture(LOUD), 'keep.mp3', () => 1000),
+      'change.mp3': changing.handle,
+      'delete.mp3': diskFile(fixture(LOUD), 'delete.mp3', () => 1000),
+    }
+    const handle = memoryFolder('Music', children)
+    const first = await scanSource({ db, sourceId: 's', handle, now: () => 1, log: quiet })
+    expect(first).toMatchObject({ added: 3, updated: 0, removed: 0, rescan: false })
+
+    delete children['delete.mp3']
+    children['new.mp3'] = diskFile(fixture(LOUD), 'new.mp3', () => 1000)
+    changing.file.path = 'Unicode/mua-thu.mp3'
+    changing.file.mtime = 2000
+    const result = await scanSource({ db, sourceId: 's', handle, now: () => 2, log: quiet })
+
+    expect(result).toEqual({ filesSeen: 3, songsFound: 3, skipped: 0, added: 1, updated: 1, removed: 1, rescan: true })
+    const songs = await db.songs.orderBy('id').toArray()
+    expect(songs.map((s) => [s.relPath, s.addedAt])).toEqual([
+      ['change.mp3', 1], // updated songs keep their ID and when they were added
+      ['keep.mp3', 1],
+      ['new.mp3', 2],
+    ])
+    expect(songs[0]!.title).toBe('Mùa thu Hà Nội')
+  })
+
+  it('reports no changes when nothing changed', async () => {
+    const handle = diskFolder(LIBRARY)
+    await scanSource({ db, sourceId: 's', handle, now: () => 1, log: quiet })
+    const result = await scanSource({ db, sourceId: 's', handle, now: () => 2, log: quiet })
+    expect(result).toMatchObject({ added: 0, updated: 0, removed: 0, rescan: true, songsFound: 9 })
+  })
+
+  it('keeps songs from a subfolder that could not be read this time', async () => {
+    const song = diskFile(fixture(LOUD), 'a.mp3')
+    const readable = memoryFolder('Sub', { 'b.mp3': song })
+    const children: Record<string, FakeEntry> = { 'a.mp3': song, Sub: readable }
+    const handle = memoryFolder('Music', children)
+    await scanSource({ db, sourceId: 's', handle, now: () => 1, log: quiet })
+
+    children.Sub = {
+      kind: 'directory',
+      name: 'Sub',
+      // eslint-disable-next-line require-yield
+      async *entries() {
+        throw new DOMException('Locked', 'NotAllowedError')
+      },
+    } as unknown as FileSystemDirectoryHandle
+    const result = await scanSource({ db, sourceId: 's', handle, now: () => 2, log: quiet })
+    expect(result.removed).toBe(0)
+    expect(await db.songs.count()).toBe(2)
+  })
+
+  it('fails without removing anything when the folder itself cannot be read', async () => {
+    await db.sources.add({ id: 's', name: 'Music', handle: {} as FileSystemDirectoryHandle, order: 0, addedAt: 1 })
+    await scanSource({ db, sourceId: 's', handle: diskFolder(LIBRARY), now: () => 1, log: quiet })
+    const gone = {
+      kind: 'directory',
+      name: 'Music',
+      // eslint-disable-next-line require-yield
+      async *entries() {
+        throw new DOMException('Folder is gone', 'NotFoundError')
+      },
+    } as unknown as FileSystemDirectoryHandle
+    await expect(scanSource({ db, sourceId: 's', handle: gone, now: () => 2, log: quiet })).rejects.toThrow(
+      "couldn't read the folder",
+    )
+    expect(await db.songs.count()).toBe(9)
+    expect((await db.sources.get('s'))?.lastScanAt).toBe(1)
+  })
+
+  it('deletes covers no song uses any more, and keeps shared ones', async () => {
+    const changing = swappableFile(SUNRISE, 1000)
+    const children: Record<string, FakeEntry> = {
+      'a.mp3': diskFile(fixture(SUNRISE), 'a.mp3', () => 1000),
+      'b.mp3': changing.handle,
+    }
+    const handle = memoryFolder('Music', children)
+    await scanSource({ db, sourceId: 's', handle, now: () => 1, log: quiet })
+    expect(await db.covers.count()).toBe(1)
+
+    // One of the two songs with the cover is deleted: the cover stays for the other.
+    delete children['a.mp3']
+    await scanSource({ db, sourceId: 's', handle, now: () => 2, log: quiet })
+    expect(await db.covers.count()).toBe(1)
+
+    // The last song with the cover changes to a file without one: the cover goes.
+    changing.file.path = LOUD
+    changing.file.mtime = 2000
+    await scanSource({ db, sourceId: 's', handle, now: () => 3, log: quiet })
+    expect(await db.songs.count()).toBe(1)
+    expect(await db.covers.count()).toBe(0)
+  })
+
+  it('does not touch songs of other sources', async () => {
+    const song = diskFile(fixture(LOUD), 'a.mp3')
+    await scanSource({ db, sourceId: 'other', handle: memoryFolder('Other', { 'a.mp3': song }), now: () => 1, log: quiet })
+    await scanSource({ db, sourceId: 's', handle: memoryFolder('Music', { 'a.mp3': song }), now: () => 1, log: quiet })
+    await scanSource({ db, sourceId: 's', handle: memoryFolder('Music', {}), now: () => 2, log: quiet })
+    expect((await db.songs.toArray()).map((s) => s.id)).toEqual(['other:a.mp3'])
   })
 })

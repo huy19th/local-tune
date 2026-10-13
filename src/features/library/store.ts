@@ -3,7 +3,7 @@ import { createStore } from 'zustand/vanilla'
 import { db, type LocalTuneDb, type SongRecord } from '../../db/schema'
 import type { ScanMessage, ScanRequest } from '../../workers/scan.worker'
 import { groupAlbums, groupArtists, type Album, type Artist } from './grouping'
-import type { ScanProgress } from './scanner'
+import type { ScanProgress, ScanResult } from './scanner'
 
 export interface SourceLibrary {
   /** Songs from this source in the library index. */
@@ -11,7 +11,7 @@ export interface SourceLibrary {
   /** Present while a scan of this source is running. */
   scanning?: ScanProgress
   /** Result of the last scan in this session. */
-  lastScan?: ScanProgress
+  lastScan?: ScanResult
   error?: string
 }
 
@@ -33,6 +33,18 @@ export interface LibraryState {
    * interrupted by closing the page. Each is tried at most once per session (REQ-LIB-003).
    */
   scanUnscanned(sources: readonly UnscannedCandidate[]): void
+  /** Rescans every source that has access, one after another (REQ-SRC-005). */
+  rescanAll(sources: readonly ScanCandidate[]): Promise<void>
+  /** Stops a running scan of the source, if any — e.g. before the source is removed (REQ-SRC-004). */
+  stopScan(sourceId: string): void
+  /** Drops a removed source's state and reloads the song list (REQ-SRC-004). */
+  forgetSource(sourceId: string): Promise<void>
+}
+
+export interface ScanCandidate {
+  id: string
+  handle: FileSystemDirectoryHandle
+  access: PermissionState
 }
 
 export interface UnscannedCandidate {
@@ -60,7 +72,10 @@ export interface LibraryDeps {
 /**
  * @requirement REQ-LIB-001
  * @requirement REQ-LIB-003
+ * @requirement REQ-SRC-004
+ * @requirement REQ-SRC-005
  * @see docs/srs/02-library.md
+ * @see docs/srs/01-source.md
  */
 export function createLibraryStore(deps: LibraryDeps) {
   return createStore<LibraryState>()((set, get) => {
@@ -70,6 +85,8 @@ export function createLibraryStore(deps: LibraryDeps) {
     }
 
     const catchUpTried = new Set<string>()
+    /** Stops the running scan of a source and settles its promise, without touching the state. */
+    const stoppers = new Map<string, () => void>()
 
     // While scanning, refresh the song list now and then so a long first scan fills in gradually.
     let lastRefresh = 0
@@ -116,7 +133,15 @@ export function createLibraryStore(deps: LibraryDeps) {
 
         return new Promise<void>((resolve) => {
           const worker = deps.createWorker()
+          let stopped = false
+          stoppers.set(sourceId, () => {
+            stopped = true
+            worker.terminate()
+            resolve()
+          })
           const finish = async (change: Partial<SourceLibrary>) => {
+            if (stopped) return
+            stoppers.delete(sourceId)
             worker.terminate()
             const songCount = await deps.db.songs.where('sourceId').equals(sourceId).count()
             await get().loadSongs()
@@ -129,7 +154,7 @@ export function createLibraryStore(deps: LibraryDeps) {
               update(sourceId, { scanning: progressOf(data) })
               refreshDuringScan()
             }
-            else if (data.type === 'done') void finish({ lastScan: progressOf(data) })
+            else if (data.type === 'done') void finish({ lastScan: resultOf(data) })
             else void finish({ error: data.message })
           }
           worker.onerror = (event) => {
@@ -139,11 +164,37 @@ export function createLibraryStore(deps: LibraryDeps) {
           worker.postMessage({ sourceId, handle })
         })
       },
+
+      async rescanAll(sources) {
+        for (const source of sources) {
+          if (source.access === 'granted') await get().scanSource(source.id, source.handle)
+        }
+      },
+
+      stopScan(sourceId) {
+        stoppers.get(sourceId)?.()
+        stoppers.delete(sourceId)
+      },
+
+      async forgetSource(sourceId) {
+        get().stopScan(sourceId)
+        const bySource = { ...get().bySource }
+        delete bySource[sourceId]
+        set({ bySource })
+        await get().loadSongs()
+      },
     }
   })
 }
 
 const progressOf = ({ filesSeen, songsFound, skipped }: ScanProgress): ScanProgress => ({ filesSeen, songsFound, skipped })
+const resultOf = (r: ScanResult): ScanResult => ({
+  ...progressOf(r),
+  added: r.added,
+  updated: r.updated,
+  removed: r.removed,
+  rescan: r.rescan,
+})
 
 export const libraryStore = createLibraryStore({
   db,

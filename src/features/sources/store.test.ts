@@ -26,6 +26,9 @@ function memoryRepo(initial: SourceRecord[] = []): SourceRepo & { records: Sourc
       const r = records.find((x) => x.id === id)!
       r.handle = handle
     },
+    remove: async (id) => {
+      records.splice(records.findIndex((x) => x.id === id), 1)
+    },
   }
 }
 
@@ -246,5 +249,43 @@ describe('REQ-SRC-003: restore folder permission', () => {
     expect(store.getState().sources[0]).toMatchObject({ access: 'granted', handle: picked })
     expect(repo.records[0]!.handle).toBe(picked)
     expect(store.getState().notice?.text).toBe('Access to “A” restored.')
+  })
+})
+
+describe('REQ-SRC-004: remove a music source', () => {
+  it('stops its scan, deletes it, then lets the other stores refresh', async () => {
+    const calls: string[] = []
+    const { store, repo } = setup([record('/m/A', 0), record('/m/B', 1)], {
+      onRemoving: (s) => calls.push(`stop ${s.name} (stored: ${repo.records.length})`),
+      onSourceRemoved: (s) => {
+        calls.push(`removed ${s.name} (stored: ${repo.records.length})`)
+      },
+    })
+    await store.getState().load()
+    expect(await store.getState().removeSource('stored-0')).toBe(true)
+    expect(store.getState().sources.map((s) => s.name)).toEqual(['B'])
+    expect(repo.records.map((r) => r.name)).toEqual(['B'])
+    expect(calls).toEqual(['stop A (stored: 2)', 'removed A (stored: 1)'])
+  })
+
+  it('can remove a folder whose access was denied (REQ-SRC-003)', async () => {
+    const { store, perms } = setup([record('/m/A', 0)])
+    perms.state.set('/m/A', 'denied')
+    await store.getState().load()
+    await store.getState().removeSource('stored-0')
+    expect(store.getState().sources).toEqual([])
+  })
+
+  it('keeps the source and shows an error when it cannot be deleted', async () => {
+    const removed = vi.fn()
+    const { store, repo } = setup([record('/m/A', 0)], { onSourceRemoved: removed })
+    repo.remove = async () => {
+      throw new Error('disk full')
+    }
+    await store.getState().load()
+    expect(await store.getState().removeSource('stored-0')).toBe(false)
+    expect(store.getState().sources).toHaveLength(1)
+    expect(store.getState().notice).toEqual({ kind: 'error', text: "Couldn't remove “A”: disk full" })
+    expect(removed).not.toHaveBeenCalled()
   })
 })

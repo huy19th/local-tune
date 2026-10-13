@@ -1,7 +1,7 @@
-// Scans one music source off the main thread (REQ-LIB-001..003, REQ-NFR-003).
+// Scans (or rescans) one music source off the main thread (REQ-LIB-001..003, REQ-SRC-005, REQ-NFR-003).
 // Writes straight to IndexedDB and reports progress to the page.
 import { db } from '../db/schema'
-import { scanSource, type ScanProgress } from '../features/library/scanner'
+import { scanSource, type ScanProgress, type ScanResult } from '../features/library/scanner'
 
 export interface ScanRequest {
   sourceId: string
@@ -10,7 +10,7 @@ export interface ScanRequest {
 
 export type ScanMessage =
   | ({ type: 'progress' } & ScanProgress)
-  | ({ type: 'done' } & ScanProgress)
+  | ({ type: 'done' } & ScanResult)
   | { type: 'error'; message: string }
 
 const worker = self as unknown as {

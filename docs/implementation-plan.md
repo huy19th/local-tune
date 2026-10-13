@@ -1,6 +1,6 @@
 # Local Tune — Implementation Plan
 
-**Last updated:** 2026-10-13
+**Last updated:** 2026-10-14
 **Based on:** [`docs/srs/`](./srs/00-overview.md) (all requirements currently `Draft`)
 
 This plan orders the SRS requirements into phases, picks a tech stack, and lists the decisions and risks
@@ -217,7 +217,7 @@ All 23 requirements are covered.
 | — | ~~Artist vs album artist grouping; splitting multi-artist tags~~ **Defaults chosen 2026-10-13, revised 2026-10-14: artist tag only, no splitting** (see `REQ-LIB-006` notes; change if needed) | — |
 | 3 | ~~Favorites: separate list or built-in playlist?~~ **Default chosen 2026-10-13: separate list** (see `REQ-FAV-001`; change if needed) | — |
 | — | ~~Duplicate songs in a playlist; duplicate playlist names~~ **Defaults chosen 2026-10-13: neither allowed** (see `REQ-PL-001`, `REQ-PL-002`; change if needed) | — |
-| 4 | Confirm remove / rescan source; what happens to favorites and playlists of a removed source | Phase 6 |
+| 4 | ~~Confirm remove / rescan source; what happens to favorites and playlists of a removed source~~ **Defaults chosen 2026-10-14: both in v1; removing a folder deletes its favorites and playlist entries, a deleted file keeps them** (see `REQ-SRC-004`, `REQ-SRC-005`; change if needed) | — |
 | 2 | Tag editing for WAV? | Phase 7 |
 | 5 | Performance targets | Phase 8 |
 
@@ -442,3 +442,40 @@ Open:
 | The playlist page isn't virtualised — to check with the 10k-song benchmark | `REQ-NFR-003` | 8 |
 
 - **Bundle:** app 364 KB (115 KB gzip), +64 KB (+20 KB gzip) for this phase, mostly dnd-kit.
+
+## 14. Phase 6 results (2026-10-14)
+
+Source maintenance: remove a folder, rescan one or all. `REQ-SRC-004` and `REQ-SRC-005` are `Tested`. So are
+`REQ-SRC-003` (a denied folder can now be removed) and `REQ-LIB-003` (removing a folder clears its cache).
+
+- **Decisions (defaults, change if needed):** removing a folder deletes its favorites and playlist entries (the
+  playlists stay, even if empty). A folder added again gets a new source ID, so old entries could never match its songs
+  again. A file deleted on disk is different: a rescan removes its song, but its favorites and playlist entries stay,
+  shown as "not in your library", and match again if the file comes back at the same path. Details in the
+  `REQ-SRC-004` and `REQ-SRC-005` notes.
+- `src/features/sources/repo.ts → remove()`: one IndexedDB transaction deletes the handle, the songs, covers no other
+  song uses, and the favorites and playlist entries. Entries are matched by song-ID prefix, so entries for songs already
+  gone from the index go too. Closing the page can't leave half a source behind.
+- `src/features/sources/store.ts → removeSource()`: first stops any running scan of the folder
+  (`libraryStore.stopScan()`), then refreshes the library, favorites and playlists stores so every view updates
+  without a reload.
+- `src/features/library/scanner.ts → scanSource()` now diffs. Unchanged files (`relPath` + `size` + `lastModified`) are
+  skipped as before. Changed files are parsed again and keep their ID and date added. Songs whose file is gone are
+  deleted. It returns what changed (`added` / `updated` / `removed`), which the source shows after a rescan.
+- **Safety:** songs under a subfolder that couldn't be read are kept. If the source folder itself can't be read (moved,
+  unplugged), the scan fails with an error and removes nothing, so the library isn't emptied.
+- `src/features/library/cleanup.ts → deleteSongs()` is shared by removal and rescan. It also deletes the old cover of
+  a changed file once nothing else uses it. Dexie schema v2 adds a `songs.coverId` index for that check.
+- Sources page: "Rescan" and "Remove" per folder, and "Rescan all" (folders with access, one after another). Removing
+  asks for confirmation and says the files on disk aren't touched. Progress shows as "N files scanned · M songs found".
+- E2E: `e2e/source-maintenance.spec.ts` changes files in the OPFS folder between scans (new, overwritten, deleted).
+  It passed 100/100 repeated runs.
+
+Open:
+
+| Item | Requirement | Phase |
+|---|---|---|
+| A song that is playing when its folder is removed keeps playing, but the player bar loses its title; the rest of the queue is skipped as "not in the library" | `REQ-PLAY-001` | later, if wanted |
+| Automatic rescan on startup (today only folders that never finished a scan get one) | `REQ-SRC-005` | later, if wanted |
+
+- **Bundle:** app 365 KB (116 KB gzip), +1 KB for this phase.

@@ -50,9 +50,9 @@ from a music source.
 
 ### REQ-SRC-003: Restore folder permission
 
-**Status:** In Progress
-**Implementation:** `src/platform/permissions.ts → queryReadAccess(), requestReadAccess()`, `src/features/sources/store.ts → load(), restoreAccess()`, `src/features/sources/AccessBanner.tsx → AccessBanner`, `src/features/player/player.ts → ensureAccess()`, `src/features/library/SongsView.tsx` (unavailable rows)
-**Tests:** `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`, `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+**Status:** Tested
+**Implementation:** `src/platform/permissions.ts → queryReadAccess(), requestReadAccess()`, `src/features/sources/store.ts → load(), restoreAccess(), removeSource()`, `src/features/sources/AccessBanner.tsx → AccessBanner`, `src/features/player/player.ts → ensureAccess()`, `src/features/library/SongsView.tsx` (unavailable rows)
+**Tests:** `src/features/sources/store.test.ts`, `e2e/sources.spec.ts`, `src/features/player/store.test.ts`, `e2e/player.spec.ts`, `e2e/source-maintenance.spec.ts`
 
 **As a** listener
 **I want** the app to remember that I gave it access to my folders, and to make re-granting easy when the browser asks again
@@ -64,49 +64,49 @@ from a music source.
 - [x] If any folder is in the `prompt` state, the app shows one clear "Restore access" action; one click calls `requestPermission` for all of those folders. (The call needs a user gesture, so it can't run automatically on load.)
 - [x] Each source shows its access state: available / needs access / denied.
 - [x] Songs from a folder without access stay listed (from the cached index, `REQ-LIB-003`) but are marked unavailable. Trying to play one asks the user to restore access.
-- [ ] If permission is denied, the folder stays in the list in a "denied" state and can be retried or removed.
+- [x] If permission is denied, the folder stays in the list in a "denied" state and can be retried or removed.
 
-**Notes:** Chrome 122+ can offer "Allow on every visit" persistent permissions; the app must work with or without it. Open criterion belongs to a later phase: "removed" needs `REQ-SRC-004` (phase 6) — retrying a denied folder works now. Also: picking an already-added folder that lacks access restores its access instead of reporting a duplicate. The real permission prompt can only be checked by hand (E2E stubs it).
+**Notes:** Chrome 122+ can offer "Allow on every visit" persistent permissions; the app must work with or without it. Removing a denied folder came with `REQ-SRC-004` (phase 6). Also: picking an already-added folder that lacks access restores its access instead of reporting a duplicate. The real permission prompt can only be checked by hand (E2E stubs it).
 
 ---
 
 ### REQ-SRC-004: Remove a music source
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/sources/store.ts → removeSource()`, `src/features/sources/repo.ts → remove()`, `src/features/library/cleanup.ts → deleteSongs()`, `src/features/library/store.ts → stopScan(), forgetSource()`, `src/features/sources/SourcesView.tsx → SourcesView`, `src/db/schema.ts` (v2: `songs.coverId` index)
+**Tests:** `src/features/sources/repo.test.ts`, `src/features/sources/store.test.ts`, `src/features/library/store.test.ts`, `src/db/schema.test.ts`, `e2e/source-maintenance.spec.ts`
 
 **As a** listener
 **I want** to remove a folder from my music sources
 **So that** its songs no longer appear in my library
 
 **Acceptance Criteria:**
-- [ ] Each source has a "Remove" action that asks for confirmation.
-- [ ] Removing a source deletes its stored handle and removes its songs from the library index.
-- [ ] Files on disk are never deleted or changed.
-- [ ] Songs from the removed source are removed from favorites and playlists, or kept as "missing" (to decide; see Notes).
+- [x] Each source has a "Remove" action that asks for confirmation.
+- [x] Removing a source deletes its stored handle and removes its songs from the library index, along with cover images no other song uses.
+- [x] Files on disk are never deleted or changed.
+- [x] Songs from the removed source are removed from favorites and playlists (the playlists themselves stay, even if they become empty).
 
-**Notes:** Inferred from "music source management"; not stated in draft.md. Open question: should favorites and playlist entries come back if the same folder is added again later?
+**Notes:** Inferred from "music source management"; not stated in draft.md. **Decision (default chosen 2026-10-14, change if needed):** favorites and playlist entries of the removed folder are deleted, not kept as "missing". A folder added again gets a new source ID, so its songs get new IDs and the old entries could never match them again. Entries for songs already gone from the index are matched by song-ID prefix and deleted too. Everything is deleted in one IndexedDB transaction, so closing the page can't leave half a source behind. A running scan of the folder is stopped first. Denied folders can be removed too (`REQ-SRC-003`).
 
 ---
 
 ### REQ-SRC-005: Rescan a music source
 
-**Status:** Draft
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/library/scanner.ts → scanSource()` (diff by `relPath` + `size` + `lastModified`), `src/features/library/cleanup.ts → deleteSongs()`, `src/features/library/store.ts → scanSource(), rescanAll()`, `src/features/sources/SourcesView.tsx → SourcesView`
+**Tests:** `src/features/library/scanner.test.ts`, `src/features/library/store.test.ts`, `e2e/source-maintenance.spec.ts`
 
 **As a** listener
 **I want** to rescan a folder
 **So that** songs I added, changed or deleted outside the app show up correctly in my library
 
 **Acceptance Criteria:**
-- [ ] Each source has a "Rescan" action, and there is a "Rescan all" action.
-- [ ] A rescan adds new files, updates changed files (different size or last-modified time) and removes deleted files from the index.
-- [ ] Unchanged songs keep their favorite and playlist entries.
-- [ ] Scan progress is shown (files scanned / songs found), and the app stays usable during the scan.
+- [x] Each source has a "Rescan" action, and there is a "Rescan all" action.
+- [x] A rescan adds new files, updates changed files (different size or last-modified time) and removes deleted files from the index.
+- [x] Unchanged songs keep their favorite and playlist entries.
+- [x] Scan progress is shown (files scanned / songs found), and the app stays usable during the scan.
 
-**Notes:** Inferred; not stated in draft.md. Automatic rescan on startup could be a follow-up.
+**Notes:** Inferred; not stated in draft.md. Changed files keep their song ID and "date added", so they keep their favorites and playlist entries too. **Decision (default chosen 2026-10-14, change if needed):** a *deleted* file's favorites and playlist entries are kept and shown as "not in your library". Unlike a removed folder, the file may come back at the same path (e.g. a drive that was unplugged), and then the entries match again. Songs under a subfolder that couldn't be read are kept; if the folder itself can't be read, the scan fails and removes nothing. After a rescan, the source shows what changed ("rescanned: 2 new, 1 removed" or "no changes"). "Rescan all" scans the folders that have access, one after another, and skips the rest. Automatic rescan on startup could be a follow-up.
 
 ---
 

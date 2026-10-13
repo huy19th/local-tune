@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-10-13
+**Last updated:** 2026-10-14
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -20,15 +20,15 @@ before writing code.
 ### Music source management
 * [x] Add folders as music source — `REQ-SRC-001`
 * [x] Remember the list of added folders — `REQ-SRC-002`
-* [ ] Remember / restore folder permissions — `REQ-SRC-003`
-* [ ] Remove a music source — `REQ-SRC-004`
-* [ ] Rescan a music source — `REQ-SRC-005`
+* [x] Remember / restore folder permissions — `REQ-SRC-003`
+* [x] Remove a music source — `REQ-SRC-004`
+* [x] Rescan a music source — `REQ-SRC-005`
 * [x] Welcome screen when there are no music sources — `REQ-SRC-006`
 
 ### Library
 * [x] Supported formats: mp3, m4a, wav, flac — `REQ-LIB-001`
 * [x] Read song metadata (tags, duration, cover art) — `REQ-LIB-002`
-* [ ] Cache the library index between sessions — `REQ-LIB-003`
+* [x] Cache the library index between sessions — `REQ-LIB-003`
 * [ ] Songs view — `REQ-LIB-004`
 * [x] Albums view — `REQ-LIB-005`
 * [x] Artists view — `REQ-LIB-006`
@@ -83,8 +83,10 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
    non-Latin text, which apps like Windows Explorer show. Details in `docs/implementation-plan.md` §8.
 3. ~~**Favorites vs playlists:** Is "Favorites" a separate list (current assumption) or a built-in playlist?~~
    **Default chosen 2026-10-13: a separate list** (change if needed). See `REQ-FAV-001`.
-4. **Remove / rescan source** (`REQ-SRC-004`, `REQ-SRC-005`) are inferred from "music source management",
-   not stated in the draft — confirm.
+4. ~~**Remove / rescan source** (`REQ-SRC-004`, `REQ-SRC-005`) are inferred from "music source management",
+   not stated in the draft — confirm.~~ **Defaults chosen 2026-10-14** (change if needed): both are in v1. Removing a
+   folder also deletes its favorites and playlist entries. A file deleted on disk keeps them, shown as "not in your
+   library", so they come back if the file does. See `REQ-SRC-004`, `REQ-SRC-005`.
 5. **Performance targets** in `REQ-NFR-003` are proposed numbers — confirm or adjust.
 
 ## Modules

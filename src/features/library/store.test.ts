@@ -69,13 +69,13 @@ describe('REQ-LIB-001: scanning a source in a worker', () => {
     expect(store.getState().bySource.a?.scanning).toEqual({ filesSeen: 5, songsFound: 4, skipped: 1 })
 
     await db.songs.bulkAdd([song('1', 'a'), song('2', 'a')]) // what the worker would have written
-    worker.send({ type: 'done', filesSeen: 3, songsFound: 2, skipped: 1 })
+    worker.send({ type: 'done', filesSeen: 3, songsFound: 2, skipped: 1, added: 2, updated: 0, removed: 0, rescan: false })
     await done
     expect(store.getState().bySource.a).toEqual({
       songCount: 2,
       scanning: undefined,
       error: undefined,
-      lastScan: { filesSeen: 3, songsFound: 2, skipped: 1 },
+      lastScan: { filesSeen: 3, songsFound: 2, skipped: 1, added: 2, updated: 0, removed: 0, rescan: false },
     })
     expect(worker.terminated).toBe(true)
   })
@@ -142,5 +142,53 @@ describe('REQ-LIB-001: scanning a source in a worker', () => {
     void store.getState().scanSource('a', {} as FileSystemDirectoryHandle)
     await store.getState().scanSource('a', {} as FileSystemDirectoryHandle)
     expect(workers).toBe(1)
+  })
+})
+
+describe('REQ-SRC-005: rescan sources', () => {
+  it('"Rescan all" scans the sources that have access, one after another', async () => {
+    db = createDb('library-store-rescan-all')
+    const workers: ReturnType<typeof fakeWorker>[] = []
+    const store = createLibraryStore({ db, createWorker: () => (workers.push(fakeWorker()), workers.at(-1)!) })
+    const handle = {} as FileSystemDirectoryHandle
+    const done = store.getState().rescanAll([
+      { id: 'a', handle, access: 'granted' },
+      { id: 'no-access', handle, access: 'prompt' },
+      { id: 'b', handle, access: 'granted' },
+    ])
+    const result = { filesSeen: 0, songsFound: 0, skipped: 0, added: 0, updated: 0, removed: 0, rescan: true }
+
+    expect(workers.map((w) => w.requests[0]?.sourceId)).toEqual(['a'])
+    workers[0]!.send({ type: 'done', ...result })
+    await vi.waitFor(() => expect(workers).toHaveLength(2))
+    expect(workers[1]!.requests[0]?.sourceId).toBe('b')
+    workers[1]!.send({ type: 'done', ...result, removed: 2 })
+    await done
+    expect(store.getState().bySource.b?.lastScan).toEqual({ ...result, removed: 2 })
+  })
+})
+
+describe('REQ-SRC-004: forget a removed source', () => {
+  it('stops its running scan and drops its state', async () => {
+    db = createDb('library-store-forget')
+    await db.songs.bulkAdd([song('1', 'a'), song('2', 'b')])
+    const worker = fakeWorker()
+    const store = createLibraryStore({ db, createWorker: () => worker })
+    await store.getState().loadCounts()
+    const scan = store.getState().scanSource('a', {} as FileSystemDirectoryHandle)
+
+    store.getState().stopScan('a')
+    await scan // settles instead of hanging
+    expect(worker.terminated).toBe(true)
+
+    await db.songs.delete('1') // what removing the source does in IndexedDB
+    await store.getState().forgetSource('a')
+    expect(store.getState().bySource).toEqual({ b: { songCount: 1 } })
+    expect(store.getState().songs.map((s) => s.id)).toEqual(['2'])
+
+    // A late message from the stopped worker changes nothing.
+    worker.send({ type: 'error', message: 'late' })
+    await Promise.resolve()
+    expect(store.getState().bySource.a).toBeUndefined()
   })
 })

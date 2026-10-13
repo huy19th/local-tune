@@ -78,6 +78,10 @@ export function createDb(name = 'local-tune'): LocalTuneDb {
     playlists: 'id, name',
     settings: 'key',
   })
+  // v2: songs.coverId index, to find covers no song uses any more (REQ-SRC-004, REQ-SRC-005).
+  db.version(2).stores({
+    songs: 'id, sourceId, albumKey, artist, addedAt, coverId',
+  })
   return db
 }
 
