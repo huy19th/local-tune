@@ -10,6 +10,7 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useState } from 'react'
+import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import type { SongRecord } from '../../db/schema'
 import { Cover, CoverMosaic } from '../../ui/Cover'
@@ -28,7 +29,7 @@ const COLUMNS = [artistColumn, albumColumn]
 
 /**
  * One playlist: its picture, songs in order (drag to reorder, remove), count and total length, play, rename and
- * delete. No "Back" button: the navigation's "Playlists" returns to the list.
+ * delete.
  *
  * @requirement REQ-PL-001
  * @requirement REQ-PL-002
@@ -53,6 +54,7 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
   if (!playlist) {
     return (
       <section aria-labelledby="playlist-heading">
+        <BackButton />
         <h1 id="playlist-heading">Playlist not found</h1>
         <p className="muted">This playlist was deleted.</p>
       </section>
@@ -68,6 +70,7 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 
   return (
     <section className="detail-page list-page" aria-labelledby="playlist-heading">
+      <BackButton />
       <header className="detail-header">
         <CoverMosaic coverIds={playlistCoverIds(playlist, songById, albumByKey)} size={200} />
         <div className="detail-info">

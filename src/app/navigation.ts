@@ -14,16 +14,27 @@ export type Route =
 interface NavigationState {
   /** Null until the start view is chosen. */
   route: Route | null
-  /**
-   * Shows a top-level view or an album / artist / playlist page. There is no "Back": the navigation's view
-   * buttons return to the lists.
-   */
+  /** Pages to go back to, most recent last. Cleared when a top-level view is picked. */
+  history: Route[]
+  /** Shows a top-level view, or a page picked from the nav, starting a new history. */
   show(target: View | Route): void
+  /** Opens an album, artist or playlist page, remembering the current page for "Back". */
+  open(route: Route): void
+  back(): void
 }
 
-export const navigationStore = createStore<NavigationState>()((set) => ({
+export const navigationStore = createStore<NavigationState>()((set, get) => ({
   route: null,
-  show: (target) => set({ route: typeof target === 'string' ? { view: target } : target }),
+  history: [],
+  show: (target) => set({ route: typeof target === 'string' ? { view: target } : target, history: [] }),
+  open(route) {
+    const current = get().route
+    set({ route, history: current ? [...get().history, current] : [] })
+  },
+  back() {
+    const history = get().history
+    if (history.length) set({ route: history.at(-1)!, history: history.slice(0, -1) })
+  },
 }))
 
 export function useNavigation<T>(selector: (state: NavigationState) => T): T {

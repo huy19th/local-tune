@@ -1,3 +1,4 @@
+import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
@@ -30,6 +31,7 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
   if (!album) {
     return (
       <section aria-labelledby="album-heading">
+        <BackButton />
         <h1 id="album-heading">Album not found</h1>
         <p className="muted">This album is no longer in your library.</p>
       </section>
@@ -39,7 +41,7 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
   const duration = album.songs.reduce((total, song) => total + (song.duration ?? 0), 0)
   const discs = new Set(album.songs.map((s) => s.disc ?? 1)).size
   const showArtist = (artist: string) => () =>
-    navigationStore.getState().show({ view: 'Artists', artistKey: artistKeyOf(artist) })
+    navigationStore.getState().open({ view: 'Artists', artistKey: artistKeyOf(artist) })
   // Artists come from track artist tags only (REQ-LIB-006), so an album artist such as "Various Artists"
   // may have no artist page to open.
   const albumArtistKey = artistKeyOf(album.artist)
@@ -60,6 +62,7 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
 
   return (
     <section className="detail-page list-page" aria-labelledby="album-heading">
+      <BackButton />
       <header className="detail-header">
         <Cover coverId={album.coverId} size={200} />
         <div className="detail-info">

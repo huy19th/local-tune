@@ -46,7 +46,7 @@ export function ArtistsView() {
               cover={<Cover coverId={artist.albums.find((a) => a.coverId)?.coverId} size={coverSize} />}
               title={artist.name}
               subtitle={countsOf(artist.albums.length, artist.songs.length)}
-              onClick={() => navigationStore.getState().show({ view: 'Artists', artistKey: artist.key })}
+              onClick={() => navigationStore.getState().open({ view: 'Artists', artistKey: artist.key })}
             />
           )}
           scroll={scroll}
