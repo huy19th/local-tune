@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { LockIcon, PlayIcon } from '../../ui/icons'
+import { LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
 import { FavoriteButton } from '../favorites/FavoriteButton'
-import { usePlayer } from '../player/player'
+import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { sourcesStore } from '../sources/store'
 import { playSongs, useIsUnavailable } from './helpers'
@@ -107,7 +107,14 @@ export function TrackList({
   )
 }
 
-/** A row's play button: a lock when its folder needs access, an equalizer while it plays. */
+/**
+ * A row's play button, shown on hover or keyboard focus (a lock, always shown, when its folder needs access).
+ * While the row's song plays it shows an equalizer, and a pause button on hover; once paused it hides again,
+ * and playing it resumes the song instead of restarting it.
+ *
+ * @requirement REQ-PLAY-001
+ * @see docs/srs/03-playback.md
+ */
 export function PlayButton({
   title,
   current,
@@ -121,10 +128,24 @@ export function PlayButton({
   disabled?: boolean
   onPlay: () => void
 }) {
-  const isPlaying = usePlayer((s) => s.status === 'playing')
+  const status = usePlayer((s) => (current && !unavailable ? s.status : undefined))
+  const togglePlay = () => playerStore.getState().togglePlay()
+  if (status === 'playing')
+    return (
+      <button type="button" className="icon-button is-playing" aria-label={`Pause ${title}`} onClick={togglePlay}>
+        <EqualizerIcon />
+        <PauseIcon size={16} />
+      </button>
+    )
   return (
-    <button type="button" className="icon-button" aria-label={`Play ${title}`} disabled={disabled} onClick={onPlay}>
-      {unavailable ? <LockIcon size={16} /> : current && isPlaying ? <EqualizerIcon /> : <PlayIcon size={16} />}
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={`Play ${title}`}
+      disabled={disabled}
+      onClick={status === 'paused' ? togglePlay : onPlay}
+    >
+      {unavailable ? <LockIcon size={16} /> : <PlayIcon size={16} />}
     </button>
   )
 }

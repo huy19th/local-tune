@@ -11,7 +11,7 @@ are still an idea in the Feature Tracker.
 ### REQ-PLAY-001: Play a song
 
 **Status:** Tested
-**Implementation:** `src/features/player/store.ts → createPlayerStore()`, `src/features/player/player.ts → playerStore`, `src/features/player/PlayerBar.tsx → PlayerBar`, `src/platform/fs.ts → getFileAt()`
+**Implementation:** `src/features/player/store.ts → createPlayerStore()`, `src/features/player/player.ts → playerStore`, `src/features/player/PlayerBar.tsx → PlayerBar`, `src/platform/fs.ts → getFileAt()`, `src/features/library/TrackList.tsx → PlayButton`
 **Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
 
 **As a** listener
@@ -21,10 +21,11 @@ are still an idea in the Feature Tracker.
 **Acceptance Criteria:**
 - [x] Selecting a song plays it; mp3, m4a, wav and flac all play.
 - [x] A player bar is always visible with play/pause, a seek bar, elapsed / total time, volume, and the current song's title, artist and cover.
+- [x] On song lists (songs, album, artist, favorites, playlist) a row's play button shows only on hover or keyboard focus. While the row's song plays it shows an equalizer, and a pause button on hover that pauses it; a paused song's button hides again, and its play button resumes the song.
 - [x] Volume is remembered between sessions.
 - [x] If the file can't be read (moved, deleted, no permission), the player shows an error and moves to the next song in the queue.
 
-**Notes:** Files play from `File` objects through object URLs; revoke each URL when it is no longer needed to avoid memory leaks. If every song in the queue fails, playback stops instead of looping. The volume is stored in the `settings` table.
+**Notes:** Row play/pause behavior requested by the user on 2026-10-14. Files play from `File` objects through object URLs; revoke each URL when it is no longer needed to avoid memory leaks. If every song in the queue fails, playback stops instead of looping. The volume is stored in the `settings` table.
 
 ---
 

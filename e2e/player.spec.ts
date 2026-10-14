@@ -83,6 +83,37 @@ test.describe('REQ-PLAY-001: play a song', () => {
     await expect.poll(async () => (await audioState(page)).paused).toBe(false)
   })
 
+  test("a row's play button shows on hover, pauses the playing song and resumes it", async ({ page }) => {
+    await slowDown(page)
+    const sunrise = songList(page).getByRole('listitem').filter({ hasText: 'Sunrise' })
+    const playButton = sunrise.getByRole('button', { name: 'Play Sunrise' })
+    await page.mouse.move(0, 0)
+    await expect(playButton).toHaveCSS('opacity', '0')
+    await sunrise.hover()
+    await expect(playButton).toHaveCSS('opacity', '1')
+
+    await playButton.click()
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false)
+    const pauseButton = sunrise.getByRole('button', { name: 'Pause Sunrise' })
+    await expect(pauseButton.locator('svg')).toBeVisible() // a pause icon on hover…
+    await page.mouse.move(0, 0)
+    await expect(pauseButton.locator('.equalizer')).toBeVisible() // …an equalizer otherwise
+    await expect(pauseButton.locator('svg')).toBeHidden()
+
+    await sunrise.hover()
+    await pauseButton.click()
+    await expect.poll(async () => (await audioState(page)).paused).toBe(true)
+    await page.mouse.move(0, 0)
+    await expect(playButton).toHaveCSS('opacity', '0') // hidden again once paused
+
+    // Resumes rather than reloading the song (which would give it a new object URL).
+    const { src } = await audioState(page)
+    await sunrise.hover()
+    await playButton.click()
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false)
+    expect((await audioState(page)).src).toBe(src)
+  })
+
   test('plays all four formats', async ({ page }) => {
     await slowDown(page)
     for (const title of ['Sunrise', 'Morning', 'Noon', 'Dusk']) {

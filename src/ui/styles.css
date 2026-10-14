@@ -274,10 +274,18 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .col-disc { text-align: center; font-variant-numeric: tabular-nums; }
 .song-play { position: relative; display: flex; align-items: center; justify-content: center; }
 .track-number { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
-/* Track number by default; the play button on hover / focus (always, when there's no number, it's locked or playing). */
-.track-number:not(:empty) + .icon-button { opacity: 0; }
-.song-row:is(:hover, :focus-within, .unavailable, .current) .track-number { visibility: hidden; }
-.song-row:is(:hover, :focus-within, .unavailable, .current) .track-number + .icon-button { opacity: 1; }
+/* The play button shows on hover / keyboard focus, and always when it's a lock or the song is playing (an
+   equalizer, a pause button on hover); otherwise the track number, if any. Mouse focus left on the button
+   doesn't count, so a paused song's button hides once the pointer leaves. */
+.song-play .icon-button { opacity: 0; }
+.song-row:is(:hover, :has(:focus-visible), .unavailable) .song-play .icon-button,
+.song-play .icon-button.is-playing { opacity: 1; }
+.song-row:is(:hover, :has(:focus-visible)) .song-play .icon-button:disabled { opacity: 0.35; }
+.song-row:is(:hover, :has(:focus-visible), .unavailable) .track-number,
+.song-play:has(.is-playing) .track-number { visibility: hidden; }
+.song-play .is-playing svg,
+.song-row:is(:hover, :has(:focus-visible)) .song-play .is-playing .equalizer { display: none; }
+.song-row:is(:hover, :has(:focus-visible)) .song-play .is-playing svg { display: block; }
 
 @media (max-width: 900px) {
   .detail-header { flex-direction: column; align-items: flex-start; }
