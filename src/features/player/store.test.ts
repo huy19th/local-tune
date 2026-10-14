@@ -491,3 +491,36 @@ describe('REQ-SRC-003: songs from folders without access', () => {
     expect(store.getState().error).toBe('Couldn\'t play “B”: no permission to read its folder.')
   })
 })
+
+describe('REQ-PLAY-005: add to queue', () => {
+  it('adds songs after the queue without interrupting the current song', async () => {
+    const { store } = setup({ ...songs(), d: { title: 'D' } })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    store.getState().addToQueue(['c', 'd'])
+    expect(store.getState().queue).toEqual(['a', 'b', 'c', 'd'])
+    expect(store.getState()).toMatchObject({ index: 0, status: 'playing' })
+  })
+
+  it('adds songs at the end when shuffled, and keeps them when shuffle is turned off', async () => {
+    const { store } = setup({ ...songs(), d: { title: 'D' } }, { shuffle: true })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 1)
+    store.getState().addToQueue(['c', 'd'])
+    expect(store.getState().queue.slice(2)).toEqual(['c', 'd'])
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['a', 'b', 'c', 'd'])
+    expect(current(store)).toBe('b')
+  })
+
+  it('with an empty queue, makes the first added song current and Play starts it', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    store.getState().addToQueue(['b', 'c'])
+    expect(store.getState()).toMatchObject({ queue: ['b', 'c'], index: 0, status: 'paused' })
+    store.getState().togglePlay()
+    await flush()
+    expect(store.getState().status).toBe('playing')
+    expect(current(store)).toBe('b')
+  })
+})

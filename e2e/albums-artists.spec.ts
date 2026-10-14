@@ -55,10 +55,29 @@ test.describe('REQ-LIB-005: Albums view', () => {
     // The WAV has no disc number or album artist tag, and still sorts as track 4 of this album.
     await expect(songs).toHaveText([/Sunrise/, /Morning/, /Noon/, /Dusk/])
 
-    await page.getByRole('button', { name: 'Play album' }).click()
+    const header = page.locator('.detail-header')
+    await header.getByRole('button', { name: 'Play album' }).click()
     await expect(nowPlaying(page)).toHaveText('Sunrise')
     await expect(await queueItems(page)).toHaveCount(4)
     await expect(page.getByRole('list', { name: 'Album songs' }).locator('[aria-current="true"]')).toContainText('Sunrise')
+
+    // While the album plays its button pauses it, and playing again resumes the same song.
+    await header.getByRole('button', { name: 'Pause' }).click()
+    await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+    await header.getByRole('button', { name: 'Play album' }).click()
+    await expect(player(page).getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+  })
+
+  test('adds an album to the queue without interrupting the current song', async ({ page }) => {
+    await albumGrid(page).getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('list', { name: 'Album songs' }).getByRole('button', { name: 'Play Noon' }).click()
+    await expect(nowPlaying(page)).toHaveText('Noon')
+
+    await page.getByRole('button', { name: 'Add album to queue' }).click()
+    await expect(page.locator('.toast')).toHaveText(/Added “First Light” to the queue\./)
+    await expect(nowPlaying(page)).toHaveText('Noon')
+    await expect(await queueItems(page)).toHaveText([/Sunrise/, /Morning/, /Noon/, /Dusk/, /Sunrise/, /Morning/, /Noon/, /Dusk/])
   })
 
   test('goes from an album to its artist, and back to the lists from the navigation', async ({ page }) => {

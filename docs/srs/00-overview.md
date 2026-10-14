@@ -39,6 +39,7 @@ before writing code.
 * [x] Play queue (next/previous, auto-advance) — `REQ-PLAY-002`
 * [x] Shuffle — `REQ-PLAY-003`
 * [x] Loop (list / one song) — `REQ-PLAY-004`
+* [x] Add an album to the queue — `REQ-PLAY-005`
 * [ ] OS media keys / Media Session integration
 
 ### Favorites

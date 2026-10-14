@@ -1,7 +1,9 @@
 import { navigationStore } from '../../app/navigation'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { PlayIcon } from '../../ui/icons'
+import { AddToQueueIcon, PauseIcon, PlayIcon } from '../../ui/icons'
+import { showToast } from '../../ui/toastStore'
+import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { artistKeyOf } from './grouping'
 import { useAlbums, useArtists } from './store'
@@ -10,9 +12,11 @@ import { artistColumn, type TrackColumn } from './songColumns'
 import { TrackList } from './TrackList'
 
 /**
- * One album: cover, name, artist, songs in disc + track order, and "Play album".
+ * One album: cover, name, artist, songs in disc + track order, and icon buttons to play / pause the album, add it
+ * to a playlist, and add it to the queue.
  *
  * @requirement REQ-LIB-005
+ * @requirement REQ-PLAY-005
  * @requirement REQ-UI-003
  * @see docs/srs/02-library.md
  * @see docs/srs/07-ui.md
@@ -20,6 +24,8 @@ import { TrackList } from './TrackList'
 export function AlbumPage({ albumKey }: { albumKey: string }) {
   const album = useAlbums().find((a) => a.key === albumKey)
   const artists = useArtists()
+  const currentId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
+  const status = usePlayer((s) => s.status)
 
   if (!album) {
     return (
@@ -38,6 +44,19 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
   // may have no artist page to open.
   const albumArtistKey = artistKeyOf(album.artist)
   const hasArtistPage = artists.some((a) => a.key === albumArtistKey)
+
+  const songIds = album.songs.map((s) => s.id)
+  // While one of the album's songs is current, the button pauses and resumes it instead of restarting the album.
+  const currentInAlbum = currentId !== undefined && songIds.includes(currentId)
+  const albumPlaying = currentInAlbum && (status === 'playing' || status === 'loading')
+  const playOrPause = () => {
+    if (currentInAlbum && status !== 'idle') playerStore.getState().togglePlay()
+    else playSongs(album.songs)
+  }
+  const addToQueue = () => {
+    playerStore.getState().addToQueue(songIds)
+    showToast(`Added “${album.name}” to the queue.`)
+  }
 
   return (
     <section className="detail-page list-page" aria-labelledby="album-heading">
@@ -60,10 +79,25 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
             </span>
           </p>
           <div className="detail-actions">
-            <button type="button" className="primary play-all" onClick={() => playSongs(album.songs)}>
-              <PlayIcon size={18} /> Play album
+            <button
+              type="button"
+              className="icon-button play-button detail-play"
+              aria-label={albumPlaying ? 'Pause' : 'Play album'}
+              title={albumPlaying ? 'Pause' : 'Play album'}
+              onClick={playOrPause}
+            >
+              {albumPlaying ? <PauseIcon size={24} /> : <PlayIcon size={24} />}
             </button>
-            <AddToPlaylistMenu songIds={album.songs.map((s) => s.id)} label="Add to playlist" variant="button" />
+            <AddToPlaylistMenu songIds={songIds} label="Add album to playlist" />
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Add album to queue"
+              title="Add to queue"
+              onClick={addToQueue}
+            >
+              <AddToQueueIcon size={20} />
+            </button>
           </div>
         </div>
       </header>

@@ -108,9 +108,10 @@ The library is the index of all songs found in the music sources (`01-source.md`
 - [x] Songs are grouped into an album by album name + album artist (artist when album artist is missing), so two different albums with the same name don't merge.
 - [x] Albums without cover art show a placeholder.
 - [x] Opening an album shows its songs ordered by disc number, then track number.
-- [x] The album page has a "Play album" action.
+- [x] Under the album name, the album page has icon buttons: Play / Pause, Add to playlist (`REQ-PL-002`) and Add to queue (`REQ-PLAY-005`).
+- [x] The Play button shows a play icon unless one of the album's songs is playing, when it shows a pause icon and pauses it; with one of the album's songs paused, it resumes that song instead of restarting the album.
 
-**Notes:** Names are compared ignoring case and surrounding spaces. Albums sort by name, then artist, with "Unknown Album" last. A missing disc number counts as disc 1; a missing track number sorts first. The album's cover and year come from the first song (in disc + track order) that has them. The album page lists its songs in the same table form as the Songs view (`REQ-LIB-004`) with track number, title, track artist, disc (only on multi-disc albums) and time; the artist name opens the artist page (`REQ-LIB-006`). The grid is virtualised by row (`REQ-NFR-003`). *Changed 2026-10-14 at the user's request:* album and artist pages have no "Back" button; "Albums" or "Artists" in the navigation returns to the grid.
+**Notes:** Names are compared ignoring case and surrounding spaces. Albums sort by name, then artist, with "Unknown Album" last. A missing disc number counts as disc 1; a missing track number sorts first. The album's cover and year come from the first song (in disc + track order) that has them. The album page lists its songs in the same table form as the Songs view (`REQ-LIB-004`) with track number, title, track artist, disc (only on multi-disc albums) and time; the artist name opens the artist page (`REQ-LIB-006`). The grid is virtualised by row (`REQ-NFR-003`). *Changed 2026-10-14 at the user's request:* album and artist pages have no "Back" button; "Albums" or "Artists" in the navigation returns to the grid. *Changed 2026-10-14 at the user's request:* the album page's "Play album" and "Add to playlist" text buttons became icon buttons, with a pause state and an "Add to queue" button.
 
 ---
 

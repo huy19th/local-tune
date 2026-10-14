@@ -96,3 +96,24 @@ in the `settings` table under `shuffle`.
 the other song (and keeps looping that one); "Previous" wrapping to the last song with loop list on. A song that
 fails to play is skipped as in REQ-PLAY-001, wrapping round with loop list on; if every song in the queue fails,
 playback stops instead of looping forever. The mode is stored in the `settings` table under `loop`.
+
+---
+
+### REQ-PLAY-005: Add to queue
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → addToQueue()`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/ui/icons.tsx → AddToQueueIcon`
+**Tests:** `src/features/player/store.test.ts`, `e2e/albums-artists.spec.ts`
+
+**As a** listener
+**I want** to add an album to the end of the queue
+**So that** it plays after what I'm listening to, without interrupting it
+
+**Acceptance Criteria:**
+- [x] The album page has an "Add to queue" button that adds the album's songs, in disc + track order, to the end of the queue and says so.
+- [x] The current song keeps playing; the queue panel shows the added songs.
+- [x] With shuffle on, the added songs still go at the end; turning shuffle off keeps them after the songs that were already queued.
+- [x] With nothing queued yet, the first added song becomes the current song, paused, and the player's Play button starts it.
+
+**Notes:** Requested by the user on 2026-10-14 for the album page. Defaults chosen (change if needed): songs already
+in the queue are added again (no de-duplication), and adding never starts playback.

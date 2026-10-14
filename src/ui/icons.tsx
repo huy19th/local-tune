@@ -81,6 +81,15 @@ export const QueueIcon = (p: IconProps) => (
   </Svg>
 )
 
+export const AddToQueueIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="5" width="13" height="2" rx="1" />
+    <rect x="3" y="11" width="9" height="2" rx="1" />
+    <rect x="3" y="17" width="9" height="2" rx="1" />
+    <path d="M18 12a1 1 0 0 1 1 1v2.5h2.5a1 1 0 0 1 0 2H19V20a1 1 0 0 1-2 0v-2.5h-2.5a1 1 0 0 1 0-2H17V13a1 1 0 0 1 1-1z" />
+  </Svg>
+)
+
 export const LockIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10zm2 0h6V8a3 3 0 0 0-6 0z" />

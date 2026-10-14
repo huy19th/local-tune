@@ -38,6 +38,11 @@ export interface PlayerState {
   init(): Promise<void>
   /** Replaces the queue with `songIds` and plays from `start` (REQ-PLAY-002). Call from a click. */
   playList(songIds: string[], start: number): Promise<void>
+  /**
+   * Adds `songIds` to the end of the queue without interrupting playback (REQ-PLAY-005). With nothing queued
+   * yet, the first added song becomes the current one, paused, so Play starts it.
+   */
+  addToQueue(songIds: readonly string[]): void
   /** Plays the song at `index` in the current queue. Call from a click. */
   jumpTo(index: number): Promise<void>
   togglePlay(): void
@@ -92,6 +97,7 @@ function shuffledOrder(length: number, first: number, random: () => number): num
  * @requirement REQ-PLAY-002
  * @requirement REQ-PLAY-003
  * @requirement REQ-PLAY-004
+ * @requirement REQ-PLAY-005
  * @see docs/srs/03-playback.md
  */
 export function createPlayerStore(deps: PlayerDeps) {
@@ -228,6 +234,16 @@ export function createPlayerStore(deps: PlayerDeps) {
         arrange(start) // REQ-PLAY-003: when shuffled, the chosen song plays first
         set({ error: null })
         await load(get().index, true)
+      },
+
+      // Added songs go after everything already queued, shuffled or not; the current song keeps playing.
+      addToQueue(songIds) {
+        if (songIds.length === 0) return
+        const { queue, index } = get()
+        positions = [...positions, ...songIds.map((_, i) => listOrder.length + i)]
+        listOrder = [...listOrder, ...songIds]
+        set({ queue: [...queue, ...songIds] })
+        if (index < 0) set({ index: 0, status: 'paused', currentTime: 0, duration: 0 })
       },
 
       async jumpTo(index) {

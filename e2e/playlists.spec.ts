@@ -118,7 +118,7 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
     // A whole album: only the songs not already in it are added.
     await nav(page).getByRole('button', { name: 'Albums' }).click()
     await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
-    await page.getByRole('button', { name: 'Add to playlist' }).click()
+    await page.getByRole('button', { name: 'Add album to playlist' }).click()
     await menu(page).getByRole('menuitem', { name: 'Road trip' }).click()
     await expect(toast(page)).toHaveText(/Added 3 songs to “Road trip” \(1 already in it\)\./)
 

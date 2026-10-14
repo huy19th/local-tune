@@ -370,6 +370,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 
 .add-to-playlist-button { border-radius: 999px; padding: 8px 16px; }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.detail-actions:has(.detail-play) { gap: 16px; }
+.detail-play, .detail-play:hover:not(:disabled) { width: 48px; height: 48px; background: #7950f2; color: #fff; }
+.detail-play:hover:not(:disabled) { filter: brightness(1.08); }
 
 .menu {
   position: fixed; z-index: 20; display: flex; flex-direction: column; min-width: 200px; max-width: 320px;
