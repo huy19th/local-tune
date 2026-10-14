@@ -7,6 +7,7 @@ export default defineConfig({
   // Pre-bundle the scan worker's dependencies. Otherwise the dev server discovers them when the worker first
   // loads and reloads the page, killing the scan.
   optimizeDeps: { include: ['music-metadata', 'dexie'] },
+  server: { port: 3000, strictPort: true },
   test: {
     globals: true,
     environment: 'jsdom',
