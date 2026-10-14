@@ -14,12 +14,12 @@ export function SongsView() {
   const hasSources = useSources((s) => s.sources.length > 0)
   const scanning = useLibrary((s) => Object.values(s.bySource).some((l) => l.scanning))
 
-  if (!hasSources) return <AddFolderPrompt headingId="songs-heading" title="Songs" what="songs" />
+  if (!hasSources) return <AddFolderPrompt headingId="songs-heading" view="Songs" what="songs" />
 
   return (
     <SongTable
       songs={songs}
-      title="Songs"
+      view="Songs"
       headingId="songs-heading"
       listLabel="Songs"
       status={scanning ? ' · scanning…' : undefined}

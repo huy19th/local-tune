@@ -34,7 +34,7 @@ export function FavoritesView() {
   return (
     <SongTable
       songs={songs}
-      title="Favorites"
+      view="Favorites"
       headingId="favorites-heading"
       listLabel="Favorite songs"
       empty={

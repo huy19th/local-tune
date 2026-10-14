@@ -1,5 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import type { View } from '../../app/navigation'
+import { ViewHeading } from '../../app/ViewHeading'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
@@ -32,7 +34,7 @@ const ROW_HEIGHT = 56
  */
 export function SongTable({
   songs,
-  title,
+  view,
   headingId,
   listLabel,
   status,
@@ -40,7 +42,7 @@ export function SongTable({
   children,
 }: {
   songs: readonly SongRecord[]
-  title: string
+  view: View
   headingId: string
   /** Accessible name of the list. */
   listLabel: string
@@ -92,7 +94,7 @@ export function SongTable({
   return (
     <section className={`songs-view${selectedIds.length ? ' selecting' : ''}`} aria-labelledby={headingId}>
       <header className="view-header">
-        <h1 id={headingId}>{title}</h1>
+        <ViewHeading view={view} id={headingId} />
         {selectedIds.length > 0 ? (
           <div className="selection-bar" role="toolbar" aria-label="Selected songs">
             <span>{selectedIds.length.toLocaleString()} selected</span>

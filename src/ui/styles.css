@@ -53,6 +53,28 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .nav button svg { flex: none; color: var(--muted); }
 .nav button[aria-current='page'] svg { color: inherit; }
 .nav button[aria-current='page'] { color: var(--accent); font-weight: 600; }
+
+/* Collapsible sidebar (REQ-UI-001): collapsed, it is an icon strip and each label becomes a tooltip. */
+.shell { transition: grid-template-columns 0.2s ease; }
+.shell.sidebar-collapsed { grid-template-columns: 80px 1fr; }
+.nav { position: relative; z-index: 2; display: flex; flex-direction: column; overflow-x: hidden; }
+.nav button { position: relative; white-space: nowrap; }
+.nav .nav-toggle { margin-top: auto; color: var(--muted); }
+.nav .nav-toggle:hover { color: var(--text); }
+.sidebar-collapsed .nav { overflow: visible; }
+.sidebar-collapsed .brand { padding: 0 10px; }
+.sidebar-collapsed .brand-name { display: none; }
+.sidebar-collapsed .nav button { justify-content: center; padding: 10px 0; }
+.sidebar-collapsed .nav-toggle svg { transform: scaleX(-1); }
+.sidebar-collapsed .nav-label {
+  position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%);
+  padding: 4px 10px; border-radius: 6px; background: var(--text); color: var(--bg);
+  font-size: 0.9rem; font-weight: 500; pointer-events: none; opacity: 0; transition: opacity 0.1s;
+}
+.sidebar-collapsed .nav button:is(:hover, :focus-visible) .nav-label { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .shell, .sidebar-collapsed .nav-label { transition: none; }
+}
 .main { grid-row: 1; overflow: auto; padding: var(--page-top) 32px 24px; }
 .player-bar {
   grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
@@ -114,6 +136,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--header-height);
 }
 .view-header h1 { margin: 0; }
+/* REQ-UI-002: the view's sidebar icon left of its title, colored and scaled like an unselected nav item
+   (26px icon and 14px gap beside 1.05rem = 16.8px text). */
+.view-heading { display: flex; align-items: center; gap: calc(14em / 16.8); }
+.view-heading svg { flex: none; width: calc(26em / 16.8); height: calc(26em / 16.8); color: var(--muted); }
 .main .view-header + * { margin-top: var(--header-gap); }
 .view-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 

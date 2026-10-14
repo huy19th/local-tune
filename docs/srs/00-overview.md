@@ -57,6 +57,10 @@ before writing code.
 * [ ] Batch-edit tags for multiple songs
 * [ ] Edit cover art
 
+### App shell & UI
+* [x] Collapsible sidebar — `REQ-UI-001`
+* [x] View icon in page headings — `REQ-UI-002`
+
 ### Quality — see [`nfr.md`](./nfr.md)
 * [ ] Browser compatibility & unsupported-browser message — `REQ-NFR-001`
 * [ ] Fully local / privacy — `REQ-NFR-002`
@@ -89,6 +93,8 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
    folder also deletes its favorites and playlist entries. A file deleted on disk keeps them, shown as "not in your
    library", so they come back if the file does. See `REQ-SRC-004`, `REQ-SRC-005`.
 5. **Performance targets** in `REQ-NFR-003` are proposed numbers — confirm or adjust.
+6. ~~**Sidebar auto-collapse:** should the sidebar collapse on its own in narrow windows, or only when the
+   user toggles it?~~ **Decided 2026-10-14: it collapses on its own** (≤ 900px). See `REQ-UI-001`.
 
 ## Modules
 
@@ -100,6 +106,7 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
 | Favorites | `04-favorites.md` | `REQ-FAV-*` | active |
 | Playlists | `05-playlists.md` | `REQ-PL-*` | active |
 | Tag Editor | `06-tags.md` | `REQ-TAG-*` | active |
+| App Shell & UI | `07-ui.md` | `REQ-UI-*` | active |
 
 A `planned` module has no file yet — create it from the module template when writing its first requirement.
 

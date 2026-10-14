@@ -1,4 +1,5 @@
 import { navigationStore } from '../../app/navigation'
+import { ViewHeading } from '../../app/ViewHeading'
 import { Card, CardGrid } from '../../ui/CardGrid'
 import { Cover } from '../../ui/Cover'
 import { useSources } from '../sources/store'
@@ -20,12 +21,12 @@ export function ArtistsView() {
   const hasSources = useSources((s) => s.sources.length > 0)
   const scanning = useLibrary((s) => Object.values(s.bySource).some((l) => l.scanning))
 
-  if (!hasSources) return <AddFolderPrompt headingId="artists-heading" title="Artists" what="artists" />
+  if (!hasSources) return <AddFolderPrompt headingId="artists-heading" view="Artists" what="artists" />
 
   return (
     <section className="library-view" aria-labelledby="artists-heading">
       <header className="view-header">
-        <h1 id="artists-heading">Artists</h1>
+        <ViewHeading view="Artists" id="artists-heading" />
         <span className="muted">
           {artists.length.toLocaleString()} {artists.length === 1 ? 'artist' : 'artists'}
           {scanning && ' · scanning…'}

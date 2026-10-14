@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import type { View } from '../../app/navigation'
+import { ViewHeading } from '../../app/ViewHeading'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
@@ -177,10 +179,10 @@ export function SongActions({ song }: { song: SongRecord }) {
 }
 
 /** Empty state for library views when no music folder has been added yet. */
-export function AddFolderPrompt({ headingId, title, what }: { headingId: string; title: string; what: string }) {
+export function AddFolderPrompt({ headingId, view, what }: { headingId: string; view: View; what: string }) {
   return (
     <section className="empty-view" aria-labelledby={headingId}>
-      <h1 id={headingId}>{title}</h1>
+      <ViewHeading view={view} id={headingId} />
       <p className="muted">Add a music folder to see your {what} here.</p>
       <button type="button" className="primary" onClick={() => void sourcesStore.getState().addFolder()}>
         Add folder

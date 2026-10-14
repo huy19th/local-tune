@@ -150,6 +150,14 @@ export const PlaylistIcon = (p: IconProps) => (
   </Svg>
 )
 
+/** Points left (collapse); the sidebar flips it to point right when collapsed. */
+export const SidebarIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm3-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h2V5zm4 0v14h8a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" />
+    <path d="M16.2 8.3a1 1 0 0 1 0 1.4L13.9 12l2.3 2.3a1 1 0 0 1-1.4 1.4l-3-3a1 1 0 0 1 0-1.4l3-3a1 1 0 0 1 1.4 0z" />
+  </Svg>
+)
+
 export const FolderIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M2 6a2 2 0 0 1 2-2h5.2a2 2 0 0 1 1.4.6l1.6 1.6H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" />

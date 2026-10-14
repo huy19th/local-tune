@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { navigationStore } from '../../app/navigation'
+import { ViewHeading } from '../../app/ViewHeading'
 import { Card, CardGrid } from '../../ui/CardGrid'
 import { CoverMosaic } from '../../ui/Cover'
 import { NameDialog } from '../../ui/Dialog'
@@ -49,7 +50,7 @@ export function PlaylistsView() {
   return (
     <section className="library-view" aria-labelledby="playlists-heading">
       <header className="view-header">
-        <h1 id="playlists-heading">Playlists</h1>
+        <ViewHeading view="Playlists" id="playlists-heading" />
         <NewPlaylistButton className="primary new-playlist" />
       </header>
 

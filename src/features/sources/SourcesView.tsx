@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ViewHeading } from '../../app/ViewHeading'
 import type { AccessState } from '../../platform/permissions'
 import { ConfirmDialog } from '../../ui/Dialog'
 import { showToast } from '../../ui/toastStore'
@@ -34,7 +35,7 @@ export function SourcesView() {
   return (
     <section aria-labelledby="sources-heading">
       <header className="view-header">
-        <h1 id="sources-heading">Sources</h1>
+        <ViewHeading view="Sources" id="sources-heading" />
         <div className="view-actions">
           <button
             type="button"

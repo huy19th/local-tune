@@ -14,24 +14,18 @@ import { playlistsStore } from '../features/playlists/store'
 import { AccessBanner, NoticeBar } from '../features/sources/AccessBanner'
 import { SourcesView } from '../features/sources/SourcesView'
 import { sourcesStore, useSources } from '../features/sources/store'
-import { AlbumIcon, ArtistIcon, FolderIcon, HeartIcon, NoteIcon, PlaylistIcon, type IconProps } from '../ui/icons'
+import { SidebarIcon } from '../ui/icons'
 import { Toast } from '../ui/Toast'
-import { navigationStore, useNavigation, VIEWS, type Route, type View } from './navigation'
-
-const VIEW_ICONS: Record<View, (p: IconProps) => React.ReactNode> = {
-  Songs: NoteIcon,
-  Albums: AlbumIcon,
-  Artists: ArtistIcon,
-  Favorites: HeartIcon,
-  Playlists: PlaylistIcon,
-  Sources: FolderIcon,
-}
+import { navigationStore, useNavigation, VIEWS, type Route } from './navigation'
+import { useSidebarCollapsed } from './sidebar'
+import { VIEW_ICONS } from './viewIcons'
 
 export function Shell() {
   const route = useNavigation((s) => s.route)
   const sourcesStatus = useSources((s) => s.status)
   const hasSources = useSources((s) => s.sources.length > 0)
   const mainRef = useRef<HTMLElement>(null)
+  const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed()
 
   useEffect(() => {
     void sourcesStore.getState().load()
@@ -57,13 +51,13 @@ export function Shell() {
   }, [route])
 
   return (
-    <div className="shell">
+    <div className={sidebarCollapsed ? 'shell sidebar-collapsed' : 'shell'}>
       <nav className="nav" aria-label="Main">
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={34} height={34} />
-          Local Tune
+          <span className="brand-name">Local Tune</span>
         </div>
-        <ul>
+        <ul id="nav-views">
           {VIEWS.map((v) => {
             const Icon = VIEW_ICONS[v]
             return (
@@ -74,12 +68,23 @@ export function Shell() {
                   onClick={() => navigationStore.getState().show(v)}
                 >
                   <Icon size={26} />
-                  {v}
+                  <span className="nav-label">{v}</span>
                 </button>
               </li>
             )
           })}
         </ul>
+        {/* REQ-UI-001 */}
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-expanded={!sidebarCollapsed}
+          aria-controls="nav-views"
+          onClick={toggleSidebar}
+        >
+          <SidebarIcon size={26} />
+          <span className="nav-label">{sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}</span>
+        </button>
       </nav>
       <main className="main" ref={mainRef}>
         <AccessBanner />
