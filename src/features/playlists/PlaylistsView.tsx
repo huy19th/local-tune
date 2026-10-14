@@ -68,7 +68,7 @@ export function PlaylistsView() {
               cover={<CoverMosaic coverIds={playlistCoverIds(p, songById, albumByKey)} size={coverSize} />}
               title={p.name}
               subtitle={playlistSummary(p, songById)}
-              onClick={() => navigationStore.getState().open({ view: 'Playlists', playlistId: p.id })}
+              onClick={() => navigationStore.getState().show({ view: 'Playlists', playlistId: p.id })}
             />
           )}
           scroll={scroll}

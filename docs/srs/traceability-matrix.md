@@ -30,6 +30,7 @@ Always update it together with the matching SRS module file — the two must nev
 | REQ-TAG-002 | Safe write-back of tags | | | | Draft |
 | REQ-UI-001 | Collapsible sidebar | `src/app/sidebar.ts`, `src/app/Shell.tsx`, `src/ui/icons.tsx`, `src/ui/styles.css` | `useSidebarCollapsed()`, `Shell`, `SidebarIcon` | `src/app/sidebar.test.ts`, `e2e/sidebar.spec.ts` | Tested |
 | REQ-UI-002 | View icon in page headings | `src/app/ViewHeading.tsx`, `src/app/viewIcons.ts`, `src/app/Shell.tsx`, `src/features/library/SongTable.tsx`, `src/features/library/TrackList.tsx`, `src/features/library/AlbumsView.tsx`, `src/features/library/ArtistsView.tsx`, `src/features/playlists/PlaylistsView.tsx`, `src/features/sources/SourcesView.tsx` | `ViewHeading`, `VIEW_ICONS`, `Shell`, `SongTable`, `AddFolderPrompt`, `AlbumsView`, `ArtistsView`, `PlaylistsView`, `SourcesView` | `e2e/view-headings.spec.ts` | Tested |
+| REQ-UI-003 | Song lists scroll inside the page | `src/ui/styles.css`, `src/features/library/AlbumPage.tsx`, `src/features/playlists/PlaylistPage.tsx`, `src/features/library/SongTable.tsx` | `.list-page`, `AlbumPage`, `PlaylistPage`, `SongTable` | `e2e/list-scroll.spec.ts` | Tested |
 | REQ-NFR-001 | Browser compatibility | `src/platform/support.ts`, `src/ui/UnsupportedBrowser.tsx` | `getMissingFeatures()`, `UnsupportedBrowser` | `src/platform/support.test.ts`, `src/app/App.test.tsx`, `e2e/unsupported-browser.spec.ts` | In Progress |
 | REQ-NFR-002 | Fully local and private | | | | Draft |
 | REQ-NFR-003 | Large-library performance | | | | Draft |

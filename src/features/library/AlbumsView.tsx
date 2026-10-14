@@ -55,7 +55,7 @@ export function AlbumCard({ album, coverSize, subtitle }: { album: Album; coverS
       cover={<Cover coverId={album.coverId} size={coverSize} />}
       title={album.name}
       subtitle={subtitle ?? album.artist}
-      onClick={() => navigationStore.getState().open({ view: 'Albums', albumKey: album.key })}
+      onClick={() => navigationStore.getState().show({ view: 'Albums', albumKey: album.key })}
     />
   )
 }

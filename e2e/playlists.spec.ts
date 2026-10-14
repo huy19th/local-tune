@@ -52,6 +52,10 @@ test.describe('REQ-PL-001: create, rename and delete playlists', () => {
     // Playlists are listed on the Playlists page only, not in the navigation.
     await expect(nav(page).getByRole('button', { name: 'Chill' })).toHaveCount(0)
     await expect(nav(page).getByRole('button', { name: 'Playlists', exact: true })).toHaveAttribute('aria-current', 'page')
+    // The playlist page shows its card's picture beside its name, and has no "Back" button:
+    // "Playlists" in the navigation returns to the list.
+    await expect(page.locator('.detail-header > .cover')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Back/ })).toHaveCount(0)
     await nav(page).getByRole('button', { name: 'Playlists', exact: true }).click()
     await expect(playlistNames(page)).toHaveText(['Chill', 'Road trip'])
     await openPlaylist(page, 'Chill')

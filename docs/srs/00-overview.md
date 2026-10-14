@@ -60,6 +60,7 @@ before writing code.
 ### App shell & UI
 * [x] Collapsible sidebar — `REQ-UI-001`
 * [x] View icon in page headings — `REQ-UI-002`
+* [x] Song lists scroll inside the page — `REQ-UI-003`
 
 ### Quality — see [`nfr.md`](./nfr.md)
 * [ ] Browser compatibility & unsupported-browser message — `REQ-NFR-001`

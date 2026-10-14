@@ -61,14 +61,15 @@ test.describe('REQ-LIB-005: Albums view', () => {
     await expect(page.getByRole('list', { name: 'Album songs' }).locator('[aria-current="true"]')).toContainText('Sunrise')
   })
 
-  test('goes from an album to its artist and back', async ({ page }) => {
+  test('goes from an album to its artist, and back to the lists from the navigation', async ({ page }) => {
     await albumGrid(page).getByRole('button', { name: /First Light/ }).click()
+    // Album and artist pages have no "Back" button: the navigation's views return to the lists.
+    await expect(page.getByRole('button', { name: /Back/ })).toHaveCount(0)
     await page.getByRole('button', { name: 'The Test Tones' }).click()
     await expect(page.getByRole('heading', { name: 'The Test Tones', level: 1 })).toBeVisible()
     await expect(nav(page).getByRole('button', { name: 'Artists' })).toHaveAttribute('aria-current', 'page')
-    await page.getByRole('button', { name: '← Back' }).click()
-    await expect(page.getByRole('heading', { name: 'First Light', level: 1 })).toBeVisible()
-    await page.getByRole('button', { name: '← Back' }).click()
+    await expect(page.getByRole('button', { name: /Back/ })).toHaveCount(0)
+    await nav(page).getByRole('button', { name: 'Albums' }).click()
     await expect(albumGrid(page)).toBeVisible()
   })
 })

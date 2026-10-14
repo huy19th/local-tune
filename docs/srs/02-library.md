@@ -110,7 +110,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 - [x] Opening an album shows its songs ordered by disc number, then track number.
 - [x] The album page has a "Play album" action.
 
-**Notes:** Names are compared ignoring case and surrounding spaces. Albums sort by name, then artist, with "Unknown Album" last. A missing disc number counts as disc 1; a missing track number sorts first. The album's cover and year come from the first song (in disc + track order) that has them. The album page lists its songs in the same table form as the Songs view (`REQ-LIB-004`) with track number, title, track artist, disc (only on multi-disc albums) and time; the artist name opens the artist page (`REQ-LIB-006`). The grid is virtualised by row (`REQ-NFR-003`).
+**Notes:** Names are compared ignoring case and surrounding spaces. Albums sort by name, then artist, with "Unknown Album" last. A missing disc number counts as disc 1; a missing track number sorts first. The album's cover and year come from the first song (in disc + track order) that has them. The album page lists its songs in the same table form as the Songs view (`REQ-LIB-004`) with track number, title, track artist, disc (only on multi-disc albums) and time; the artist name opens the artist page (`REQ-LIB-006`). The grid is virtualised by row (`REQ-NFR-003`). *Changed 2026-10-14 at the user's request:* album and artist pages have no "Back" button; "Albums" or "Artists" in the navigation returns to the grid.
 
 ---
 

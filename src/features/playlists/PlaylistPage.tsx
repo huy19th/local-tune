@@ -10,35 +10,38 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useState } from 'react'
-import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import type { SongRecord } from '../../db/schema'
-import { Cover } from '../../ui/Cover'
+import { Cover, CoverMosaic } from '../../ui/Cover'
 import { ConfirmDialog, NameDialog } from '../../ui/Dialog'
 import { formatDuration } from '../../ui/format'
 import { CloseIcon, DragIcon, PlayIcon } from '../../ui/icons'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { fileNameOf, playSkippingUnavailable, useIsIdUnavailable } from '../library/helpers'
-import { useLibrary } from '../library/store'
+import { useAlbumByKey, useLibrary } from '../library/store'
 import { albumColumn, artistColumn, columnClass, songTableStyle } from '../library/songColumns'
 import { PlayButton, SongTableHeader } from '../library/TrackList'
 import { usePlayer } from '../player/player'
-import { playlistsStore, playlistSummary, usePlaylists } from './store'
+import { playlistCoverIds, playlistsStore, playlistSummary, usePlaylists } from './store'
 
 const COLUMNS = [artistColumn, albumColumn]
 
 /**
- * One playlist: songs in order (drag to reorder, remove), count and total length, play, rename and delete.
+ * One playlist: its picture, songs in order (drag to reorder, remove), count and total length, play, rename and
+ * delete. No "Back" button: the navigation's "Playlists" returns to the list.
  *
  * @requirement REQ-PL-001
  * @requirement REQ-PL-002
  * @requirement REQ-PL-003
+ * @requirement REQ-UI-003
  * @see docs/srs/05-playlists.md
+ * @see docs/srs/07-ui.md
  */
 export function PlaylistPage({ playlistId }: { playlistId: string }) {
   const playlist = usePlaylists((s) => s.playlists.find((p) => p.id === playlistId))
   const songById = useLibrary((s) => s.songById)
   const songsLoaded = useLibrary((s) => s.songsLoaded)
+  const albumByKey = useAlbumByKey()
   const isUnavailable = useIsIdUnavailable()
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
 
@@ -50,7 +53,6 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
   if (!playlist) {
     return (
       <section aria-labelledby="playlist-heading">
-        <BackButton />
         <h1 id="playlist-heading">Playlist not found</h1>
         <p className="muted">This playlist was deleted.</p>
       </section>
@@ -65,9 +67,9 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
   }
 
   return (
-    <section className="detail-page" aria-labelledby="playlist-heading">
-      <BackButton />
+    <section className="detail-page list-page" aria-labelledby="playlist-heading">
       <header className="detail-header">
+        <CoverMosaic coverIds={playlistCoverIds(playlist, songById, albumByKey)} size={200} />
         <div className="detail-info">
           <span className="detail-kind muted">Playlist</span>
           <h1 id="playlist-heading">{playlist.name}</h1>

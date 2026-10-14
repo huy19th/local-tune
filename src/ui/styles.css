@@ -276,8 +276,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .artist-card > .cover { border-radius: 50%; }
 .album-row { display: grid; grid-template-columns: repeat(auto-fill, 160px); gap: 20px; list-style: none; margin: 0 0 24px; padding: 0; }
 
-.back-button { border: 0; background: transparent; padding: 4px 8px; margin: 0 0 8px -8px; color: var(--muted); }
-.back-button:hover { color: var(--text); }
 .detail-header { display: flex; align-items: flex-end; gap: 24px; margin-bottom: 24px; }
 .detail-header .cover { border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.2); }
 .detail-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
@@ -297,6 +295,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .track-list .song-row { height: 56px; }
 .song-header > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .song-header .col-lead { text-align: center; }
+/* REQ-UI-003: on album and playlist pages only the song list scrolls, under a fixed header (like the Songs view). */
+.main:has(.list-page) { display: flex; flex-direction: column; overflow: hidden; }
+.list-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.list-page .detail-header { flex: none; }
+.list-page .song-table { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-bottom: 0; }
+.list-page .track-list { flex: 1; min-height: 0; overflow: auto; }
 .col-disc { text-align: center; font-variant-numeric: tabular-nums; }
 .song-play { position: relative; display: flex; align-items: center; justify-content: center; }
 .track-number { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }

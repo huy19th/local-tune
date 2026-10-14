@@ -30,7 +30,9 @@ const ROW_HEIGHT = 56
  * @requirement REQ-SRC-003
  * @requirement REQ-PL-002
  * @requirement REQ-FAV-002
+ * @requirement REQ-UI-003
  * @see docs/srs/02-library.md
+ * @see docs/srs/07-ui.md
  */
 export function SongTable({
   songs,
