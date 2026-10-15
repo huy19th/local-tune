@@ -38,7 +38,9 @@ test.describe('REQ-UI-003: song lists scroll inside the page', () => {
     const hearts = songList(page).getByRole('button', { name: /^Favorite / })
     await expect(hearts).toHaveCount(9)
     for (const heart of await hearts.all()) await heart.click()
-    await page.getByRole('checkbox', { name: 'Select all songs' }).check()
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await songList(page).getByRole('checkbox').first().click()
+    await songList(page).getByRole('checkbox').last().click({ modifiers: ['Shift'] })
     await page.getByRole('toolbar', { name: 'Selected songs' }).getByRole('button', { name: 'Add to playlist' }).click()
     await page.getByRole('menu', { name: 'Add to playlist' }).getByRole('menuitem', { name: 'Everything' }).click()
 

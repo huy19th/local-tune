@@ -112,6 +112,7 @@ export async function readSong(
   }
 
   const artist = clean(common.artist) ?? UNKNOWN_ARTIST
+  const artists = (common.artists ?? []).map(clean).filter((a) => a !== undefined)
   const album = clean(common.album) ?? UNKNOWN_ALBUM
   const albumArtist = clean(common.albumartist)
   const song: SongRecord = {
@@ -123,6 +124,7 @@ export async function readSong(
     lastModified: file.lastModified,
     title: clean(common.title) ?? titleFromFileName(entry.relPath),
     artist,
+    ...(artists.length > 1 && { artists }),
     album,
     albumArtist,
     albumKey: albumKeyOf(album, albumArtist, artist),

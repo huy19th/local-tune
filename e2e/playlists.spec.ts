@@ -106,7 +106,8 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
     await addSong(page, 'Morning', 'Road trip')
     await expect(toast(page)).toHaveText(/“Morning” is already in “Road trip”\./)
 
-    // A selection of several songs; shift-click selects a range.
+    // A selection of several songs, after turning on selection; shift-click selects a range.
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
     await songList(page).getByRole('checkbox', { name: 'Select Mùa thu Hà Nội' }).click()
     await songList(page).getByRole('checkbox', { name: 'Select 夜の歌' }).click()
     const bar = page.getByRole('toolbar', { name: 'Selected songs' })
@@ -137,10 +138,16 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
   test('selects a range with shift-click', async ({ page }) => {
     await nav(page).getByRole('button', { name: 'Songs' }).click()
     await page.getByRole('button', { name: 'Sort by title' }).click()
-    // By title: Dusk, Morning, Mùa thu Hà Nội, …
+    // By title: Dusk, Morning, Mùa thu Hà Nội, … Checkboxes show only in selection mode.
+    await expect(songList(page).getByRole('checkbox')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
     await songList(page).getByRole('checkbox', { name: 'Select Dusk' }).click()
     await songList(page).getByRole('checkbox', { name: 'Select Mùa thu Hà Nội' }).click({ modifiers: ['Shift'] })
     await expect(page.getByRole('toolbar', { name: 'Selected songs' })).toContainText('3 selected')
+    // "Done" leaves selection mode and clears the selection.
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(songList(page).getByRole('checkbox')).toHaveCount(0)
+    await expect(page.getByRole('toolbar', { name: 'Selected songs' })).toHaveCount(0)
   })
 
   test('removes and reorders songs, keeping the order after a reload', async ({ page }) => {

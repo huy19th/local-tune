@@ -21,6 +21,8 @@ export interface SongRecord {
   lastModified: number
   title: string
   artist: string
+  /** Each artist when the file's tags name several (shown joined with ", "); absent for one artist. */
+  artists?: string[]
   album: string
   albumArtist?: string
   /** Normalised album + (albumArtist ?? artist), used for album grouping (REQ-LIB-005). */

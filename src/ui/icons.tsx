@@ -179,3 +179,9 @@ export const FolderIcon = (p: IconProps) => (
     <path d="M2 6a2 2 0 0 1 2-2h5.2a2 2 0 0 1 1.4.6l1.6 1.6H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" />
   </Svg>
 )
+
+export const CheckIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9.5 16.17 5.33 12a1 1 0 0 0-1.41 1.41l4.87 4.88a1 1 0 0 0 1.42 0l10.37-10.38a1 1 0 0 0-1.41-1.41z" />
+  </Svg>
+)

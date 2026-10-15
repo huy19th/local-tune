@@ -43,7 +43,7 @@ test.describe('REQ-LIB-004: Songs view', () => {
     await expect(page.getByRole('heading', { name: 'Songs' })).toBeVisible()
     await expect(songList(page).getByRole('listitem')).toHaveCount(9)
     const sunrise = songList(page).getByRole('listitem').filter({ hasText: 'Sunrise' })
-    await expect(sunrise).toContainText('The Test Tones')
+    await expect(sunrise.locator('.song-artist')).toHaveText('The Test Tones')
     await expect(sunrise).toContainText('First Light')
     await expect(sunrise).toContainText('0:01')
     await expect(songList(page)).toContainText('Mùa thu Hà Nội')
@@ -59,11 +59,11 @@ test.describe('REQ-LIB-004: Songs view', () => {
     await expect(rows.first()).toContainText('夜の歌')
 
     // Other columns: ties sorted by title, A→Z even when reversed.
-    await page.getByRole('button', { name: 'Sort by artist' }).click()
-    const tones = rows.filter({ hasText: 'The Test Tones' }).locator('.song-title')
-    await expect(tones).toHaveText(['Dusk', 'Morning', 'Noon', 'Sunrise', 'Upper Case Extension'])
-    await page.getByRole('button', { name: 'Sort by artist' }).click()
-    await expect(tones).toHaveText(['Dusk', 'Morning', 'Noon', 'Sunrise', 'Upper Case Extension'])
+    await page.getByRole('button', { name: 'Sort by album' }).click()
+    const firstLight = rows.filter({ hasText: 'First Light' }).locator('.song-title')
+    await expect(firstLight).toHaveText(['Dusk', 'Morning', 'Noon', 'Sunrise'])
+    await page.getByRole('button', { name: 'Sort by album' }).click()
+    await expect(firstLight).toHaveText(['Dusk', 'Morning', 'Noon', 'Sunrise'])
   })
 })
 

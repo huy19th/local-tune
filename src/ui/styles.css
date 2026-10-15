@@ -34,6 +34,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   --page-top: 24px;
   --header-height: 64px;
   --header-gap: 16px;
+  --page-x: 32px;
 }
 .nav {
   grid-row: 1; overflow: auto; background: var(--surface); border-right: 1px solid var(--border);
@@ -75,7 +76,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .shell, .sidebar-collapsed .nav-label { transition: none; }
 }
-.main { grid-row: 1; overflow: auto; padding: var(--page-top) 32px 24px; }
+.main { grid-row: 1; overflow: auto; padding: var(--page-top) var(--page-x) 24px; }
 .player-bar {
   grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   align-items: center; gap: 16px; height: 80px; padding: 0 20px;
@@ -230,10 +231,21 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 /* Songs view (REQ-LIB-004) */
 .main:has(.songs-view) { display: flex; flex-direction: column; overflow: hidden; }
 .songs-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.song-scroll { flex: 1; min-height: 0; overflow: auto; }
+/* The list scrolls with its scrollbar at the right edge of the page, over the page's background: it reaches over
+   the main area's right padding. The column header reserves the same scrollbar gutter so its columns line up
+   with the rows', and draws its bottom border only under the rows. */
+.song-scroll {
+  flex: 1; min-height: 0; overflow: auto; margin-right: calc(-1 * var(--page-x)); padding-right: var(--page-x);
+  scrollbar-color: var(--border) var(--bg);
+}
+.songs-view .song-header {
+  margin-right: calc(-1 * var(--page-x)); padding-right: calc(8px + var(--page-x)); overflow: hidden;
+  scrollbar-gutter: stable; border-bottom: 0;
+  background: linear-gradient(var(--border), var(--border)) left bottom / calc(100% - var(--page-x)) 1px no-repeat;
+}
 .song-list { position: relative; list-style: none; margin: 0; padding: 0; }
 .song-row {
-  display: grid; grid-template-columns: 24px 36px minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) 96px 56px 76px;
+  display: grid; grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1.4fr) 56px 76px;
   align-items: center; gap: 12px; padding: 0 8px; border-radius: 6px;
 }
 .song-list .song-row { position: absolute; top: 0; left: 0; right: 0; }
@@ -245,13 +257,15 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-header { height: 36px; margin-top: 12px; border-bottom: 1px solid var(--border); border-radius: 0; }
 .song-header button {
   border: 0; background: transparent; padding: 0; text-align: left; font-size: 0.8rem; font-weight: 600;
-  color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--muted);
 }
 .song-header button[aria-pressed='true'] { color: var(--text); }
 .song-row .col-duration { text-align: right; }
 .col-title { display: flex; align-items: center; gap: 10px; }
-.song-title { overflow: hidden; text-overflow: ellipsis; }
-.col-addedAt, .col-duration { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.song-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.song-title, .song-artist { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.song-artist { font-size: 0.85rem; }
+.col-duration { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .song-play .icon-button { width: 30px; height: 30px; }
 .empty-view { max-width: 480px; }
 
@@ -345,8 +359,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 
 @media (max-width: 900px) {
-  .song-row { grid-template-columns: 24px 36px minmax(0, 1fr) minmax(0, 0.8fr) 56px 76px; }
-  .song-row .col-album, .song-row .col-addedAt { display: none; }
+  .song-row { grid-template-columns: 36px minmax(0, 1fr) 56px 76px; }
+  .song-row .col-album { display: none; }
   .player-extras input { display: none; }
 }
 
@@ -364,11 +378,27 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .now-playing .favorite-button { flex: none; color: var(--muted); }
 
 .song-select { display: flex; align-items: center; justify-content: center; }
-.song-select input { margin: 0; accent-color: var(--accent); cursor: pointer; }
-.song-list .song-row:not(:hover, :focus-within, .selected) .song-select input { opacity: 0; }
-.songs-view.selecting .song-list .song-select input { opacity: 1; }
+/* Drawn by hand: a native checkbox ignores border-radius. */
+.song-select input {
+  appearance: none; flex: none; width: 20px; height: 20px; margin: 0; cursor: pointer;
+  border: 1.5px solid var(--muted); border-radius: 6px; background: var(--bg) center / 14px no-repeat;
+}
+.song-select input:checked {
+  border-color: var(--accent); background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.song-select input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .song-row.selected { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.selection-bar { display: flex; align-items: center; gap: 10px; }
+.selection-bar { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+/* Tall enough for the selection toolbar's buttons, so the list doesn't move when a song is selected. */
+.song-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 40px; }
+.main .view-header + .song-summary { margin-top: 0; }
+.outline-button {
+  display: inline-flex; align-items: center; gap: 10px; padding: 4px 14px 4px 10px; border-radius: 999px;
+  background: transparent; font-size: 0.9rem;
+}
+.outline-button svg { color: #2f9e44; }
+.outline-button:hover, .outline-button[aria-pressed='true'] { border-color: var(--text); }
 
 .add-to-playlist-button { border-radius: 999px; padding: 8px 16px; }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

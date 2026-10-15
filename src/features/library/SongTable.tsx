@@ -5,6 +5,7 @@ import { ViewHeading } from '../../app/ViewHeading'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
+import { CheckIcon } from '../../ui/icons'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { useSources } from '../sources/store'
@@ -13,18 +14,17 @@ import { PlayButton, SongActions } from './TrackList'
 
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'title', label: 'Title' },
-  { key: 'artist', label: 'Artist' },
   { key: 'album', label: 'Album' },
-  { key: 'addedAt', label: 'Added' },
   { key: 'duration', label: 'Time' },
 ]
 
-const ROW_HEIGHT = 56
+const ROW_HEIGHT = 68
 
 /**
  * A full-height song list with a heading, used by the Songs and Favorites views: sortable columns, row
- * selection (shift-click for a range) with "Add to playlist", and the row actions. Playing a song queues
- * the whole list in its current order, starting from that song.
+ * selection (turned on with the "Select" button; shift-click for a range) with "Add to playlist", and the
+ * row actions. The artists show under each title. Playing a song queues the whole list in its current
+ * order, starting from that song.
  *
  * @requirement REQ-LIB-004
  * @requirement REQ-SRC-003
@@ -65,11 +65,17 @@ export function SongTable({
   const sorted = useMemo(() => sortSongs(songs, sort.key, sort.descending), [songs, sort])
   const accessBySource = useMemo(() => new Map(sources.map((s) => [s.id, s.access])), [sources])
 
-  // Selected songs (REQ-PL-002: add a selection of several songs to a playlist). Shift-click selects a range.
+  // Selected songs (REQ-PL-002: add a selection of several songs to a playlist). The checkboxes show only
+  // in selection mode; shift-click selects a range.
+  const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const anchor = useRef<number | null>(null)
   const selectedIds = useMemo(() => sorted.filter((s) => selected.has(s.id)).map((s) => s.id), [sorted, selected])
-  const allSelected = sorted.length > 0 && selectedIds.length === sorted.length
+  const toggleSelecting = () => {
+    if (selecting) setSelected(new Set())
+    anchor.current = null
+    setSelecting(!selecting)
+  }
 
   const toggleSelected = (index: number, range: boolean) => {
     const song = sorted[index]!
@@ -100,10 +106,22 @@ export function SongTable({
     setSort((current) => ({ key, descending: current.key === key ? !current.descending : false }))
 
   return (
-    <section className={`songs-view${selectedIds.length ? ' selecting' : ''}`} aria-labelledby={headingId}>
+    <section className={`songs-view${selecting ? ' selecting' : ''}`} aria-labelledby={headingId}>
       <header className="view-header">
         <ViewHeading view={view} id={headingId} />
-        {selectedIds.length > 0 ? (
+      </header>
+      <div className="song-summary">
+        <span className="muted">
+          {songs.length.toLocaleString()} {songs.length === 1 ? 'song' : 'songs'}
+          {status}
+        </span>
+        {songs.length > 0 && (
+          <button type="button" className="outline-button" aria-pressed={selecting} onClick={toggleSelecting}>
+            <CheckIcon size={16} />
+            {selecting ? 'Done' : 'Select'}
+          </button>
+        )}
+        {selectedIds.length > 0 && (
           <div className="selection-bar" role="toolbar" aria-label="Selected songs">
             <span>{selectedIds.length.toLocaleString()} selected</span>
             <AddToPlaylistMenu songIds={selectedIds} label="Add to playlist" variant="button" />
@@ -111,13 +129,8 @@ export function SongTable({
               Clear selection
             </button>
           </div>
-        ) : (
-          <span className="muted">
-            {songs.length.toLocaleString()} {songs.length === 1 ? 'song' : 'songs'}
-            {status}
-          </span>
         )}
-      </header>
+      </div>
 
       {children}
 
@@ -126,14 +139,6 @@ export function SongTable({
       ) : (
         <>
           <div className="song-row song-header" role="presentation">
-            <span className="song-select">
-              <input
-                type="checkbox"
-                aria-label="Select all songs"
-                checked={allSelected}
-                onChange={() => setSelected(allSelected ? new Set() : new Set(sorted.map((s) => s.id)))}
-              />
-            </span>
             <span />
             {COLUMNS.map(({ key, label }) => (
               <button
@@ -167,32 +172,37 @@ export function SongTable({
                     onDoubleClick={() => play(item.index)}
                     title={unavailable ? 'Its folder needs access — play to restore it' : undefined}
                   >
-                    <span className="song-select">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${song.title}`}
-                        checked={isSelected}
-                        // Handled on click, which carries the Shift key; onChange alone can't tell a range.
-                        onChange={() => {}}
-                        onClick={(e) => toggleSelected(item.index, e.shiftKey)}
-                        onDoubleClick={(e) => e.stopPropagation()}
-                      />
-                    </span>
-                    <span className="song-play">
-                      <PlayButton
-                        title={song.title}
-                        current={current}
-                        unavailable={unavailable}
-                        onPlay={() => play(item.index)}
-                      />
-                    </span>
+                    {/* In selection mode the checkbox takes the play button's place, so the columns don't move. */}
+                    {selecting ? (
+                      <span className="song-select">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${song.title}`}
+                          checked={isSelected}
+                          // Handled on click, which carries the Shift key; onChange alone can't tell a range.
+                          onChange={() => {}}
+                          onClick={(e) => toggleSelected(item.index, e.shiftKey)}
+                          onDoubleClick={(e) => e.stopPropagation()}
+                        />
+                      </span>
+                    ) : (
+                      <span className="song-play">
+                        <PlayButton
+                          title={song.title}
+                          current={current}
+                          unavailable={unavailable}
+                          onPlay={() => play(item.index)}
+                        />
+                      </span>
+                    )}
                     <span className="col-title">
-                      <Cover coverId={song.coverId} size={36} />
-                      <span className="song-title">{song.title}</span>
+                      <Cover coverId={song.coverId} size={45} />
+                      <span className="song-text">
+                        <span className="song-title">{song.title}</span>
+                        <span className="song-artist muted">{song.artists?.join(', ') ?? song.artist}</span>
+                      </span>
                     </span>
-                    <span className="col-artist">{song.artist}</span>
                     <span className="col-album">{song.album}</span>
-                    <span className="col-addedAt muted">{new Date(song.addedAt).toLocaleDateString()}</span>
                     <span className="col-duration muted">{formatDuration(song.duration)}</span>
                     <SongActions song={song} />
                     {unavailable && <span className="visually-hidden">(needs access)</span>}

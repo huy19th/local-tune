@@ -30,7 +30,7 @@ Prefix ID: `REQ-PL-*`
 ### REQ-PL-002: Add, remove and reorder songs in a playlist
 
 **Status:** Tested
-**Implementation:** `src/features/playlists/store.ts → addSongs(), removeSong(), move(), addedMessage()`, `src/features/playlists/AddToPlaylistMenu.tsx → AddToPlaylistMenu`, `src/features/library/TrackList.tsx → SongActions`, `src/features/library/SongsView.tsx → SongsView` (selection), `src/features/library/AlbumPage.tsx`, `src/features/library/ArtistPage.tsx`, `src/features/playlists/PlaylistPage.tsx → PlaylistRow`, `src/ui/toastStore.ts → showToast()`
+**Implementation:** `src/features/playlists/store.ts → addSongs(), removeSong(), move(), addedMessage()`, `src/features/playlists/AddToPlaylistMenu.tsx → AddToPlaylistMenu`, `src/features/library/TrackList.tsx → SongActions`, `src/features/library/SongTable.tsx → SongTable` (selection), `src/features/library/AlbumPage.tsx`, `src/features/library/ArtistPage.tsx`, `src/features/playlists/PlaylistPage.tsx → PlaylistRow`, `src/ui/toastStore.ts → showToast()`
 **Tests:** `src/features/playlists/store.test.ts`, `e2e/playlists.spec.ts`
 
 **As a** listener
@@ -44,7 +44,7 @@ Prefix ID: `REQ-PL-*`
 - [x] Songs can be reordered by drag and drop.
 - [x] Entries are stored by song identity, so tag edits don't break them.
 
-**Notes:** **Decided 2026-10-13 (default — change if needed):** a song appears in a playlist at most once. Adding songs skips those already in it and says so: "“Sunrise” is already in “Road trip”." for one song, "Added 2 songs to “Road trip” (1 already in it)." for several. "Add to playlist" is on every song row, on album and artist pages, and on a selection in the Songs view (checkbox per row, shift-click for a range, "Select all"). Songs are added at the end. Drag and drop uses `@dnd-kit/sortable` with a drag handle per row; the handle also works from the keyboard (Space to pick up, arrow keys to move, Space to drop).
+**Notes:** **Decided 2026-10-13 (default — change if needed):** a song appears in a playlist at most once. Adding songs skips those already in it and says so: "“Sunrise” is already in “Road trip”." for one song, "Added 2 songs to “Road trip” (1 already in it)." for several. "Add to playlist" is on every song row, on album and artist pages, and on a selection in the Songs and Favorites views (turned on with the "Select" button, then a checkbox per row, shift-click for a range; "Select all" removed 2026-10-15). Songs are added at the end. Drag and drop uses `@dnd-kit/sortable` with a drag handle per row; the handle also works from the keyboard (Space to pick up, arrow keys to move, Space to drop).
 
 ---
 
