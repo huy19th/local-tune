@@ -76,7 +76,17 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .shell, .sidebar-collapsed .nav-label { transition: none; }
 }
-.main { grid-row: 1; overflow: auto; padding: var(--page-top) var(--page-x) 24px; }
+.main {
+  grid-row: 1; overflow: auto; padding: var(--page-top) var(--page-x) 24px; scrollbar-color: var(--border) var(--bg);
+}
+/* Page scrollbars sit at the right edge of the page, on the page background. A page that scrolls as a whole
+   gets that from the main area; lists that scroll under a fixed header (song lists, card grids) reach over the
+   main area's right padding, less their scrollbar's width (`useScrollbarWidth`; 0 with no scrollbar or an
+   overlay one), so their content still ends where the header's does. */
+.song-scroll, .library-scroll, .list-page .track-list {
+  margin-right: calc(-1 * var(--page-x)); padding-right: calc(var(--page-x) - var(--scrollbar-width, 0px));
+  scrollbar-color: var(--border) var(--bg);
+}
 .player-bar {
   grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   align-items: center; gap: 16px; height: 80px; padding: 0 20px;
@@ -231,14 +241,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 /* Songs view (REQ-LIB-004) */
 .main:has(.songs-view) { display: flex; flex-direction: column; overflow: hidden; }
 .songs-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-/* The list scrolls with its scrollbar at the right edge of the page, over the page's background: it reaches over
-   the main area's right padding, less the scrollbar's width (measured by SongTable; 0 with no scrollbar or an
-   overlay one), so the rows end where the column header does. */
-.song-scroll {
-  flex: 1; min-height: 0; overflow: auto; margin-right: calc(-1 * var(--page-x));
-  padding-right: calc(var(--page-x) - var(--scrollbar-width, 0px));
-  scrollbar-color: var(--border) var(--bg);
-}
+.song-scroll { flex: 1; min-height: 0; overflow: auto; }
 .song-list { position: relative; list-style: none; margin: 0; padding: 0; }
 .song-row {
   display: grid; grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1.4fr) 56px 76px;

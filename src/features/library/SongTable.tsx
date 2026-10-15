@@ -6,6 +6,7 @@ import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
 import { CheckIcon, ClockIcon } from '../../ui/icons'
+import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { useSources } from '../sources/store'
@@ -102,20 +103,7 @@ export function SongTable({
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [filter])
-  // The width of the list's scrollbar, if it has one, so the rows can end at the page edge (see styles.css).
-  // Re-measured when the list or its content resizes, which is when the scrollbar can come or go.
-  const hasSongs = songs.length > 0
-  useLayoutEffect(() => {
-    const scroller = scrollRef.current
-    if (!scroller) return
-    const measure = () =>
-      scroller.style.setProperty('--scrollbar-width', `${scroller.offsetWidth - scroller.clientWidth}px`)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(scroller)
-    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild)
-    return () => observer.disconnect()
-  }, [hasSongs])
+  useScrollbarWidth(scrollRef)
 
   const play = (index: number) => void playerStore.getState().playList(sorted.map((s) => s.id), index)
   // Every artist and album name has a page (REQ-LIB-005, REQ-LIB-006): artist pages group by the artist tag.

@@ -9,7 +9,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import type { SongRecord } from '../../db/schema'
@@ -17,6 +17,7 @@ import { Cover, CoverMosaic } from '../../ui/Cover'
 import { ConfirmDialog, NameDialog } from '../../ui/Dialog'
 import { formatDuration } from '../../ui/format'
 import { CloseIcon, DragIcon, PlayIcon } from '../../ui/icons'
+import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { fileNameOf, playSkippingUnavailable, useIsIdUnavailable } from '../library/helpers'
 import { useAlbumByKey, useLibrary } from '../library/store'
@@ -45,6 +46,8 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
   const albumByKey = useAlbumByKey()
   const isUnavailable = useIsIdUnavailable()
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
+  const listRef = useRef<HTMLOListElement>(null)
+  useScrollbarWidth(listRef)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -102,7 +105,7 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
           <SortableContext items={songIds} strategy={verticalListSortingStrategy}>
             <div className="song-table" style={songTableStyle(['24px', '36px'], COLUMNS)}>
               <SongTableHeader leading={['', '']} columns={COLUMNS} />
-              <ol className="track-list" aria-label="Playlist songs">
+              <ol className="track-list" aria-label="Playlist songs" ref={listRef}>
                 {songIds.map((songId, index) => (
                   <PlaylistRow
                     key={songId}

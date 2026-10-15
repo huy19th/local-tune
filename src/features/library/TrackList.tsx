@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { View } from '../../app/navigation'
 import { ViewHeading } from '../../app/ViewHeading'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
 import { LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
+import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
@@ -62,11 +63,13 @@ export function TrackList({
 }) {
   const currentId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
   const isUnavailable = useIsUnavailable()
+  const listRef = useRef<HTMLOListElement>(null)
+  useScrollbarWidth(listRef)
 
   return (
     <div className="song-table" style={songTableStyle(['36px'], columns)}>
       <SongTableHeader leading={[showCover ? '' : '#']} columns={columns} />
-      <ol aria-label={label} className="track-list">
+      <ol aria-label={label} className="track-list" ref={listRef}>
         {songs.map((song, index) => {
           const unavailable = isUnavailable(song)
           const current = song.id === currentId

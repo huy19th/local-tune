@@ -1,5 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useScrollbarWidth } from './useScrollbarWidth'
 
 const MIN_CARD_WIDTH = 160
 const GAP = 20
@@ -28,10 +29,12 @@ export function CardGrid<T>({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
+  useScrollbarWidth(scrollRef)
   useLayoutEffect(() => {
     const element = scrollRef.current
     if (!element) return
-    const observer = new ResizeObserver(() => setWidth(element.clientWidth))
+    // The content box: the scroller's width less its scrollbar and right padding (see useScrollbarWidth).
+    const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width))
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
