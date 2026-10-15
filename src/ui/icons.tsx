@@ -185,3 +185,9 @@ export const CheckIcon = (p: IconProps) => (
     <path d="M9.5 16.17 5.33 12a1 1 0 0 0-1.41 1.41l4.87 4.88a1 1 0 0 0 1.42 0l10.37-10.38a1 1 0 0 0-1.41-1.41z" />
   </Svg>
 )
+
+export const ClockIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 2a1 1 0 0 1 1 1v4.59l2.7 2.7a1 1 0 0 1-1.4 1.42l-3-3A1 1 0 0 1 11 12V7a1 1 0 0 1 1-1z" />
+  </Svg>
+)

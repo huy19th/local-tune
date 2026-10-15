@@ -64,6 +64,9 @@ test.describe('REQ-LIB-004: Songs view', () => {
     await expect(firstLight).toHaveText(['Dusk', 'Morning', 'Noon', 'Sunrise'])
     await page.getByRole('button', { name: 'Sort by album' }).click()
     await expect(firstLight).toHaveText(['Dusk', 'Morning', 'Noon', 'Sunrise'])
+
+    // The duration column's header is a clock icon with a "Duration" tooltip.
+    await expect(page.getByRole('button', { name: 'Sort by duration' })).toHaveAttribute('title', 'Duration')
   })
 
   test("a song's artist and album open their pages", async ({ page }) => {

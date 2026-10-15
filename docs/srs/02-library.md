@@ -82,7 +82,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 **Acceptance Criteria:**
 - [x] Lists every song in the library with title, artist, album and duration; the artist shows under the title (several artists separated by ", ").
 - [x] Clicking a song's artist opens the artist page (`REQ-LIB-006`); clicking its album opens the album page (`REQ-LIB-005`).
-- [x] Can sort by title, album and duration (the column headers, in sentence case: "Title", "Album", "Time").
+- [x] Can sort by title, album and duration (the column headers, in sentence case: "Title", "Album", and a clock icon with a "Duration" tooltip).
 - [x] The song count is under the page heading, with an outline "Select" button to its right that turns on row selection; the row checkboxes show only while selection is on ("Done" turns it off and clears the selection).
 - [x] Sorted by title, A→Z, by default.
 - [x] When sorted by another column, songs with the same value are sorted by title, A→Z (also when that column is reversed).

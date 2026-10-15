@@ -232,16 +232,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .main:has(.songs-view) { display: flex; flex-direction: column; overflow: hidden; }
 .songs-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 /* The list scrolls with its scrollbar at the right edge of the page, over the page's background: it reaches over
-   the main area's right padding. The column header reserves the same scrollbar gutter so its columns line up
-   with the rows', and draws its bottom border only under the rows. */
+   the main area's right padding, less the scrollbar's width (measured by SongTable; 0 with no scrollbar or an
+   overlay one), so the rows end where the column header does. */
 .song-scroll {
-  flex: 1; min-height: 0; overflow: auto; margin-right: calc(-1 * var(--page-x)); padding-right: var(--page-x);
+  flex: 1; min-height: 0; overflow: auto; margin-right: calc(-1 * var(--page-x));
+  padding-right: calc(var(--page-x) - var(--scrollbar-width, 0px));
   scrollbar-color: var(--border) var(--bg);
-}
-.songs-view .song-header {
-  margin-right: calc(-1 * var(--page-x)); padding-right: calc(8px + var(--page-x)); overflow: hidden;
-  scrollbar-gutter: stable; border-bottom: 0;
-  background: linear-gradient(var(--border), var(--border)) left bottom / calc(100% - var(--page-x)) 1px no-repeat;
 }
 .song-list { position: relative; list-style: none; margin: 0; padding: 0; }
 .song-row {
@@ -261,6 +257,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 .song-header button[aria-pressed='true'] { color: var(--text); }
 .song-row .col-duration { text-align: right; }
+.song-header .col-duration { display: flex; align-items: center; justify-content: flex-end; }
 .col-title { display: flex; align-items: center; gap: 10px; }
 .song-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .song-title, .song-artist { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -270,7 +267,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   display: block; max-width: 100%; border: 0; background: transparent; padding: 0; text-align: left;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.song-link:hover { text-decoration: underline; color: var(--text); }
+/* On a hovered row the artist and album take the title's color. */
+.song-row:hover .song-link, .song-link:hover { color: var(--text); }
+.song-link:hover { text-decoration: underline; }
 .col-duration { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .song-play .icon-button { width: 30px; height: 30px; }
 .empty-view { max-width: 480px; }

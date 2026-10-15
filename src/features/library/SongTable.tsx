@@ -5,7 +5,7 @@ import { ViewHeading } from '../../app/ViewHeading'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { CheckIcon } from '../../ui/icons'
+import { CheckIcon, ClockIcon } from '../../ui/icons'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { useSources } from '../sources/store'
@@ -13,10 +13,11 @@ import { artistKeyOf } from './grouping'
 import { sortSongs, type SortKey } from './sort'
 import { PlayButton, SongActions } from './TrackList'
 
-const COLUMNS: { key: SortKey; label: string }[] = [
+/** Column headers; one with an icon shows the icon instead of its label, which becomes its tooltip. */
+const COLUMNS: { key: SortKey; label: string; icon?: ReactNode }[] = [
   { key: 'title', label: 'Title' },
   { key: 'album', label: 'Album' },
-  { key: 'duration', label: 'Time' },
+  { key: 'duration', label: 'Duration', icon: <ClockIcon size={16} /> },
 ]
 
 const ROW_HEIGHT = 68
@@ -101,6 +102,20 @@ export function SongTable({
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [filter])
+  // The width of the list's scrollbar, if it has one, so the rows can end at the page edge (see styles.css).
+  // Re-measured when the list or its content resizes, which is when the scrollbar can come or go.
+  const hasSongs = songs.length > 0
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const measure = () =>
+      scroller.style.setProperty('--scrollbar-width', `${scroller.offsetWidth - scroller.clientWidth}px`)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(scroller)
+    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild)
+    return () => observer.disconnect()
+  }, [hasSongs])
 
   const play = (index: number) => void playerStore.getState().playList(sorted.map((s) => s.id), index)
   // Every artist and album name has a page (REQ-LIB-005, REQ-LIB-006): artist pages group by the artist tag.
@@ -145,16 +160,17 @@ export function SongTable({
         <>
           <div className="song-row song-header" role="presentation">
             <span />
-            {COLUMNS.map(({ key, label }) => (
+            {COLUMNS.map(({ key, label, icon }) => (
               <button
                 key={key}
                 type="button"
                 className={`col-${key}`}
                 aria-label={`Sort by ${label.toLowerCase()}`}
                 aria-pressed={sort.key === key}
+                title={icon ? label : undefined}
                 onClick={() => toggleSort(key)}
               >
-                {label}
+                {icon ?? label}
                 {sort.key === key && <span aria-hidden="true">{sort.descending ? ' ↓' : ' ↑'}</span>}
               </button>
             ))}
@@ -217,7 +233,7 @@ export function SongTable({
                     <span className="col-album">
                       <button
                         type="button"
-                        className="song-link"
+                        className="song-link muted"
                         onClick={() => openAlbum(song.albumKey)}
                         onDoubleClick={(e) => e.stopPropagation()}
                       >
