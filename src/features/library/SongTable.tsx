@@ -1,6 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { View } from '../../app/navigation'
+import { navigationStore, type View } from '../../app/navigation'
 import { ViewHeading } from '../../app/ViewHeading'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
@@ -9,6 +9,7 @@ import { CheckIcon } from '../../ui/icons'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { useSources } from '../sources/store'
+import { artistKeyOf } from './grouping'
 import { sortSongs, type SortKey } from './sort'
 import { PlayButton, SongActions } from './TrackList'
 
@@ -102,6 +103,10 @@ export function SongTable({
   }, [filter])
 
   const play = (index: number) => void playerStore.getState().playList(sorted.map((s) => s.id), index)
+  // Every artist and album name has a page (REQ-LIB-005, REQ-LIB-006): artist pages group by the artist tag.
+  const openArtist = (artist: string) =>
+    navigationStore.getState().open({ view: 'Artists', artistKey: artistKeyOf(artist) })
+  const openAlbum = (albumKey: string) => navigationStore.getState().open({ view: 'Albums', albumKey })
   const toggleSort = (key: SortKey) =>
     setSort((current) => ({ key, descending: current.key === key ? !current.descending : false }))
 
@@ -199,10 +204,26 @@ export function SongTable({
                       <Cover coverId={song.coverId} size={45} />
                       <span className="song-text">
                         <span className="song-title">{song.title}</span>
-                        <span className="song-artist muted">{song.artists?.join(', ') ?? song.artist}</span>
+                        <button
+                          type="button"
+                          className="song-link song-artist muted"
+                          onClick={() => openArtist(song.artist)}
+                          onDoubleClick={(e) => e.stopPropagation()}
+                        >
+                          {song.artists?.join(', ') ?? song.artist}
+                        </button>
                       </span>
                     </span>
-                    <span className="col-album">{song.album}</span>
+                    <span className="col-album">
+                      <button
+                        type="button"
+                        className="song-link"
+                        onClick={() => openAlbum(song.albumKey)}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                      >
+                        {song.album}
+                      </button>
+                    </span>
                     <span className="col-duration muted">{formatDuration(song.duration)}</span>
                     <SongActions song={song} />
                     {unavailable && <span className="visually-hidden">(needs access)</span>}

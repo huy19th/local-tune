@@ -65,6 +65,17 @@ test.describe('REQ-LIB-004: Songs view', () => {
     await page.getByRole('button', { name: 'Sort by album' }).click()
     await expect(firstLight).toHaveText(['Dusk', 'Morning', 'Noon', 'Sunrise'])
   })
+
+  test("a song's artist and album open their pages", async ({ page }) => {
+    const sunrise = songList(page).getByRole('listitem').filter({ hasText: 'Sunrise' })
+    await sunrise.getByRole('button', { name: 'The Test Tones' }).click()
+    await expect(page.getByRole('heading', { name: 'The Test Tones', level: 1 })).toBeVisible()
+    await page.getByRole('button', { name: '← Back' }).click()
+
+    await sunrise.getByRole('button', { name: 'First Light' }).click()
+    await expect(page.getByRole('heading', { name: 'First Light', level: 1 })).toBeVisible()
+    await expect(nav(page).getByRole('button', { name: 'Albums' })).toHaveAttribute('aria-current', 'page')
+  })
 })
 
 test.describe('REQ-PLAY-001: play a song', () => {

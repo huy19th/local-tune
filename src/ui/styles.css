@@ -265,6 +265,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .song-title, .song-artist { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .song-artist { font-size: 0.85rem; }
+/* Artist and album names in the song list open their pages. */
+.song-link {
+  display: block; max-width: 100%; border: 0; background: transparent; padding: 0; text-align: left;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.song-link:hover { text-decoration: underline; color: var(--text); }
 .col-duration { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .song-play .icon-button { width: 30px; height: 30px; }
 .empty-view { max-width: 480px; }
