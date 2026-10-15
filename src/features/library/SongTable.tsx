@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { View } from '../../app/navigation'
 import { ViewHeading } from '../../app/ViewHeading'
 import type { SongRecord } from '../../db/schema'
@@ -41,6 +41,7 @@ export function SongTable({
   listLabel,
   status,
   empty,
+  filter,
   children,
 }: {
   songs: readonly SongRecord[]
@@ -52,6 +53,8 @@ export function SongTable({
   status?: string
   /** Shown instead of the list when there are no songs. */
   empty: ReactNode
+  /** The search the songs are filtered by (REQ-LIB-007); a new one starts the list at the top. */
+  filter?: string
   /** Shown between the heading and the list, e.g. notices. */
   children?: ReactNode
 }) {
@@ -88,6 +91,9 @@ export function SongTable({
     estimateSize: () => ROW_HEIGHT,
     overscan: 10,
   })
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+  }, [filter])
 
   const play = (index: number) => void playerStore.getState().playList(sorted.map((s) => s.id), index)
   const toggleSort = (key: SortKey) =>

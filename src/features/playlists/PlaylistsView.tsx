@@ -6,6 +6,9 @@ import { CoverMosaic } from '../../ui/Cover'
 import { NameDialog } from '../../ui/Dialog'
 import { PlusIcon } from '../../ui/icons'
 import { useAlbumByKey, useLibrary } from '../library/store'
+import { playlistFields } from '../search/match'
+import { NoResults } from '../search/NoResults'
+import { useSearch, useSearchResults } from '../search/store'
 import { playlistCoverIds, playlistsStore, playlistSummary, usePlaylists } from './store'
 
 /** "New playlist" button and its name dialog; opens the new playlist once created. */
@@ -34,16 +37,19 @@ export function NewPlaylistButton({ className }: { className?: string }) {
 }
 
 /** Scroll position, kept while the user visits a playlist and comes back. */
-const scroll = { offset: 0 }
+const scroll: { offset: number; filter?: string } = { offset: 0 }
 
 /**
- * Grid of every playlist with its albums' covers, song count and length.
+ * Grid of every playlist with its albums' covers, song count and length, filtered by name by the search bar.
  *
  * @requirement REQ-PL-001
+ * @requirement REQ-LIB-007
  * @see docs/srs/05-playlists.md
  */
 export function PlaylistsView() {
-  const playlists = usePlaylists((s) => s.playlists)
+  const allPlaylists = usePlaylists((s) => s.playlists)
+  const playlists = useSearchResults(allPlaylists, playlistFields)
+  const query = useSearch((s) => s.query)
   const songById = useLibrary((s) => s.songById)
   const albumByKey = useAlbumByKey()
 
@@ -54,10 +60,12 @@ export function PlaylistsView() {
         <NewPlaylistButton className="primary new-playlist" />
       </header>
 
-      {playlists.length === 0 ? (
+      {allPlaylists.length === 0 ? (
         <p className="muted empty-view">
           No playlists yet. Create one here, or use “Add to playlist” on any song, album or selection of songs.
         </p>
+      ) : playlists.length === 0 ? (
+        <NoResults query={query} />
       ) : (
         <CardGrid
           items={playlists}
@@ -72,6 +80,7 @@ export function PlaylistsView() {
             />
           )}
           scroll={scroll}
+          filter={query}
         />
       )}
     </section>

@@ -8,7 +8,8 @@ const CARD_TEXT_HEIGHT = 52
 
 /**
  * A grid of square-cover cards that fills the width, virtualised by row (REQ-NFR-003). `scroll` keeps the
- * scroll position while the user visits a detail page and comes back.
+ * scroll position while the user visits a detail page and comes back — unless `filter` (the search the
+ * items are filtered by, REQ-LIB-007) changed meanwhile; a new filter starts the grid at the top.
  */
 export function CardGrid<T>({
   items,
@@ -16,12 +17,14 @@ export function CardGrid<T>({
   getKey,
   renderCard,
   scroll,
+  filter = '',
 }: {
   items: readonly T[]
   label: string
   getKey: (item: T) => string
   renderCard: (item: T, coverSize: number) => ReactNode
-  scroll: { offset: number }
+  scroll: { offset: number; filter?: string }
+  filter?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -48,10 +51,16 @@ export function CardGrid<T>({
   const restored = useRef(false)
   const gridReady = width > 0
   useLayoutEffect(() => {
-    if (restored.current || !gridReady || !scrollRef.current) return
-    restored.current = true
-    scrollRef.current.scrollTop = scroll.offset
-  }, [gridReady, scroll])
+    if (!gridReady || !scrollRef.current) return
+    const sameFilter = (scroll.filter ?? '') === filter
+    if (!restored.current) {
+      restored.current = true
+      scrollRef.current.scrollTop = sameFilter ? scroll.offset : 0
+    } else if (!sameFilter) {
+      scrollRef.current.scrollTop = 0
+    }
+    scroll.filter = filter
+  }, [gridReady, scroll, filter])
   useLayoutEffect(() => virtualizer.measure(), [virtualizer, rowHeight])
 
   return (

@@ -137,3 +137,52 @@ The library is the index of all songs found in the music sources (`01-source.md`
 Counts are the albums and songs the artist appears on by this rule. Names are compared ignoring case and surrounding spaces; "Unknown Artist" sorts last. The artist page lists albums oldest first (undated last); "Play all" plays the artist's songs album by album, in disc + track order. *Changed 2026-10-14 at the user's request:* the artists were a list of rows; now they are a grid like the Albums view, each card with a round cover (the first of the artist's albums that has cover art) above the name and counts. The artist grid is virtualised by row (`REQ-NFR-003`); the artist page's song list is not — to check with the large-library benchmark in phase 8.
 
 ---
+
+### REQ-LIB-007: Library search
+
+**Status:** Tested
+**Implementation:** `src/features/search/match.ts → filterBySearch(), normalize(), songFields, albumFields, artistFields, playlistFields`, `src/features/search/store.ts → searchStore, setSearchText(), clearSearch(), useSearchResults()`, `src/features/search/SearchBar.tsx → SearchBar`, `src/features/search/NoResults.tsx → NoResults`, `src/app/Shell.tsx → Shell`, `src/features/library/SongsView.tsx → SongsView`, `src/features/library/AlbumsView.tsx → AlbumsView`, `src/features/library/ArtistsView.tsx → ArtistsView`, `src/features/favorites/FavoritesView.tsx → FavoritesView`, `src/features/playlists/PlaylistsView.tsx → PlaylistsView`, `src/features/library/SongTable.tsx → SongTable`, `src/ui/CardGrid.tsx → CardGrid`
+**Tests:** `src/features/search/match.test.ts`, `src/features/search/store.test.ts`, `e2e/search.spec.ts`
+
+**As a** listener
+**I want** a search bar at the top of the screen that filters the view I'm on as I type
+**So that** I can find a song, album or artist in a large library without scrolling
+
+**Acceptance Criteria:**
+- [x] A search bar sits at the top of the main area, above the page content, on the Songs, Albums, Artists, Favorites and Playlists views and their album / artist / playlist pages. It is not shown on the Sources page or the welcome screen (`REQ-SRC-006`). It stays in place when the page scrolls.
+- [x] The field has a search icon, the accessible name "Search", and a placeholder naming what the current view searches ("Search songs", "Search albums", "Search artists", "Search favorites", "Search playlists").
+- [x] Typing filters the current view's list in place, at most ~150 ms after the last keystroke, with no "Search" button. An empty field shows the full list.
+- [x] What is searched depends on the view:
+  - **Songs:** title, contributing artist (the *artist* tag), album artist.
+  - **Albums:** album title.
+  - **Artists:** contributing artist name (the artists listed in the view, `REQ-LIB-006`).
+  - **Favorites:** the same as Songs.
+  - **Playlists:** playlist name.
+- [x] Matching ignores case, accents/diacritics (e.g. "beyonce" finds "Beyoncé") and surrounding spaces. Every word of the query must match one of the view's fields, in any order ("adele hello" finds "Hello" by Adele in Songs).
+- [x] The search text is **kept when switching sidebar views**; the new view is filtered with the same text, using its own fields. After a reload the search starts empty.
+- [x] The filtered list keeps the view's current sort, columns, selection and row actions (`REQ-LIB-004`, `REQ-FAV-002`). Playing a song from a filtered list queues the filtered songs in the shown order (`REQ-PLAY-002`).
+- [x] When nothing matches, the view shows "No results for "<query>"" with a button to clear the search, instead of its empty-library state.
+- [x] On album, artist and playlist pages the bar shows the current text but does not filter the page; typing in it returns to the parent view (Albums, Artists, Playlists) filtered by the new text.
+- [x] A clear (×) button and `Escape` empty the field; `Escape` on an empty field moves focus out of it.
+- [x] Songs whose folder lacks access still match and are marked as elsewhere (`REQ-SRC-003`).
+- [x] Search runs locally on the cached index (`REQ-LIB-003`, `REQ-NFR-002`) with no visible typing lag on a 20,000-song library (`REQ-NFR-003`).
+
+**Notes:** Requested 2026-10-15 ("music search bar on top of the screen"). **Revised 2026-10-15 (user):** the
+search filters the current view instead of opening a global results page; the text is kept when switching
+sidebar views; fields per view as listed (Songs and Favorites: title, contributing artist, album artist — not the
+album name; Albums: album title; Artists: contributing artist). **Approved 2026-10-15 (user)** with these defaults:
+- **Sources page:** no search bar — it lists only a handful of folders, and the search text wouldn't mean anything
+  there. The text is kept and applies again when the user goes back to a library view.
+- **Playlists view:** searches playlist names (not the songs inside them).
+- **Album / artist / playlist pages:** the bar doesn't filter the page's own songs (see criteria).
+- **Reload:** the search starts empty after a reload.
+- **No keyboard shortcut** focuses the field. *Changed 2026-10-15 at the user's request:* `Ctrl+K` / `Cmd+K` and `/` were removed.
+
+The bar sits level with the sidebar's brand, so page headings line up with the first sidebar item. "No results"
+keeps the view's heading, with a count of 0. Changing the search starts a list or grid at the top; going back from
+an album / artist / playlist page with the same search restores the grid's scroll position. The selection in a
+song list keeps songs the search hides, and they come back with them. Measured 2026-10-15: filtering 20,000 songs
+takes ~6 ms per keystroke (~37 ms the first time, while the normalised text is cached) — no lag; the full
+large-library benchmark is phase 8 (`REQ-NFR-003`).
+
+---

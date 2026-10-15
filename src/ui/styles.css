@@ -422,3 +422,21 @@ button.danger { background: #e03131; border-color: #e03131; }
 .playlist-row-item.dragging { z-index: 1; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
 .drag-handle { width: 24px; height: 30px; border-radius: 4px; cursor: grab; color: var(--muted); touch-action: none; }
 .dragging .drag-handle { cursor: grabbing; }
+
+/* Search bar (REQ-LIB-007): top of the main area, level with the brand, and in view while a page scrolls. It
+   reaches up over the main area's top padding so scrolled content doesn't show above it. */
+.search-bar {
+  position: sticky; top: calc(-1 * var(--page-top)); z-index: 1; flex: none;
+  display: flex; align-items: center; min-height: calc(var(--page-top) + var(--header-height));
+  margin: calc(-1 * var(--page-top)) 0 var(--header-gap); padding-top: var(--page-top); background: var(--bg);
+}
+.search-field { position: relative; display: flex; align-items: center; width: 100%; max-width: 520px; }
+.search-field > svg { position: absolute; left: 14px; color: var(--muted); pointer-events: none; }
+.search-field input {
+  width: 100%; height: 42px; padding: 0 44px 0 42px; font: inherit; color: inherit;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+}
+.search-field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--bg); }
+.search-field input::-webkit-search-cancel-button { display: none; }
+.search-clear { position: absolute; right: 5px; width: 32px; height: 32px; color: var(--muted); }
+.no-results p { margin: 0 0 12px; }

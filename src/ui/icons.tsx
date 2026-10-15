@@ -120,6 +120,13 @@ export const PlusIcon = (p: IconProps) => (
   </Svg>
 )
 
+export const SearchIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path fillRule="evenodd" d="M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z" />
+    <path d="M15.3 16.7a1 1 0 0 1 1.4-1.4l4 4a1 1 0 0 1-1.4 1.4z" />
+  </Svg>
+)
+
 export const CloseIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M6.3 6.3a1 1 0 0 1 1.4 0L12 10.6l4.3-4.3a1 1 0 1 1 1.4 1.4L13.4 12l4.3 4.3a1 1 0 0 1-1.4 1.4L12 13.4l-4.3 4.3a1 1 0 0 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4z" />

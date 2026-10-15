@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-10-14
+**Last updated:** 2026-10-15
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -32,7 +32,7 @@ before writing code.
 * [ ] Songs view — `REQ-LIB-004`
 * [x] Albums view — `REQ-LIB-005`
 * [x] Artists view — `REQ-LIB-006`
-* [ ] Library search
+* [x] Library search (search bar at the top of the screen) — `REQ-LIB-007`
 
 ### Playback
 * [x] Play a song (play/pause, seek, volume) — `REQ-PLAY-001`
@@ -97,6 +97,10 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
 5. **Performance targets** in `REQ-NFR-003` are proposed numbers — confirm or adjust.
 6. ~~**Sidebar auto-collapse:** should the sidebar collapse on its own in narrow windows, or only when the
    user toggles it?~~ **Decided 2026-10-14: it collapses on its own** (≤ 900px). See `REQ-UI-001`.
+7. ~~**Library search** (`REQ-LIB-007`)~~ **Decided and approved 2026-10-15 (user):** the top search bar filters the current
+   view, keeps its text across sidebar views, and searches different fields per view. Defaults accepted:
+   no search bar on Sources; Playlists searches playlist names; album / artist / playlist pages aren't filtered;
+   the search starts empty after a reload.
 
 ## Modules
 

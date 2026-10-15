@@ -4,14 +4,19 @@ import { HeartIcon } from '../../ui/icons'
 import { fileNameOf } from '../library/helpers'
 import { SongTable } from '../library/SongTable'
 import { useLibrary } from '../library/store'
+import { songFields } from '../search/match'
+import { NoResults } from '../search/NoResults'
+import { useSearch, useSearchResults } from '../search/store'
 import { favoritesStore, useFavorites } from './store'
 
 /**
- * All favorite songs, in the same list as the Songs view (same columns, sorting, selection and row actions).
- * Playing one plays the favorites from that song on. Favorites whose song left the library (source removed,
- * file deleted) are named in a notice instead of disappearing.
+ * All favorite songs, in the same list as the Songs view (same columns, sorting, selection and row actions),
+ * filtered by the search bar like the Songs view. Playing one plays the shown favorites from that song on.
+ * Favorites whose song left the library (source removed, file deleted) are named in a notice instead of
+ * disappearing.
  *
  * @requirement REQ-FAV-002
+ * @requirement REQ-LIB-007
  * @see docs/srs/04-favorites.md
  */
 export function FavoritesView() {
@@ -30,17 +35,24 @@ export function FavoritesView() {
     }
     return { songs, missing }
   }, [addedAt, songById, songsLoaded])
+  const shown = useSearchResults(songs, songFields)
+  const query = useSearch((s) => s.query)
 
   return (
     <SongTable
-      songs={songs}
+      songs={shown}
       view="Favorites"
       headingId="favorites-heading"
       listLabel="Favorite songs"
+      filter={query}
       empty={
+        songs.length > 0 ? (
+          <NoResults query={query} />
+        ) : (
         <p className="muted">
           No favorites yet. Click the heart <HeartIcon size={16} /> next to any song — or in the player — to add it here.
         </p>
+        )
       }
     >
       {missing.length > 0 && <MissingNotice songIds={missing} />}

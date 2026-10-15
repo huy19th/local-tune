@@ -11,6 +11,7 @@ import { PlayerBar } from '../features/player/PlayerBar'
 import { PlaylistPage } from '../features/playlists/PlaylistPage'
 import { PlaylistsView } from '../features/playlists/PlaylistsView'
 import { playlistsStore } from '../features/playlists/store'
+import { SearchBar } from '../features/search/SearchBar'
 import { AccessBanner, NoticeBar } from '../features/sources/AccessBanner'
 import { SourcesView } from '../features/sources/SourcesView'
 import { sourcesStore, useSources } from '../features/sources/store'
@@ -87,6 +88,8 @@ export function Shell() {
         </button>
       </nav>
       <main className="main" ref={mainRef}>
+        {/* REQ-LIB-007: not on Sources, which lists only a few folders. */}
+        {route && route.view !== 'Sources' && <SearchBar route={route} />}
         <AccessBanner />
         <NoticeBar />
         {route && <Page route={route} />}
