@@ -4,14 +4,13 @@ import { ViewHeading } from '../../app/ViewHeading'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { EditIcon, LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
+import { LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
 import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { playerStore, usePlayer } from '../player/player'
-import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { sourcesStore } from '../sources/store'
-import { openTagEditor } from '../tags/editor'
 import { playSongs, useIsUnavailable } from './helpers'
+import { SongMenu } from './SongMenu'
 import { columnClass, songTableStyle, type TrackColumn } from './songColumns'
 
 /** The column labels above a song table's list. */
@@ -37,8 +36,8 @@ export function SongTableHeader({ leading, columns }: { leading: readonly ReactN
 
 /**
  * A short, non-virtualised song table for album and artist pages, in the same form as the Songs view: play
- * button (or track number), title, the given columns, duration, and the row actions (favorite, add to
- * playlist). Highlights the current song and marks unavailable ones.
+ * button (or track number), title, the given columns, duration, and the row actions (favorite, more options).
+ * Highlights the current song and marks unavailable ones.
  *
  * @requirement REQ-LIB-005
  * @requirement REQ-LIB-006
@@ -167,29 +166,19 @@ function EqualizerIcon() {
 }
 
 /**
- * Row actions shared by every song list: favorite toggle, "Add to playlist" and "Edit tags".
+ * Row actions shared by the song lists: favorite toggle and the "More options" menu (play next, add to queue,
+ * add to playlist, edit tags).
  *
  * @requirement REQ-FAV-001
- * @requirement REQ-PL-002
- * @requirement REQ-TAG-001
+ * @requirement REQ-LIB-004
  * @see docs/srs/04-favorites.md
- * @see docs/srs/06-tags.md
+ * @see docs/srs/02-library.md
  */
 export function SongActions({ song }: { song: SongRecord }) {
   return (
     <span className="song-actions">
       <FavoriteButton songId={song.id} title={song.title} />
-      <AddToPlaylistMenu songIds={[song.id]} songTitle={song.title} label={`Add ${song.title} to playlist`} />
-      <button
-        type="button"
-        className="icon-button"
-        aria-label={`Edit tags of ${song.title}`}
-        title="Edit tags"
-        onClick={() => void openTagEditor(song)}
-        onDoubleClick={(e) => e.stopPropagation()}
-      >
-        <EditIcon size={18} />
-      </button>
+      <SongMenu song={song} />
     </span>
   )
 }

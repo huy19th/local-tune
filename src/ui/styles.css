@@ -5,6 +5,8 @@
   --muted: #6b6b76;
   --accent: #3b5bdb;
   --border: #e2e2e8;
+  /* Menu item text on hover: white where the theme allows it (dark), the text color otherwise. */
+  --menu-hover-text: var(--text);
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -17,6 +19,7 @@
     --muted: #9a9aa6;
     --accent: #7c93f0;
     --border: #2c2c35;
+    --menu-hover-text: #fff;
   }
 }
 
@@ -244,7 +247,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-scroll { flex: 1; min-height: 0; overflow: auto; }
 .song-list { position: relative; list-style: none; margin: 0; padding: 0; }
 .song-row {
-  display: grid; grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1.4fr) 56px 108px;
+  display: grid; grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1.4fr) 56px 76px;
   align-items: center; gap: 12px; padding: 0 8px; border-radius: 6px;
 }
 .song-list .song-row { position: absolute; top: 0; left: 0; right: 0; }
@@ -367,7 +370,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 
 @media (max-width: 900px) {
-  .song-row { grid-template-columns: 36px minmax(0, 1fr) 56px 108px; }
+  .song-row { grid-template-columns: 36px minmax(0, 1fr) 56px 76px; }
   .song-row .col-album { display: none; }
   .player-extras input { display: none; }
 }
@@ -380,8 +383,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .song-actions .icon-button { width: 32px; height: 32px; color: var(--muted); }
 .song-actions .icon-button:hover:not(:disabled) { color: var(--text); }
-/* Row actions show on hover / focus; a favorite's heart always shows. */
-.song-row:not(.song-header, :hover, :focus-within) .song-actions .icon-button:not(.is-favorite) { opacity: 0; }
+/* Row actions show on hover / focus; a favorite's heart, and the button of an open menu, always show. */
+.song-row:not(.song-header, :hover, :focus-within) .song-actions .icon-button:not(.is-favorite, [aria-expanded='true']) { opacity: 0; }
 .favorite-button.is-favorite, .favorite-button.is-favorite:hover:not(:disabled) { color: #e64980; }
 .now-playing .favorite-button { flex: none; color: var(--muted); }
 
@@ -421,10 +424,11 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 .menu [role='menuitem'] {
   display: flex; align-items: center; gap: 8px; border: 0; border-radius: 6px; background: transparent;
-  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--muted); font-size: 0.875rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.menu [role='menuitem']:is(:hover, :focus-visible) { background: var(--surface); outline: none; }
-.menu-new { color: var(--accent); font-weight: 600; }
+.menu [role='menuitem']:is(:hover, :focus-visible) { background: var(--surface); color: var(--menu-hover-text); outline: none; }
+.menu [role='menuitem'] svg { flex: none; }
+.menu .menu-new { color: var(--accent); font-weight: 600; }
 .menu-separator { height: 1px; margin: 4px 0; background: var(--border); }
 
 .dialog {

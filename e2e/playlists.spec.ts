@@ -26,9 +26,15 @@ async function createPlaylist(page: Page, name: string) {
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
 }
 
+/** Opens the playlist menu of a song in the Songs view, from its "More options" menu. */
+async function openSongPlaylistMenu(page: Page, title: string) {
+  await songList(page).getByRole('button', { name: `More options for ${title}` }).click()
+  await page.getByRole('menu', { name: `Options for ${title}` }).getByRole('menuitem', { name: 'Add to playlist' }).click()
+}
+
 /** Adds one song from the Songs view through its row menu. */
 async function addSong(page: Page, title: string, playlist: string) {
-  await songList(page).getByRole('button', { name: `Add ${title} to playlist` }).click()
+  await openSongPlaylistMenu(page, title)
   await menu(page).getByRole('menuitem', { name: playlist }).click()
 }
 
@@ -97,7 +103,7 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
     await nav(page).getByRole('button', { name: 'Songs' }).click()
 
     // "New playlist…" from a song's menu creates the playlist with that song.
-    await songList(page).getByRole('button', { name: 'Add Morning to playlist' }).click()
+    await openSongPlaylistMenu(page, 'Morning')
     await menu(page).getByRole('menuitem', { name: 'New playlist…' }).click()
     await dialog(page, 'New playlist').getByLabel('Name').fill('Road trip')
     await dialog(page, 'New playlist').getByRole('button', { name: 'Create' }).click()

@@ -7,7 +7,7 @@ Prefix ID: `REQ-TAG-*`
 ### REQ-TAG-001: Edit a song's tags
 
 **Status:** Tested
-**Implementation:** `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/tags/editor.ts → openTagEditor(), loadSongTags(), saveSongTags(), tagEditorStore`, `src/features/tags/form.ts → valuesOf(), problemsOf(), changesOf(), withChanges()`, `src/features/tags/tagFile.ts → readFileTags()`, `src/platform/permissions.ts → ensureWriteAccess()`, `src/features/library/store.ts → updateSong()`, `src/features/player/store.ts → reloadSong()`, `src/features/library/TrackList.tsx → SongActions`, `src/app/Shell.tsx → Shell`
+**Implementation:** `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/tags/editor.ts → openTagEditor(), loadSongTags(), saveSongTags(), tagEditorStore`, `src/features/tags/form.ts → valuesOf(), problemsOf(), changesOf(), withChanges()`, `src/features/tags/tagFile.ts → readFileTags()`, `src/platform/permissions.ts → ensureWriteAccess()`, `src/features/library/store.ts → updateSong()`, `src/features/player/store.ts → reloadSong()`, `src/features/library/SongMenu.tsx → SongMenu`, `src/app/Shell.tsx → Shell`
 **Tests:** `src/features/tags/form.test.ts`, `src/features/library/store.test.ts`, `src/features/player/store.test.ts`, `e2e/tags.spec.ts`
 
 **As a** listener
@@ -23,8 +23,8 @@ Prefix ID: `REQ-TAG-*`
 - [x] The song stays in favorites and playlists after editing.
 
 **Notes:** Cover art editing and batch editing are ideas in the Feature Tracker, not part of this requirement.
-"Edit tags" is a pencil button among every song row's actions (Songs, Favorites, album, artist and playlist pages); a
-folder without read access is asked for first. The form reads the tags from the file itself (not the index, which
+"Edit tags" is in the "More options" menu of every song row (Songs, Favorites, album and artist pages; a pencil
+button until 2026-10-18); a folder without read access is asked for first. The form reads the tags from the file itself (not the index, which
 fills in "Unknown Artist" and file-name titles). A tag with several values shows them joined with "; ". Track, disc and
 year take a whole number (track 1–9999, disc 1–999, year 1–9999) or nothing. Only the fields the user changed are
 written; an emptied field removes its tag. A new track or disc number keeps the stored total ("3/12" → "5/12").

@@ -13,8 +13,14 @@ const OUT_DIR = join(import.meta.dirname, '..', 'test-results', 'tags')
 const editor = (page: Page) => page.getByRole('dialog', { name: 'Edit tags' })
 const field = (page: Page, label: string) => editor(page).getByLabel(label, { exact: true })
 
+/** Clicks "Edit tags" in the song's "More options" menu. */
+async function clickEditTags(page: Page, title: string) {
+  await songList(page).getByRole('button', { name: `More options for ${title}` }).click()
+  await page.getByRole('menu', { name: `Options for ${title}` }).getByRole('menuitem', { name: 'Edit tags' }).click()
+}
+
 async function openEditor(page: Page, title: string) {
-  await songList(page).getByRole('button', { name: `Edit tags of ${title}` }).click()
+  await clickEditTags(page, title)
   await expect(field(page, 'Title')).toHaveValue(title)
 }
 
@@ -68,7 +74,8 @@ test.describe('REQ-TAG-001: edit a song’s tags', () => {
   test('shows the file’s tags, saves them to the file, and updates every view without a rescan', async ({ page }) => {
     // In favorites and a playlist first: both must keep the song.
     await songList(page).getByRole('button', { name: 'Favorite Sunrise' }).click()
-    await songList(page).getByRole('button', { name: 'Add Sunrise to playlist' }).click()
+    await songList(page).getByRole('button', { name: 'More options for Sunrise' }).click()
+    await page.getByRole('menuitem', { name: 'Add to playlist' }).click()
     await page.getByRole('menuitem', { name: 'New playlist…' }).click()
     await page.getByRole('dialog', { name: 'New playlist' }).getByLabel('Name').fill('Mornings')
     await page.getByRole('button', { name: 'Create' }).click()
@@ -179,7 +186,7 @@ test.describe('REQ-TAG-001: edit a song’s tags', () => {
     await page.reload()
     await nav(page).getByRole('button', { name: 'Songs' }).click()
     await setRequestResult(page, 'denied')
-    await songList(page).getByRole('button', { name: 'Edit tags of Noon' }).click()
+    await clickEditTags(page, 'Noon')
     await expect(page.getByText('“Noon” is in a folder Local Tune needs access to.')).toBeVisible()
     await expect(editor(page)).toHaveCount(0)
 

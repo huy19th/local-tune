@@ -102,18 +102,42 @@ playback stops instead of looping forever. The mode is stored in the `settings` 
 ### REQ-PLAY-005: Add to queue
 
 **Status:** Tested
-**Implementation:** `src/features/player/store.ts → addToQueue()`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/ui/icons.tsx → AddToQueueIcon`
-**Tests:** `src/features/player/store.test.ts`, `e2e/albums-artists.spec.ts`
+**Implementation:** `src/features/player/store.ts → addToQueue()`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/library/SongMenu.tsx → SongMenu`, `src/ui/icons.tsx → AddToQueueIcon`
+**Tests:** `src/features/player/store.test.ts`, `e2e/albums-artists.spec.ts`, `e2e/player.spec.ts`
 
 **As a** listener
-**I want** to add an album to the end of the queue
+**I want** to add an album or a song to the end of the queue
 **So that** it plays after what I'm listening to, without interrupting it
 
 **Acceptance Criteria:**
 - [x] The album page has an "Add to queue" button that adds the album's songs, in disc + track order, to the end of the queue and says so.
+- [x] Every song row's "More options" menu (`REQ-LIB-004`) has "Add to queue", which adds that song to the end of the queue and says so.
 - [x] The current song keeps playing; the queue panel shows the added songs.
 - [x] With shuffle on, the added songs still go at the end; turning shuffle off keeps them after the songs that were already queued.
 - [x] With nothing queued yet, the first added song becomes the current song, paused, and the player's Play button starts it.
 
-**Notes:** Requested by the user on 2026-10-14 for the album page. Defaults chosen (change if needed): songs already
-in the queue are added again (no de-duplication), and adding never starts playback.
+**Notes:** Requested by the user on 2026-10-14 for the album page; for a single song (row menu) on 2026-10-18. Defaults
+chosen (change if needed): songs already in the queue are added again (no de-duplication), and adding never starts
+playback.
+
+---
+
+### REQ-PLAY-006: Play next
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → playNext()`, `src/features/library/SongMenu.tsx → SongMenu`, `src/ui/icons.tsx → PlayNextIcon`
+**Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+
+**As a** listener
+**I want** to make a song play right after the current one
+**So that** I hear it next without giving up the rest of the queue
+
+**Acceptance Criteria:**
+- [x] Every song row's "More options" menu (`REQ-LIB-004`) has "Play next", which puts that song right after the current song in the queue and says so.
+- [x] The current song keeps playing; "Next" (or the end of the current song) plays the inserted song.
+- [x] With shuffle on, the song still goes right after the current one; turning shuffle off keeps it there.
+- [x] With nothing queued yet, the song becomes the current song, paused, as with "Add to queue" (`REQ-PLAY-005`).
+
+**Notes:** Requested by the user on 2026-10-18 with the row "More options" menu. Defaults chosen (change if needed):
+several "Play next" in a row each go straight after the current song (the last one chosen plays first); a song already
+in the queue is inserted again (no de-duplication); it never starts playback.

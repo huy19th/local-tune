@@ -197,3 +197,19 @@ export const EditIcon = (p: IconProps) => (
     <path d="M15.6 4.4a2 2 0 0 1 2.83 0l1.17 1.17a2 2 0 0 1 0 2.83L9.3 18.7a1 1 0 0 1-.46.26l-4.1 1.03a.6.6 0 0 1-.73-.73l1.03-4.1a1 1 0 0 1 .26-.46L15.6 4.4zm-.6 3.43L7.1 15.72l-.55 2.18 2.18-.55L16.62 9.45 15 7.83z" />
   </Svg>
 )
+
+export const MoreIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
+  </Svg>
+)
+
+export const PlayNextIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 5.5v7a1 1 0 0 0 1.5.86l6-3.5a1 1 0 0 0 0-1.72l-6-3.5A1 1 0 0 0 3 5.5z" />
+    <rect x="13" y="8" width="8" height="2" rx="1" />
+    <rect x="3" y="16" width="18" height="2" rx="1" />
+  </Svg>
+)

@@ -525,6 +525,38 @@ describe('REQ-PLAY-005: add to queue', () => {
   })
 })
 
+describe('REQ-PLAY-006: play next', () => {
+  it('puts songs right after the current one without interrupting it', async () => {
+    const { store } = setup({ ...songs(), d: { title: 'D' } })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 1)
+    store.getState().playNext(['d'])
+    expect(store.getState().queue).toEqual(['a', 'b', 'd', 'c'])
+    expect(store.getState()).toMatchObject({ index: 1, status: 'playing' })
+    await store.getState().next()
+    expect(current(store)).toBe('d')
+  })
+
+  it('keeps them after the current song when shuffle is turned off', async () => {
+    const { store } = setup({ ...songs(), d: { title: 'D' } }, { shuffle: true })
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 0)
+    store.getState().playNext(['d'])
+    const { queue, index } = store.getState()
+    expect(queue[index + 1]).toBe('d')
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['a', 'd', 'b', 'c'])
+    expect(current(store)).toBe('a')
+  })
+
+  it('with an empty queue, makes the song current, paused', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    store.getState().playNext(['b'])
+    expect(store.getState()).toMatchObject({ queue: ['b'], index: 0, status: 'paused' })
+  })
+})
+
 describe('REQ-TAG-001: reload a song whose file was rewritten', () => {
   it('opens the current song again at the same position, still playing', async () => {
     const { store, audio, log } = setup(songs())

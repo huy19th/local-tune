@@ -197,6 +197,35 @@ test.describe('REQ-PLAY-002: play queue', () => {
   })
 })
 
+test.describe('REQ-PLAY-005, REQ-PLAY-006: queue a song from its "More options" menu', () => {
+  const songMenuItem = async (page: Page, title: string, item: string) => {
+    await songList(page).getByRole('button', { name: `More options for ${title}` }).click()
+    await page.getByRole('menu', { name: `Options for ${title}` }).getByRole('menuitem', { name: item }).click()
+  }
+
+  test('"Play next" puts the song after the current one, "Add to queue" at the end', async ({ page }) => {
+    await slowDown(page)
+    await page.getByRole('button', { name: 'Play Noon' }).click()
+    await expect(nowPlaying(page)).toHaveText('Noon')
+
+    await songMenuItem(page, 'Dusk', 'Play next')
+    await expect(page.locator('.toast')).toHaveText(/“Dusk” will play next./)
+    await songMenuItem(page, 'Morning', 'Add to queue')
+    await expect(page.locator('.toast').last()).toHaveText(/Added “Morning” to the queue./)
+
+    await player(page).getByRole('button', { name: 'Queue' }).click()
+    const queueTitles = page.getByRole('complementary', { name: 'Queue' }).locator('.queue-title')
+    await expect(queueTitles).toHaveCount(11)
+    const titles = await queueTitles.allInnerTexts()
+    expect(titles[titles.indexOf('Noon') + 1]).toBe('Dusk')
+    expect(titles.at(-1)).toBe('Morning')
+    await expect(nowPlaying(page)).toHaveText('Noon') // not interrupted
+
+    await player(page).getByRole('button', { name: 'Next' }).click()
+    await expect(nowPlaying(page)).toHaveText('Dusk')
+  })
+})
+
 test.describe('REQ-PLAY-003: shuffle', () => {
   test('plays the chosen song first, and turning it off restores the list order', async ({ page }) => {
     await slowDown(page)

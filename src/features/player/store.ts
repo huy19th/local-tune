@@ -43,6 +43,11 @@ export interface PlayerState {
    * yet, the first added song becomes the current one, paused, so Play starts it.
    */
   addToQueue(songIds: readonly string[]): void
+  /**
+   * Puts `songIds` right after the current song without interrupting playback (REQ-PLAY-006); with nothing
+   * queued yet, the same as `addToQueue`.
+   */
+  playNext(songIds: readonly string[]): void
   /** Plays the song at `index` in the current queue. Call from a click. */
   jumpTo(index: number): Promise<void>
   togglePlay(): void
@@ -103,6 +108,7 @@ function shuffledOrder(length: number, first: number, random: () => number): num
  * @requirement REQ-PLAY-003
  * @requirement REQ-PLAY-004
  * @requirement REQ-PLAY-005
+ * @requirement REQ-PLAY-006
  * @requirement REQ-TAG-001
  * @see docs/srs/03-playback.md
  */
@@ -250,6 +256,19 @@ export function createPlayerStore(deps: PlayerDeps) {
         listOrder = [...listOrder, ...songIds]
         set({ queue: [...queue, ...songIds] })
         if (index < 0) set({ index: 0, status: 'paused', currentTime: 0, duration: 0 })
+      },
+
+      // Inserted after the current song in both the queue and the list order, so they stay next when shuffle
+      // is turned off.
+      playNext(songIds) {
+        if (songIds.length === 0) return
+        const { queue, index } = get()
+        if (index < 0) return get().addToQueue(songIds)
+        const at = positions[index]! + 1
+        const shifted = positions.map((p) => (p >= at ? p + songIds.length : p))
+        positions = [...shifted.slice(0, index + 1), ...songIds.map((_, i) => at + i), ...shifted.slice(index + 1)]
+        listOrder = [...listOrder.slice(0, at), ...songIds, ...listOrder.slice(at)]
+        set({ queue: [...queue.slice(0, index + 1), ...songIds, ...queue.slice(index + 1)] })
       },
 
       async jumpTo(index) {
