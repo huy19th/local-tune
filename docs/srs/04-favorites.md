@@ -20,7 +20,7 @@ Prefix ID: `REQ-FAV-*`
 - [x] Favorites are stored in IndexedDB by song identity (`REQ-LIB-001`) and survive a reload.
 - [x] Editing a song's tags does not remove it from favorites.
 
-**Notes:** **Decided 2026-10-13 (open question 3, default — change if needed):** favorites are a separate list, not a built-in playlist. The heart is on every song list (Songs, album, artist, favorites and playlist pages) and in the player bar; on rows it shows on hover, and always once the song is a favorite. The state changes before the IndexedDB write, so every heart updates at once. Favorites are keyed by song ID (source + path), which tag edits don't change — checked again when tag editing exists (`REQ-TAG-001`, phase 7).
+**Notes:** **Decided 2026-10-13 (open question 3, default — change if needed):** favorites are a separate list, not a built-in playlist. The heart is on every song list (Songs, album, artist, favorites and playlist pages) and in the player bar; on rows it shows on hover, and always once the song is a favorite. The state changes before the IndexedDB write, so every heart updates at once. Favorites are keyed by song ID (source + path), which tag edits don't change — checked with a real tag edit in `e2e/tags.spec.ts` (2026-10-18).
 
 ---
 

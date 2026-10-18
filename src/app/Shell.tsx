@@ -15,6 +15,7 @@ import { SearchBar } from '../features/search/SearchBar'
 import { AccessBanner, NoticeBar } from '../features/sources/AccessBanner'
 import { SourcesView } from '../features/sources/SourcesView'
 import { sourcesStore, useSources } from '../features/sources/store'
+import { TagEditor } from '../features/tags/TagEditor'
 import { SidebarIcon } from '../ui/icons'
 import { Toast } from '../ui/Toast'
 import { navigationStore, useNavigation, VIEWS, type Route } from './navigation'
@@ -95,6 +96,7 @@ export function Shell() {
         {route && <Page route={route} />}
       </main>
       <Toast />
+      <TagEditor />
       <PlayerBar />
     </div>
   )

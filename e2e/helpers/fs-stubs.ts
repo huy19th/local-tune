@@ -5,7 +5,8 @@ import type { Page } from '@playwright/test'
  *
  * - `showDirectoryPicker()` returns the OPFS folder named by `pickFolder()`, or cancels when none is set.
  * - `queryPermission()` / `requestPermission()` return states set with `setPermission()` /
- *   `setRequestResult()` (OPFS itself always reports "granted").
+ *   `setRequestResult()` (OPFS itself always reports "granted"). Like a folder picked for reading,
+ *   `readwrite` starts as "prompt"; granting it grants reading too (REQ-TAG-001).
  *
  * Settings live in localStorage, so they survive page reloads. Call before `page.goto()`.
  */
@@ -17,12 +18,17 @@ export async function installFsStubs(page: Page) {
       if (!name) throw new DOMException('The user aborted a request.', 'AbortError')
       return (await navigator.storage.getDirectory()).getDirectoryHandle(name, { create: true })
     }
-    FileSystemHandle.prototype.queryPermission = async function () {
-      return (localStorage.getItem(`e2e:perm:${this.name}`) as PermissionState | null) ?? 'granted'
+    FileSystemHandle.prototype.queryPermission = async function (descriptor) {
+      const read = (localStorage.getItem(`e2e:perm:${this.name}`) as PermissionState | null) ?? 'granted'
+      if (descriptor?.mode !== 'readwrite' || read !== 'granted') return read
+      return (localStorage.getItem(`e2e:perm:${this.name}:readwrite`) as PermissionState | null) ?? 'prompt'
     }
-    FileSystemHandle.prototype.requestPermission = async function () {
+    FileSystemHandle.prototype.requestPermission = async function (descriptor) {
       const result = (localStorage.getItem('e2e:request') as PermissionState | null) ?? 'granted'
-      localStorage.setItem(`e2e:perm:${this.name}`, result)
+      if (descriptor?.mode === 'readwrite') {
+        localStorage.setItem(`e2e:perm:${this.name}:readwrite`, result)
+        if (result === 'granted') localStorage.setItem(`e2e:perm:${this.name}`, result)
+      } else localStorage.setItem(`e2e:perm:${this.name}`, result)
       return result
     }
   })

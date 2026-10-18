@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-10-15
+**Last updated:** 2026-10-18
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -29,7 +29,7 @@ before writing code.
 * [x] Supported formats: mp3, m4a, wav, flac — `REQ-LIB-001`
 * [x] Read song metadata (tags, duration, cover art) — `REQ-LIB-002`
 * [x] Cache the library index between sessions — `REQ-LIB-003`
-* [ ] Songs view — `REQ-LIB-004`
+* [x] Songs view — `REQ-LIB-004`
 * [x] Albums view — `REQ-LIB-005`
 * [x] Artists view — `REQ-LIB-006`
 * [x] Library search (search bar at the top of the screen) — `REQ-LIB-007`
@@ -53,8 +53,8 @@ before writing code.
 * [ ] Import / export playlists (m3u)
 
 ### Tag editing
-* [ ] Edit a song's tags — `REQ-TAG-001`
-* [ ] Safe write-back of tags to the file — `REQ-TAG-002`
+* [x] Edit a song's tags — `REQ-TAG-001`
+* [x] Safe write-back of tags to the file — `REQ-TAG-002`
 * [ ] Batch-edit tags for multiple songs
 * [ ] Edit cover art
 
@@ -84,8 +84,9 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
 1. ~~**Browsers:** Chromium-only, or a Firefox/Safari fallback?~~ **Decided 2026-10-11: Chromium-only
    for now.** Firefox/Safari get the unsupported-browser screen. A fallback can be added later as a new
    requirement. See `REQ-NFR-001`.
-2. **WAV tag editing:** WAV has weak, inconsistent tag support (RIFF INFO / ID3 chunk). Should tag editing
-   cover WAV, or only mp3, m4a and flac? See `REQ-TAG-002`.
+2. ~~**WAV tag editing:** WAV has weak, inconsistent tag support (RIFF INFO / ID3 chunk). Should tag editing
+   cover WAV, or only mp3, m4a and flac?~~ **Default chosen 2026-10-18: only mp3, m4a and flac** (change if needed);
+   WAV tags show read-only, with the reason. See `REQ-TAG-002`.
    *Spike S2 (2026-10-11):* writing WAV works and audio is unchanged, but the RIFF INFO chunk gets garbled
    non-Latin text, which apps like Windows Explorer show. Details in `docs/implementation-plan.md` §8.
 3. ~~**Favorites vs playlists:** Is "Favorites" a separate list (current assumption) or a built-in playlist?~~

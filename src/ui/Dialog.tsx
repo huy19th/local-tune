@@ -1,7 +1,18 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 /** A modal `<dialog>`, open while mounted. Escape or the backdrop's "Cancel" call `onClose`. */
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({
+  title,
+  className,
+  onClose,
+  children,
+}: {
+  title: string
+  /** Added to the dialog's own class, e.g. for a wider dialog. */
+  className?: string
+  onClose: () => void
+  children: ReactNode
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -15,7 +26,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={className ? `dialog ${className}` : 'dialog'}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault()

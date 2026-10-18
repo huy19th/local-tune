@@ -192,3 +192,22 @@ describe('REQ-SRC-004: forget a removed source', () => {
     expect(store.getState().bySource.a).toBeUndefined()
   })
 })
+
+describe('REQ-TAG-001: update one song after a tag edit', () => {
+  it('replaces the song in the list and the lookup, without reloading', async () => {
+    db = createDb('library-store-update')
+    await db.songs.bulkAdd([song('1', 'a'), song('2', 'a')])
+    const store = createLibraryStore({ db, createWorker: fakeWorker })
+    await store.getState().loadSongs()
+    const before = store.getState().songs
+
+    store.getState().updateSong({ ...song('2', 'a'), title: 'New title' })
+    expect(store.getState().songs).not.toBe(before)
+    expect(store.getState().songs.map((s) => s.title)).toEqual(['1', 'New title'])
+    expect(store.getState().songById.get('2')?.title).toBe('New title')
+
+    // A song that isn't in the library isn't added.
+    store.getState().updateSong(song('3', 'a'))
+    expect(store.getState().songs).toHaveLength(2)
+  })
+})

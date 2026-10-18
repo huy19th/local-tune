@@ -55,6 +55,11 @@ export interface PlayerState {
   toggleShuffle(): void
   /** Cycles off → loop list → loop one song → off. */
   cycleLoop(): void
+  /**
+   * Opens the song's file again if it is the current one, keeping the position and play state — after its
+   * file was rewritten (REQ-TAG-001), the loaded copy can't be read any more.
+   */
+  reloadSong(songId: string): Promise<void>
 }
 
 export interface PlayerDeps {
@@ -98,6 +103,7 @@ function shuffledOrder(length: number, first: number, random: () => number): num
  * @requirement REQ-PLAY-003
  * @requirement REQ-PLAY-004
  * @requirement REQ-PLAY-005
+ * @requirement REQ-TAG-001
  * @see docs/srs/03-playback.md
  */
 export function createPlayerStore(deps: PlayerDeps) {
@@ -316,6 +322,32 @@ export function createPlayerStore(deps: PlayerDeps) {
         const loop = LOOP_MODES[(LOOP_MODES.indexOf(get().loop) + 1) % LOOP_MODES.length]!
         set({ loop })
         void deps.settings.set('loop', loop)
+      },
+
+      async reloadSong(songId) {
+        const { queue, index, status } = get()
+        // Not while a load runs: that one reads the new file anyway.
+        if (index < 0 || queue[index] !== songId || !audio.src || (status !== 'playing' && status !== 'paused')) return
+        const token = ++loadToken
+        const position = audio.currentTime
+        let file: File
+        try {
+          file = await deps.loadFile(songId)
+        } catch (err) {
+          return fail(index, token, err)
+        }
+        if (token !== loadToken) return
+        if (objectUrl) deps.urls.revoke(objectUrl)
+        objectUrl = deps.urls.create(file)
+        audio.src = objectUrl
+        audio.currentTime = position
+        if (status !== 'playing') return
+        try {
+          await audio.play()
+        } catch (err) {
+          return fail(index, token, err)
+        }
+        if (token === loadToken) set({ status: 'playing' })
       },
     }
   })

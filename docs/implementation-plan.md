@@ -218,7 +218,7 @@ All 23 requirements are covered.
 | 3 | ~~Favorites: separate list or built-in playlist?~~ **Default chosen 2026-10-13: separate list** (see `REQ-FAV-001`; change if needed) | — |
 | — | ~~Duplicate songs in a playlist; duplicate playlist names~~ **Defaults chosen 2026-10-13: neither allowed** (see `REQ-PL-001`, `REQ-PL-002`; change if needed) | — |
 | 4 | ~~Confirm remove / rescan source; what happens to favorites and playlists of a removed source~~ **Defaults chosen 2026-10-14: both in v1; removing a folder deletes its favorites and playlist entries, a deleted file keeps them** (see `REQ-SRC-004`, `REQ-SRC-005`; change if needed) | — |
-| 2 | Tag editing for WAV? | Phase 7 |
+| 2 | ~~Tag editing for WAV?~~ **Default chosen 2026-10-18: read-only** (see `REQ-TAG-002`; change if needed) | — |
 | 5 | Performance targets | Phase 8 |
 
 ## 7. Risks
@@ -226,7 +226,7 @@ All 23 requirements are covered.
 | Risk | Impact | Mitigation |
 |---|---|---|
 | ~~No reliable in-browser tag writer for m4a (and wav)~~ | — | Resolved by spike S2: `taglib-wasm` handles all four formats |
-| WAV RIFF INFO garbles non-Latin text (spike S2) | Other apps show broken titles for edited WAV files | Decide with open question 2: read-only WAV, or accept (ID3 chunk is correct) |
+| ~~WAV RIFF INFO garbles non-Latin text (spike S2)~~ | — | Resolved 2026-10-18: WAV tags are read-only (open question 2) |
 | Tag writer drops unknown frames or corrupts audio | Users lose data | Re-read after write, byte-compare audio in tests, `createWritable()` swap-file behaviour |
 | Permission prompt every visit (no persistent permission) | Annoying startup | Single "Restore access" action for all folders (`REQ-SRC-003`) |
 | E2E tests can't use the native folder picker | Gaps in automated coverage | OPFS harness (spike S1) + manual checklist |
@@ -437,7 +437,7 @@ Open:
 
 | Item | Requirement | Phase |
 |---|---|---|
-| Check that favorites and playlist entries survive a real tag edit | `REQ-FAV-001`, `REQ-PL-002`, `REQ-TAG-001` | 7 |
+| ~~Check that favorites and playlist entries survive a real tag edit~~ — done in `e2e/tags.spec.ts` | `REQ-FAV-001`, `REQ-PL-002`, `REQ-TAG-001` | done |
 | What removing a source does to its favorites and playlist entries (today: they show as "not in your library") | `REQ-SRC-004` | 6 |
 | The playlist page isn't virtualised — to check with the 10k-song benchmark | `REQ-NFR-003` | 8 |
 
@@ -479,3 +479,36 @@ Open:
 | Automatic rescan on startup (today only folders that never finished a scan get one) | `REQ-SRC-005` | later, if wanted |
 
 - **Bundle:** app 365 KB (116 KB gzip), +1 KB for this phase.
+
+## 15. Phase 7 results (2026-10-18)
+
+Tag editing. `REQ-TAG-001` and `REQ-TAG-002` are `Tested`, and so is `REQ-LIB-004` (its last row action, edit tags).
+
+- **Decision (default, change if needed):** WAV tags are read-only (open question 2); the form shows them with the reason.
+- `src/features/tags/form.ts` — the form's fields, validation, which fields changed, and `withChanges()`: the file's
+  taglib property map with the changes made (unit-tested). `tagFile.ts` reads and writes files with taglib, loaded
+  with dynamic `import()` on first use; `editor.ts` asks for access, saves, and updates the index, the library store
+  (`updateSong()`) and the player (`reloadSong()`); `TagEditor.tsx` is the dialog, rendered once by the shell.
+- Every song row has an "Edit tags" pencil button (the actions column is 76px → 108px).
+- Saving: `readwrite` permission on the folder (asked on Save, inside the click), then the new file is built in memory
+  and checked with `music-metadata` (audio, duration, changed tags) before `createWritable()` replaces the original.
+- E2E: `e2e/tags.spec.ts` edits files in the OPFS folder and checks them in Node with `music-metadata` and ffmpeg
+  (audio packets' MD5). The fs stubs now keep `readwrite` permission apart from `read` (starts as "prompt").
+
+Found along the way:
+
+- **Removing a tag with `applyTags()`** doesn't work: an empty string leaves an empty ID3v2 frame / MP4 atom, and
+  year / track / disc 0 are written as "0" ("0/4" with a total). TagLib only drops an ID3v2 frame when its key is
+  missing from the property map, so the editor builds the map itself and leaves removed keys out.
+- **A rewritten file breaks its loaded copy:** the player's object URL points at the old `File`, which Chromium can't
+  read after the file changes. The player reopens the current song after a save, at the same position.
+
+Open:
+
+| Item | Requirement | Phase |
+|---|---|---|
+| A scan running while a song is saved could write its old tags back to the index | `REQ-TAG-001` | later, if wanted |
+| A tag with several values (e.g. two artists) is written back as one value when that field is edited | `REQ-TAG-001` | later, if wanted |
+
+- **Bundle:** app 387 KB (123 KB gzip). The tag editor's taglib (78 KB JS + 703 KB wasm) loads only when it opens.
+

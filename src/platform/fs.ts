@@ -6,11 +6,21 @@
  * @see docs/srs/03-playback.md
  */
 export async function getFileAt(dir: FileSystemDirectoryHandle, relPath: string): Promise<File> {
+  return (await getFileHandleAt(dir, relPath)).getFile()
+}
+
+/**
+ * The handle of a file inside a folder by its relative path, to write it. Throws like `getFileAt()`.
+ *
+ * @requirement REQ-TAG-002
+ * @see docs/srs/06-tags.md
+ */
+export async function getFileHandleAt(dir: FileSystemDirectoryHandle, relPath: string): Promise<FileSystemFileHandle> {
   const parts = relPath.split('/')
   const fileName = parts.pop()!
   let current = dir
   for (const part of parts) current = await current.getDirectoryHandle(part)
-  return (await current.getFileHandle(fileName)).getFile()
+  return current.getFileHandle(fileName)
 }
 
 /**

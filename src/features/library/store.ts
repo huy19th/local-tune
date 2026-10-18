@@ -24,6 +24,8 @@ export interface LibraryState {
   songsLoaded: boolean
   /** Reads all songs from the cached index. */
   loadSongs(): Promise<void>
+  /** Replaces one song in the list (already written to the index), e.g. after its tags were edited (REQ-TAG-001). */
+  updateSong(song: SongRecord): void
   /** Reads song counts from the cached index, without scanning (REQ-LIB-003). */
   loadCounts(): Promise<void>
   /** Scans a source in a worker; resolves when the scan ends (REQ-LIB-001..003). */
@@ -74,6 +76,7 @@ export interface LibraryDeps {
  * @requirement REQ-LIB-003
  * @requirement REQ-SRC-004
  * @requirement REQ-SRC-005
+ * @requirement REQ-TAG-001
  * @see docs/srs/02-library.md
  * @see docs/srs/01-source.md
  */
@@ -106,6 +109,15 @@ export function createLibraryStore(deps: LibraryDeps) {
       async loadSongs() {
         const songs = await deps.db.songs.toArray()
         set({ songs, songById: new Map(songs.map((song) => [song.id, song])), songsLoaded: true })
+      },
+
+      // A new array and map, so albums, artists and every list using them update without a full reload.
+      updateSong(song) {
+        if (!get().songById.has(song.id)) return
+        set({
+          songs: get().songs.map((s) => (s.id === song.id ? song : s)),
+          songById: new Map(get().songById).set(song.id, song),
+        })
       },
 
       scanUnscanned(sources) {

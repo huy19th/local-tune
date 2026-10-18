@@ -23,3 +23,19 @@ export async function queryReadAccess(handle: FileSystemHandle): Promise<AccessS
 export async function requestReadAccess(handle: FileSystemHandle): Promise<AccessState> {
   return handle.requestPermission({ mode: 'read' })
 }
+
+/**
+ * Makes sure the folder can be written, asking the user if needed (tag editing writes files). Call from a
+ * click. Resolves to false when the user refuses or the browser won't ask.
+ *
+ * @requirement REQ-TAG-001
+ * @see docs/srs/06-tags.md
+ */
+export async function ensureWriteAccess(handle: FileSystemHandle): Promise<boolean> {
+  try {
+    if ((await handle.queryPermission({ mode: 'readwrite' })) === 'granted') return true
+    return (await handle.requestPermission({ mode: 'readwrite' })) === 'granted'
+  } catch {
+    return false
+  }
+}

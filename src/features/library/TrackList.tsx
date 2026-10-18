@@ -4,12 +4,13 @@ import { ViewHeading } from '../../app/ViewHeading'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
+import { EditIcon, LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
 import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { sourcesStore } from '../sources/store'
+import { openTagEditor } from '../tags/editor'
 import { playSongs, useIsUnavailable } from './helpers'
 import { columnClass, songTableStyle, type TrackColumn } from './songColumns'
 
@@ -166,17 +167,29 @@ function EqualizerIcon() {
 }
 
 /**
- * Row actions shared by every song list: favorite toggle and "Add to playlist".
+ * Row actions shared by every song list: favorite toggle, "Add to playlist" and "Edit tags".
  *
  * @requirement REQ-FAV-001
  * @requirement REQ-PL-002
+ * @requirement REQ-TAG-001
  * @see docs/srs/04-favorites.md
+ * @see docs/srs/06-tags.md
  */
 export function SongActions({ song }: { song: SongRecord }) {
   return (
     <span className="song-actions">
       <FavoriteButton songId={song.id} title={song.title} />
       <AddToPlaylistMenu songIds={[song.id]} songTitle={song.title} label={`Add ${song.title} to playlist`} />
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={`Edit tags of ${song.title}`}
+        title="Edit tags"
+        onClick={() => void openTagEditor(song)}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        <EditIcon size={18} />
+      </button>
     </span>
   )
 }

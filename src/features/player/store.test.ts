@@ -524,3 +524,31 @@ describe('REQ-PLAY-005: add to queue', () => {
     expect(current(store)).toBe('b')
   })
 })
+
+describe('REQ-TAG-001: reload a song whose file was rewritten', () => {
+  it('opens the current song again at the same position, still playing', async () => {
+    const { store, audio, log } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    audio.currentTime = 42
+    await store.getState().reloadSong('a')
+    expect(log.created).toHaveLength(2)
+    expect(log.revoked).toEqual([log.created[0]])
+    expect(audio.src).toBe(log.created[1])
+    expect(audio.currentTime).toBe(42)
+    expect(store.getState()).toMatchObject({ index: 0, status: 'playing' })
+  })
+
+  it('keeps a paused song paused, and leaves other songs alone', async () => {
+    const { store, audio, log } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    store.getState().togglePlay()
+    await store.getState().reloadSong('b')
+    expect(log.created).toHaveLength(1)
+    await store.getState().reloadSong('a')
+    expect(log.created).toHaveLength(2)
+    expect(audio.paused).toBe(true)
+    expect(store.getState().status).toBe('paused')
+  })
+})
