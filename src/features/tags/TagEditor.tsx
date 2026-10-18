@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { SongRecord } from '../../db/schema'
 import { Dialog } from '../../ui/Dialog'
-import { EditIcon, NoteIcon, PlusIcon, TrashIcon } from '../../ui/icons'
 import { showToast } from '../../ui/toastStore'
 import { useLibrary } from '../library/store'
-import { coverProblemOf, imageTypeOf, MAX_COVER_BYTES, type CoverImage } from './cover'
-import { closeTagEditor, loadSongTags, saveSongTags, TagSaveError, useTagEditor } from './editor'
+import { BatchTagEditorDialog } from './BatchTagEditor'
+import { CoverField, type ShownCover } from './CoverField'
+import { coverImageOf, showCover } from './coverInput'
+import { closeTagEditor, loadSongTags, reasonOf, saveSongTags, TagSaveError, useTagEditor } from './editor'
 import {
   changesOf,
   EDITABLE_FORMATS,
@@ -16,52 +17,18 @@ import {
   type TagValues,
 } from './form'
 
-/** The tag editor dialog, open while a song is being edited. Rendered once, by the app shell. */
+/** The tag editor dialog, open while a song (or several, REQ-TAG-004) is being edited. Rendered once, by the app shell. */
 export function TagEditor() {
   const songId = useTagEditor((s) => s.songId)
+  const batch = useTagEditor((s) => s.batch)
   const song = useLibrary((s) => (songId ? s.songById.get(songId) : undefined))
+  if (batch) return <BatchTagEditorDialog songs={batch} />
   if (!songId || !song) return null
   // Keyed by song, so editing another song starts from its own tags.
   return <TagEditorDialog key={song.id} song={song} />
 }
 
-/** A cover image with an object URL to show it; null for no cover. */
-type ShownCover = { image: CoverImage; url: string } | null
-
 type Loaded = { initial: TagValues; cover: ShownCover } | { error: string }
-
-function showCover(image: CoverImage, urls: string[]): ShownCover {
-  const url = URL.createObjectURL(new Blob([image.data as Uint8Array<ArrayBuffer>], { type: image.mimeType }))
-  urls.push(url)
-  return { image, url }
-}
-
-/**
- * The picked file as a cover image, or why it can't be one. Only the first 5 MB + 1 byte are read: enough to
- * tell a file is too large without reading all of it.
- *
- * @requirement REQ-TAG-003
- * @see docs/srs/06-tags.md
- */
-async function coverImageOf(file: File): Promise<CoverImage | string> {
-  const data = new Uint8Array(await file.slice(0, MAX_COVER_BYTES + 1).arrayBuffer())
-  const problem = coverProblemOf(data)
-  if (problem) return problem
-  const mimeType = imageTypeOf(data)!
-  try {
-    const bitmap = await createImageBitmap(new Blob([data], { type: mimeType }))
-    bitmap.close()
-  } catch {
-    return 'That image can’t be read. Choose another JPEG or PNG.'
-  }
-  return { mimeType, data }
-}
-
-const reasonOf = (err: unknown) => {
-  if (err instanceof DOMException && err.name === 'NotFoundError') return 'the file was moved or deleted'
-  if (err instanceof DOMException && err.name === 'NotAllowedError') return 'no permission to change the file'
-  return err instanceof Error ? err.message : String(err)
-}
 
 /**
  * Edit-tags form: cover art, title, artist, album, album artist, track, disc, year and genre, read from the
@@ -257,65 +224,5 @@ function TagEditorDialog({ song }: { song: SongRecord }) {
         </form>
       )}
     </Dialog>
-  )
-}
-
-/**
- * The cover art in the tag editor: a square image, icon buttons under it to change or remove it, and the
- * images accepted (above the buttons).
- *
- * @requirement REQ-TAG-003
- * @see docs/srs/06-tags.md
- */
-function CoverField({
-  cover,
-  editable,
-  problem,
-  onPick,
-  onRemove,
-}: {
-  cover: ShownCover
-  editable: boolean
-  problem: string | null
-  onPick(): void
-  onRemove(): void
-}) {
-  return (
-    <>
-      <span className="tag-cover-label">Front cover</span>
-      {cover ? (
-        <img className="cover" src={cover.url} alt="Cover art" />
-      ) : (
-        <span className="cover" role="img" aria-label="No cover art">
-          <NoteIcon size={64} />
-        </span>
-      )}
-      {editable && (
-        <>
-          <p className="tag-cover-hint muted">JPEG or PNG, up to 5 MB</p>
-          <div className="tag-cover-buttons">
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={cover ? 'Change cover' : 'Add cover'}
-              title={cover ? 'Change cover' : 'Add cover'}
-              onClick={onPick}
-            >
-              {cover ? <EditIcon /> : <PlusIcon />}
-            </button>
-            {cover && (
-              <button type="button" className="icon-button" aria-label="Remove cover" title="Remove cover" onClick={onRemove}>
-                <TrashIcon />
-              </button>
-            )}
-          </div>
-        </>
-      )}
-      {problem && (
-        <p className="field-problem" role="alert">
-          {problem}
-        </p>
-      )}
-    </>
   )
 }

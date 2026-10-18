@@ -471,6 +471,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .tag-field-title { grid-column: 1 / -1; }
 .tag-field-number { grid-column: span 2; }
 .tag-fields:disabled input { color: var(--muted); }
+/* Batch editing (REQ-TAG-004): no title or track, so disc and year take half a row each. */
+.tag-fields-batch .tag-field-number { grid-column: span 3; }
+.tag-cover-multiple { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 0.85rem; }
+.tag-batch-failures { margin: 8px 0 0; padding-left: 20px; max-height: 240px; overflow-y: auto; font-size: 0.9rem; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 button.danger { background: #e03131; border-color: #e03131; }
 

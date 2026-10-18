@@ -22,7 +22,7 @@ Prefix ID: `REQ-TAG-*`
 - [x] Cancel discards changes; invalid values (e.g. a non-numeric track number) are rejected with a message.
 - [x] The song stays in favorites and playlists after editing.
 
-**Notes:** Cover art is edited in the same form (`REQ-TAG-003`); batch editing is an idea in the Feature Tracker, not part of this requirement.
+**Notes:** Cover art is edited in the same form (`REQ-TAG-003`); batch editing is `REQ-TAG-004`.
 "Edit tags" is in the "More options" menu of every song row (Songs, Favorites, album and artist pages; a pencil
 button until 2026-10-18); a folder without read access is asked for first. The form reads the tags from the file itself (not the index, which
 fills in "Unknown Artist" and file-name titles). A tag with several values shows them joined with "; ". Track, disc and
@@ -65,7 +65,7 @@ audio packets' MD5 with ffmpeg, for mp3, m4a and flac. Writer: `taglib-wasm`, ch
 ### REQ-TAG-003: Edit a song's cover art
 
 **Status:** Tested
-**Implementation:** `src/features/tags/cover.ts → coverIndexOf(), imageTypeOf(), coverProblemOf(), withCover(), coverMismatch()`, `src/features/tags/tagFile.ts → readFileTags(), writeFileTags()`, `src/features/tags/editor.ts → saveSongTags()`, `src/features/tags/TagEditor.tsx → coverImageOf(), CoverField`, `src/features/library/cleanup.ts → replaceSong()`
+**Implementation:** `src/features/tags/cover.ts → coverIndexOf(), imageTypeOf(), coverProblemOf(), withCover(), coverMismatch()`, `src/features/tags/tagFile.ts → readFileTags(), writeFileTags()`, `src/features/tags/editor.ts → saveSongTags()`, `src/features/tags/coverInput.ts → coverImageOf()`, `src/features/tags/CoverField.tsx → CoverField`, `src/features/tags/TagEditor.tsx → TagEditorDialog`, `src/features/library/cleanup.ts → replaceSong()`
 **Tests:** `src/features/tags/cover.test.ts`, `src/features/library/cleanup.test.ts`, `e2e/tags.spec.ts`
 
 **As a** listener
@@ -85,7 +85,7 @@ audio packets' MD5 with ffmpeg, for mp3, m4a and flac. Writer: `taglib-wasm`, ch
 
 **Notes:** **Approved 2026-10-18 (user) with the proposed defaults** (open question 8): per song only — an album's
 cover comes from its first song that has one (`REQ-LIB-005`), so changing a single song may not change the album
-card; applying a cover to a whole album belongs with batch editing (Feature Tracker idea). The picked image is
+card; applying a cover to a whole album belongs with batch editing (`REQ-TAG-004`). The picked image is
 embedded as-is (no resizing or re-encoding). Cover files in the folder (e.g. `cover.jpg`) are not read or written.
 "The cover" is the front-cover picture, else the first picture (`coverIndexOf()`). A new cover is written first in
 the list, as a front cover, because the library shows the first picture (`readSong()`); removing it leaves any other
@@ -95,5 +95,39 @@ first bytes, not its name; only the first 5 MB + 1 byte are read to reject a lar
 written and the same first picture, byte for byte. Pictures are written with taglib-wasm's `setPictures()`; the E2E
 tests check mp3 (replace, remove), m4a (remove, add to a file without tags) and flac (remove) with `music-metadata`
 and ffmpeg's audio MD5. *Changed 2026-10-18 at the user's request:* the cover moved to a column on the left of the form (a 200px square labelled "Front cover"; above the fields in windows ≤ 640px), with icon buttons under it — change (add when there is none) and remove — and a "JPEG or PNG, up to 5 MB" hint above them; they replaced the "Change cover…" and "Remove cover" text buttons.
+
+---
+
+### REQ-TAG-004: Batch-edit tags for several songs
+
+**Status:** Tested
+**Implementation:** `src/features/tags/batch.ts → sharedValuesOf(), batchValuesOf(), batchProblemsOf(), batchChangesOf(), sharedCoverOf(), batchSummaryOf()`, `src/features/tags/editor.ts → openBatchTagEditor(), loadSharedTags(), saveBatchTags()`, `src/features/tags/BatchTagEditor.tsx → BatchTagEditorDialog`, `src/features/tags/CoverField.tsx → CoverField`, `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/library/SongTable.tsx → SongTable`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/library/ArtistPage.tsx → ArtistPage`
+**Tests:** `src/features/tags/batch.test.ts`, `e2e/tags.spec.ts`
+
+**As a** listener
+**I want** to change the same tags, or the cover, on several songs at once
+**So that** I can fix a whole album or artist without editing each song one by one
+
+**Acceptance Criteria:**
+- [x] An "Edit tags" button is in the selection bar of the Songs and Favorites views (next to "Add to playlist") when 2 or more songs are selected. Album and artist pages offer "Edit tags" for all their songs.
+- [x] The form has the fields of `REQ-TAG-001` except title and track number (which are per song): artist, album, album artist, disc number, year and genre, plus the front cover (`REQ-TAG-003`). The heading says how many songs are being edited.
+- [x] A field shows its value when it's the same in every selected song; otherwise it's empty with a "Multiple values" placeholder. The cover shows when every song has the same one (byte for byte); otherwise a "Multiple covers" placeholder.
+- [x] Only the fields the user changes are written; every other tag of each song stays as it is (including fields left at "Multiple values"). Emptying a field that had a value removes that tag from every selected song. The same validation as `REQ-TAG-001` applies.
+- [x] The user can pick one JPEG or PNG to set as the front cover of every selected song, or remove the front cover from all of them, with the same rules as `REQ-TAG-003` (5 MB limit, other pictures kept).
+- [x] Each file is written safely, as in `REQ-TAG-002`. Songs whose format can't be edited (WAV) are skipped; the form says how many before saving.
+- [x] `readwrite` permission is asked once per folder before the first write; songs in a refused folder are skipped and the user is told.
+- [x] While saving, progress is shown ("Saving 12 of 40…"). If some files fail, the others are still saved, and the user sees which songs failed and why.
+- [x] After saving, the library, album/artist grouping, covers and player bar update without a full rescan, and the songs stay in favorites and playlists (as in `REQ-TAG-001`, `REQ-TAG-003`).
+
+**Notes:** **Approved 2026-10-18 (user) with the proposed defaults:**
+- *Title and track number are not editable in batch mode*, because the same value on every song is almost never wanted. Auto-numbering tracks is a separate idea.
+- *No undo*: files are written in place. Cancelling while saving stops before the next file, but files already saved stay saved.
+- *Selecting a single song* keeps using the one-song editor (`REQ-TAG-001`).
+- *No limit* on the number of songs. Files are read, checked and written one at a time, so a large selection doesn't load every file into memory.
+- Reuses the one-song logic per file (`changesOf()`, `withChanges()`, `withCover()`), so a new disc number keeps each file's stored total and a shared cover is written as each file's first, front-cover picture. The cover cache stores the shared image once (`REQ-LIB-003`).
+- *Opening:* folders without read access are asked for first (one click); songs still without access are left out with a notice. Only the songs that will be written are read (WAV songs aren't), one file at a time, with "Reading tags (3 of 40)…".
+- A field at "Multiple values" can't be cleared for every song (an empty field means "leave alone"); type a value instead, or edit songs one by one.
+- While saving, Cancel becomes "Stop". All folder permissions are asked before the first write; if every folder is refused nothing is written and the form says so, so the user can try again. When files fail, the form is replaced by the summary and a list of the songs that failed with the reason; songs already saved stay saved and are updated in the library. Otherwise the editor closes with a summary toast ("Saved tags of 3 songs. 1 WAV song was skipped.").
+- The selection's "Edit tags" button shows from 2 selected songs; album pages have an "Edit album tags" icon button (pencil) and artist pages an "Edit tags" button. An album or artist with one song opens the one-song editor.
 
 ---

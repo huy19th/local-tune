@@ -1,6 +1,7 @@
 import { BackButton } from '../../app/BackButton'
 import { PlayIcon } from '../../ui/icons'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
+import { openBatchTagEditor } from '../tags/editor'
 import { AlbumCard } from './AlbumsView'
 import { artistKeyOf } from './grouping'
 import { useArtists } from './store'
@@ -9,10 +10,12 @@ import { albumColumn } from './songColumns'
 import { TrackList } from './TrackList'
 
 /**
- * One artist: their albums and songs, and "Play all".
+ * One artist: their albums and songs, "Play all", "Add to playlist" and "Edit tags" (all their songs).
  *
  * @requirement REQ-LIB-006
+ * @requirement REQ-TAG-004
  * @see docs/srs/02-library.md
+ * @see docs/srs/06-tags.md
  */
 export function ArtistPage({ artistKey }: { artistKey: string }) {
   const artist = useArtists().find((a) => a.key === artistKey)
@@ -40,6 +43,9 @@ export function ArtistPage({ artistKey }: { artistKey: string }) {
               <PlayIcon size={18} /> Play all
             </button>
             <AddToPlaylistMenu songIds={artist.songs.map((s) => s.id)} label="Add to playlist" variant="button" />
+            <button type="button" onClick={() => void openBatchTagEditor(artist.songs)}>
+              Edit tags
+            </button>
           </div>
         </div>
       </header>

@@ -2,10 +2,11 @@ import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { AddToQueueIcon, PauseIcon, PlayIcon } from '../../ui/icons'
+import { AddToQueueIcon, EditIcon, PauseIcon, PlayIcon } from '../../ui/icons'
 import { showToast } from '../../ui/toastStore'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
+import { openBatchTagEditor } from '../tags/editor'
 import { artistKeyOf } from './grouping'
 import { useAlbums, useArtists } from './store'
 import { playSongs } from './helpers'
@@ -14,13 +15,15 @@ import { TrackList } from './TrackList'
 
 /**
  * One album: cover, name, artist, songs in disc + track order, and icon buttons to play / pause the album, add it
- * to a playlist, and add it to the queue.
+ * to a playlist, add it to the queue, and edit the tags of all its songs.
  *
  * @requirement REQ-LIB-005
  * @requirement REQ-PLAY-005
  * @requirement REQ-UI-003
+ * @requirement REQ-TAG-004
  * @see docs/srs/02-library.md
  * @see docs/srs/07-ui.md
+ * @see docs/srs/06-tags.md
  */
 export function AlbumPage({ albumKey }: { albumKey: string }) {
   const album = useAlbums().find((a) => a.key === albumKey)
@@ -100,6 +103,15 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
               onClick={addToQueue}
             >
               <AddToQueueIcon size={20} />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Edit album tags"
+              title="Edit tags"
+              onClick={() => void openBatchTagEditor(album.songs)}
+            >
+              <EditIcon size={20} />
             </button>
           </div>
         </div>

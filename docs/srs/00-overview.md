@@ -56,7 +56,7 @@ before writing code.
 ### Tag editing
 * [x] Edit a song's tags — `REQ-TAG-001`
 * [x] Safe write-back of tags to the file — `REQ-TAG-002`
-* [ ] Batch-edit tags for multiple songs
+* [x] Batch-edit tags for multiple songs — `REQ-TAG-004`
 * [x] Edit cover art — `REQ-TAG-003`
 
 ### App shell & UI

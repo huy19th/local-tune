@@ -10,6 +10,7 @@ import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { useSources } from '../sources/store'
+import { openBatchTagEditor } from '../tags/editor'
 import { artistKeyOf } from './grouping'
 import { sortSongs, type SortKey } from './sort'
 import { PlayButton, SongActions } from './TrackList'
@@ -25,7 +26,8 @@ const ROW_HEIGHT = 68
 
 /**
  * A full-height song list with a heading, used by the Songs and Favorites views: sortable columns, row
- * selection (turned on with the "Select" button; shift-click for a range) with "Add to playlist", and the
+ * selection (turned on with the "Select" button; shift-click for a range) with "Add to playlist" and, for two
+ * or more songs, "Edit tags", and the
  * row actions. The artists show under each title. Playing a song queues the whole list in its current
  * order, starting from that song.
  *
@@ -34,8 +36,10 @@ const ROW_HEIGHT = 68
  * @requirement REQ-PL-002
  * @requirement REQ-FAV-002
  * @requirement REQ-UI-003
+ * @requirement REQ-TAG-004
  * @see docs/srs/02-library.md
  * @see docs/srs/07-ui.md
+ * @see docs/srs/06-tags.md
  */
 export function SongTable({
   songs,
@@ -133,6 +137,11 @@ export function SongTable({
           <div className="selection-bar" role="toolbar" aria-label="Selected songs">
             <span>{selectedIds.length.toLocaleString()} selected</span>
             <AddToPlaylistMenu songIds={selectedIds} label="Add to playlist" variant="button" />
+            {selectedIds.length > 1 && (
+              <button type="button" onClick={() => void openBatchTagEditor(sorted.filter((s) => selected.has(s.id)))}>
+                Edit tags
+              </button>
+            )}
             <button type="button" onClick={() => setSelected(new Set())}>
               Clear selection
             </button>

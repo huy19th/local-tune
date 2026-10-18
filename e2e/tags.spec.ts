@@ -366,3 +366,141 @@ test.describe('REQ-TAG-003: edit a song’s cover art', () => {
     await expect(editor(page).getByRole('button', { name: /cover/ })).toHaveCount(0)
   })
 })
+
+test.describe('REQ-TAG-004: batch-edit tags for several songs', () => {
+  const NEW_COVER = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  )
+  const ALBUM = 'The Test Tones/First Light'
+  const FILES = { Sunrise: `${ALBUM}/01 - Sunrise.mp3`, Morning: `${ALBUM}/02 - Morning.m4a`, Noon: `${ALBUM}/03 - Noon.flac` }
+  const batchEditor = (page: Page) => page.getByRole('dialog', { name: /^Edit tags of \d+ songs$/ })
+  const batchField = (page: Page, label: string) => batchEditor(page).getByLabel(label, { exact: true })
+
+  async function selectAndEdit(page: Page, titles: string[]) {
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    for (const title of titles) await songList(page).getByRole('checkbox', { name: `Select ${title}` }).click()
+    await page.getByRole('toolbar', { name: 'Selected songs' }).getByRole('button', { name: 'Edit tags' }).click()
+    await expect(batchEditor(page).getByRole('form', { name: 'Tags' })).toBeVisible()
+  }
+
+  test('writes the changed fields into every selected song, keeping the rest of each file', async ({ page }) => {
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await songList(page).getByRole('checkbox', { name: 'Select Sunrise' }).click()
+    // One song: no batch editing.
+    await expect(page.getByRole('toolbar', { name: 'Selected songs' }).getByRole('button', { name: 'Edit tags' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Done' }).click()
+
+    await selectAndEdit(page, ['Sunrise', 'Morning', 'Noon'])
+    await expect(batchEditor(page)).toHaveAccessibleName('Edit tags of 3 songs')
+    await expect(batchEditor(page).getByLabel('Title', { exact: true })).toHaveCount(0)
+    await expect(batchEditor(page).getByLabel('Track', { exact: true })).toHaveCount(0)
+    await expect(batchField(page, 'Artist')).toHaveValue('The Test Tones')
+    await expect(batchField(page, 'Album')).toHaveValue('First Light')
+    await expect(batchField(page, 'Year')).toHaveValue('2021')
+    await expect(batchEditor(page).getByRole('img', { name: 'Cover art' })).toBeVisible()
+
+    await batchField(page, 'Album').fill('Second Light')
+    await batchField(page, 'Genre').fill('Jazz')
+    await batchField(page, 'Album artist').fill('')
+    await batchEditor(page).getByRole('button', { name: 'Save' }).click()
+    await expect(batchEditor(page)).toHaveCount(0)
+    await expect(page.getByText('Saved tags of 3 songs.')).toBeVisible()
+
+    for (const [title, path] of Object.entries(FILES)) {
+      const original = readFileSync(join(FIXTURE_LIBRARY, path))
+      const edited = await readOpfsFile(page, path)
+      const [before, after] = [await tagsOf(original, path), await tagsOf(edited, path)]
+      expect(after).toEqual({
+        ...before,
+        title,
+        album: 'Second Light',
+        genre: 'Jazz',
+        albumArtist: undefined,
+        comment: 'Keep this comment',
+        duration: after.duration,
+      })
+      expect(after.duration).toBeCloseTo(before.duration!, 2)
+      const ext = path.slice(path.lastIndexOf('.'))
+      expect(audioPacketsMd5(edited, `edited${ext}`)).toBe(audioPacketsMd5(original, `original${ext}`))
+    }
+    await expect(songList(page).getByRole('listitem').filter({ hasText: 'Second Light' })).toHaveCount(3)
+    await nav(page).getByRole('button', { name: 'Albums' }).click()
+    await expect(page.getByRole('list', { name: 'Albums' })).toContainText('Second Light')
+  })
+
+  test('shows "Multiple values" for fields the songs differ in, and leaves those fields alone', async ({ page }) => {
+    await selectAndEdit(page, ['Sunrise', 'Mùa thu Hà Nội'])
+    await expect(batchField(page, 'Artist')).toHaveValue('')
+    await expect(batchField(page, 'Artist')).toHaveAttribute('placeholder', 'Multiple values')
+    await expect(batchField(page, 'Year')).toHaveAttribute('placeholder', 'Multiple values')
+    await expect(batchEditor(page).getByRole('img', { name: 'Multiple covers' })).toBeVisible()
+
+    await batchField(page, 'Year').fill('1999')
+    await batchEditor(page).getByRole('button', { name: 'Save' }).click()
+    await expect(batchEditor(page)).toHaveCount(0)
+
+    const sunrise = await tagsOf(await readOpfsFile(page, FILES.Sunrise), FILES.Sunrise)
+    const muaThu = await tagsOf(await readOpfsFile(page, 'Unicode/mua-thu.mp3'), 'Unicode/mua-thu.mp3')
+    expect(sunrise).toMatchObject({ artist: 'The Test Tones', year: 1999, covers: 1 })
+    expect(muaThu).toMatchObject({ artist: '山田 花子', year: 1999, covers: 0 })
+  })
+
+  test('sets one cover on a whole album from its page, skipping the WAV song', async ({ page }) => {
+    await nav(page).getByRole('button', { name: 'Albums' }).click()
+    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('button', { name: 'Edit album tags' }).click()
+    await expect(batchEditor(page)).toHaveAccessibleName('Edit tags of 4 songs')
+    await expect(batchEditor(page)).toContainText("1 WAV song can't be edited here and will be skipped.")
+    // Dusk (WAV) has no cover, but only the songs that will be edited count.
+    await expect(batchEditor(page).getByRole('img', { name: 'Cover art' })).toBeVisible()
+    await batchEditor(page).getByLabel('Cover image file').setInputFiles({ name: 'new.png', mimeType: 'image/png', buffer: NEW_COVER })
+    await batchEditor(page).getByRole('button', { name: 'Save' }).click()
+    await expect(batchEditor(page)).toHaveCount(0)
+    await expect(page.getByText('Saved tags of 3 songs. 1 WAV song was skipped.')).toBeVisible()
+
+    for (const path of Object.values(FILES)) {
+      const pictures = (await parseBuffer(await readOpfsFile(page, path), { path })).common.picture
+      expect(pictures).toHaveLength(1)
+      expect(Buffer.from(pictures![0]!.data).equals(NEW_COVER)).toBe(true)
+    }
+    const dusk = `${ALBUM}/04 - Dusk.wav`
+    expect((await readOpfsFile(page, dusk)).equals(readFileSync(join(FIXTURE_LIBRARY, dusk)))).toBe(true)
+    // The new cover is cached once; the old one went with its last song.
+    await expect.poll(async () => (await readTable(page, 'covers')).length).toBe(1)
+    const songs = await readTable<{ title: string; coverId?: string }>(page, 'songs')
+    expect(new Set(songs.filter((s) => s.title in FILES).map((s) => s.coverId)).size).toBe(1)
+  })
+
+  test('writes nothing when permission to change files is refused', async ({ page }) => {
+    await setRequestResult(page, 'denied')
+    await selectAndEdit(page, ['Sunrise', 'Noon'])
+    await batchField(page, 'Genre').fill('Jazz')
+    await batchEditor(page).getByRole('button', { name: 'Save' }).click()
+    await expect(batchEditor(page).getByRole('alert')).toHaveText(
+      'Local Tune needs permission to change files in these songs’ folders to save tags. Nothing was changed.',
+    )
+    for (const path of [FILES.Sunrise, FILES.Noon]) {
+      expect((await readOpfsFile(page, path)).equals(readFileSync(join(FIXTURE_LIBRARY, path)))).toBe(true)
+    }
+  })
+
+  test('saves the other songs when one fails, and says which one and why', async ({ page }) => {
+    await selectAndEdit(page, ['Sunrise', 'Morning', 'Noon'])
+    // The file disappears after the editor read it.
+    await page.evaluate(async (path) => {
+      const parts = path.split('/')
+      const name = parts.pop()!
+      let dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('My Music')
+      for (const part of parts) dir = await dir.getDirectoryHandle(part)
+      await dir.removeEntry(name)
+    }, FILES.Morning)
+    await batchField(page, 'Genre').fill('Jazz')
+    await batchEditor(page).getByRole('button', { name: 'Save' }).click()
+    await expect(batchEditor(page).getByRole('alert')).toHaveText("Saved tags of 2 songs. 1 song couldn't be saved.")
+    await expect(batchEditor(page).getByRole('list', { name: 'Songs not saved' })).toHaveText('Morning: the file was moved or deleted')
+    await batchEditor(page).locator('.dialog-buttons').getByRole('button', { name: 'Close' }).click()
+    await expect(batchEditor(page)).toHaveCount(0)
+    expect((await tagsOf(await readOpfsFile(page, FILES.Noon), FILES.Noon)).genre).toBe('Jazz')
+  })
+})
