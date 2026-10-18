@@ -57,7 +57,7 @@ before writing code.
 * [x] Edit a song's tags — `REQ-TAG-001`
 * [x] Safe write-back of tags to the file — `REQ-TAG-002`
 * [ ] Batch-edit tags for multiple songs
-* [ ] Edit cover art
+* [x] Edit cover art — `REQ-TAG-003`
 
 ### App shell & UI
 * [x] Collapsible sidebar — `REQ-UI-001`
@@ -103,6 +103,9 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
    view, keeps its text across sidebar views, and searches different fields per view. Defaults accepted:
    no search bar on Sources; Playlists searches playlist names; album / artist / playlist pages aren't filtered;
    the search starts empty after a reload.
+8. ~~**Cover art editing** (`REQ-TAG-003`)~~ **Approved 2026-10-18 (user) with the proposed defaults:** per song only (a whole-album cover goes with
+   batch editing); JPEG/PNG up to 5 MB, embedded as-is without resizing; only the front cover is replaced or removed;
+   folder images like `cover.jpg` are ignored.
 
 ## Modules
 

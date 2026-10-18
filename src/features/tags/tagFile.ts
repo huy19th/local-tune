@@ -1,4 +1,5 @@
-import type { AudioFile, TagLib } from 'taglib-wasm'
+import type { AudioFile, Picture, TagLib } from 'taglib-wasm'
+import { coverIndexOf, coverMismatch, withCover, type CoverImage } from './cover'
 import { mismatchOf, withChanges, type PropertyMap, type TagChanges } from './form'
 
 // taglib-wasm (~785 KB, mostly its .wasm) and music-metadata load only when the tag editor is used.
@@ -22,34 +23,58 @@ async function withAudioFile<T>(file: File, edit: (audioFile: AudioFile) => T): 
   }
 }
 
+/** A file's tags and cover art, as the editor shows them. */
+export interface FileTags {
+  props: PropertyMap
+  /** The embedded cover (the front cover, else the first picture); null when there is none. */
+  cover: CoverImage | null
+}
+
 /**
- * Reads the file's tags, for the editor to show.
+ * Reads the file's tags and cover art, for the editor to show.
  *
  * @requirement REQ-TAG-001
+ * @requirement REQ-TAG-003
  * @see docs/srs/06-tags.md
  */
-export function readFileTags(file: File): Promise<PropertyMap> {
-  return withAudioFile(file, (audioFile) => audioFile.properties())
+export function readFileTags(file: File): Promise<FileTags> {
+  return withAudioFile(file, (audioFile) => {
+    const pictures = audioFile.getPictures()
+    const picture = pictures[coverIndexOf(pictures)]
+    return {
+      props: audioFile.properties(),
+      cover: picture ? { mimeType: picture.mimeType, data: picture.data.slice() } : null,
+    }
+  })
 }
 
 /** Audio durations of the original and the edited file may differ by this much (seconds). */
 const DURATION_TOLERANCE = 0.05
 
 /**
- * Writes `changes` into the file, in its own tag format (ID3v2, MP4 atoms, Vorbis comments). The new file is
- * built in memory and checked first — still audio, same duration, changed tags read back as written — so a
- * bad result never reaches the disk. It is then saved through `createWritable()`, which writes to a temporary
- * file and only replaces the original on `close()`: a failed or interrupted write leaves the original
- * untouched. Tags outside the property map (cover art, unknown frames) are kept by TagLib (spike S2).
+ * Writes `changes` into the file, in its own tag format (ID3v2, MP4 atoms, Vorbis comments), and replaces
+ * (`cover`: an image) or removes (`cover`: null) its cover art. The new file is built in memory and checked
+ * first — still audio, same duration, changed tags and pictures read back as written — so a bad result never
+ * reaches the disk. It is then saved through `createWritable()`, which writes to a temporary file and only
+ * replaces the original on `close()`: a failed or interrupted write leaves the original untouched. Tags
+ * outside the property map (pictures, unknown frames) are kept by TagLib (spike S2).
  *
  * @requirement REQ-TAG-002
+ * @requirement REQ-TAG-003
  * @see docs/srs/06-tags.md
  */
-export async function writeFileTags(handle: FileSystemFileHandle, file: File, changes: TagChanges): Promise<void> {
-  const edited = await withAudioFile(file, (audioFile) => {
+export async function writeFileTags(
+  handle: FileSystemFileHandle,
+  file: File,
+  changes: TagChanges,
+  cover?: CoverImage | null,
+): Promise<void> {
+  const { edited, pictures } = await withAudioFile(file, (audioFile) => {
     audioFile.setProperties(withChanges(audioFile.properties(), changes))
+    const pictures = cover === undefined ? undefined : withCover(audioFile.getPictures(), cover)
+    if (pictures) audioFile.setPictures(pictures as Picture[])
     if (!audioFile.save()) throw new Error("the tags couldn't be written into the file")
-    return audioFile.getFileBuffer()
+    return { edited: audioFile.getFileBuffer(), pictures }
   })
 
   const { parseBlob } = await loadParser()
@@ -63,6 +88,9 @@ export async function writeFileTags(handle: FileSystemFileHandle, file: File, ch
   if (!sameAudio) throw new Error("the edited file didn't check out as the same audio, so the original was kept")
   const mismatch = mismatchOf(changes, after.common)
   if (mismatch) throw new Error(`the ${mismatch} didn't read back as written, so the original was kept`)
+  if (pictures && coverMismatch(pictures, after.common.picture)) {
+    throw new Error("the cover art didn't read back as written, so the original was kept")
+  }
 
   const writable = await handle.createWritable()
   try {

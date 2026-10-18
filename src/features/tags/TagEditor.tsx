@@ -1,8 +1,10 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { SongRecord } from '../../db/schema'
 import { Dialog } from '../../ui/Dialog'
+import { NoteIcon } from '../../ui/icons'
 import { showToast } from '../../ui/toastStore'
 import { useLibrary } from '../library/store'
+import { coverProblemOf, imageTypeOf, MAX_COVER_BYTES, type CoverImage } from './cover'
 import { closeTagEditor, loadSongTags, saveSongTags, TagSaveError, useTagEditor } from './editor'
 import {
   changesOf,
@@ -23,7 +25,37 @@ export function TagEditor() {
   return <TagEditorDialog key={song.id} song={song} />
 }
 
-type Loaded = { initial: TagValues } | { error: string }
+/** A cover image with an object URL to show it; null for no cover. */
+type ShownCover = { image: CoverImage; url: string } | null
+
+type Loaded = { initial: TagValues; cover: ShownCover } | { error: string }
+
+function showCover(image: CoverImage, urls: string[]): ShownCover {
+  const url = URL.createObjectURL(new Blob([image.data as Uint8Array<ArrayBuffer>], { type: image.mimeType }))
+  urls.push(url)
+  return { image, url }
+}
+
+/**
+ * The picked file as a cover image, or why it can't be one. Only the first 5 MB + 1 byte are read: enough to
+ * tell a file is too large without reading all of it.
+ *
+ * @requirement REQ-TAG-003
+ * @see docs/srs/06-tags.md
+ */
+async function coverImageOf(file: File): Promise<CoverImage | string> {
+  const data = new Uint8Array(await file.slice(0, MAX_COVER_BYTES + 1).arrayBuffer())
+  const problem = coverProblemOf(data)
+  if (problem) return problem
+  const mimeType = imageTypeOf(data)!
+  try {
+    const bitmap = await createImageBitmap(new Blob([data], { type: mimeType }))
+    bitmap.close()
+  } catch {
+    return 'That image can’t be read. Choose another JPEG or PNG.'
+  }
+  return { mimeType, data }
+}
 
 const reasonOf = (err: unknown) => {
   if (err instanceof DOMException && err.name === 'NotFoundError') return 'the file was moved or deleted'
@@ -32,12 +64,13 @@ const reasonOf = (err: unknown) => {
 }
 
 /**
- * Edit-tags form: title, artist, album, album artist, track, disc, year and genre, read from the file.
- * Saving writes only the changed tags; Cancel or Escape discard them. Formats that can't be written show
- * the tags read-only, with the reason.
+ * Edit-tags form: cover art, title, artist, album, album artist, track, disc, year and genre, read from the
+ * file. Saving writes only the changed tags (and the cover, if it was changed or removed); Cancel or Escape
+ * discard them. Formats that can't be written show the tags read-only, with the reason.
  *
  * @requirement REQ-TAG-001
  * @requirement REQ-TAG-002
+ * @requirement REQ-TAG-003
  * @see docs/srs/06-tags.md
  */
 function TagEditorDialog({ song }: { song: SongRecord }) {
@@ -45,19 +78,30 @@ function TagEditorDialog({ song }: { song: SongRecord }) {
   const [original] = useState(song)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [values, setValues] = useState<TagValues | null>(null)
+  /** The new cover (null: removed); null itself while the cover is unchanged. */
+  const [coverEdit, setCoverEdit] = useState<{ cover: ShownCover } | null>(null)
+  const [coverProblem, setCoverProblem] = useState<string | null>(null)
   const [problems, setProblems] = useState<Partial<Record<TagField, string>>>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const id = useId()
   const editable = EDITABLE_FORMATS.has(original.format)
+  const coverInput = useRef<HTMLInputElement>(null)
+
+  // Object URLs of the covers shown, revoked when the editor closes.
+  const coverUrls = useRef<string[]>([])
+  useEffect(() => {
+    const urls = coverUrls.current
+    return () => urls.forEach((url) => URL.revokeObjectURL(url))
+  }, [])
 
   useEffect(() => {
     let current = true
     loadSongTags(original).then(
-      (props) => {
+      ({ props, cover }) => {
         if (!current) return
         const initial = valuesOf(props)
-        setLoaded({ initial })
+        setLoaded({ initial, cover: cover && showCover(cover, coverUrls.current) })
         setValues(initial)
       },
       (err: unknown) => current && setLoaded({ error: `Couldn't read the tags: ${reasonOf(err)}.` }),
@@ -66,6 +110,13 @@ function TagEditorDialog({ song }: { song: SongRecord }) {
       current = false
     }
   }, [original])
+
+  const pickCover = async (file: File) => {
+    setCoverProblem(null)
+    const image = await coverImageOf(file)
+    if (typeof image === 'string') setCoverProblem(image)
+    else setCoverEdit({ cover: showCover(image, coverUrls.current) })
+  }
 
   const close = () => {
     if (!saving) closeTagEditor()
@@ -77,12 +128,13 @@ function TagEditorDialog({ song }: { song: SongRecord }) {
     setProblems(found)
     if (Object.keys(found).length > 0) return
     const changes = changesOf(loaded.initial, values)
-    if (Object.keys(changes).length === 0) return closeTagEditor()
+    const cover = coverEdit ? (coverEdit.cover?.image ?? null) : undefined
+    if (Object.keys(changes).length === 0 && cover === undefined) return closeTagEditor()
 
     setSaving(true)
     setSaveError(null)
     try {
-      const updated = await saveSongTags(original, changes)
+      const updated = await saveSongTags(original, changes, cover)
       closeTagEditor()
       showToast(`Saved tags of “${updated.title}”.`)
     } catch (err) {
@@ -125,6 +177,28 @@ function TagEditorDialog({ song }: { song: SongRecord }) {
             </p>
           )}
           <fieldset className="tag-fields" disabled={!editable || saving}>
+            <CoverField
+              cover={coverEdit ? coverEdit.cover : loaded && 'initial' in loaded ? loaded.cover : null}
+              editable={editable}
+              problem={coverProblem}
+              onPick={() => coverInput.current?.click()}
+              onRemove={() => {
+                setCoverProblem(null)
+                setCoverEdit({ cover: null })
+              }}
+            />
+            <input
+              ref={coverInput}
+              type="file"
+              accept="image/jpeg,image/png"
+              hidden
+              aria-label="Cover image file"
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0]
+                e.currentTarget.value = '' // so picking the same file again still fires
+                if (file) void pickCover(file)
+              }}
+            />
             {TAG_FIELDS.map((field) => {
               const fieldId = `${id}-${field.key}`
               const numeric = 'max' in field
@@ -178,5 +252,57 @@ function TagEditorDialog({ song }: { song: SongRecord }) {
         </form>
       )}
     </Dialog>
+  )
+}
+
+/**
+ * The cover art in the tag editor, with buttons to change or remove it.
+ *
+ * @requirement REQ-TAG-003
+ * @see docs/srs/06-tags.md
+ */
+function CoverField({
+  cover,
+  editable,
+  problem,
+  onPick,
+  onRemove,
+}: {
+  cover: ShownCover
+  editable: boolean
+  problem: string | null
+  onPick(): void
+  onRemove(): void
+}) {
+  return (
+    <div className="tag-cover">
+      {cover ? (
+        <img className="cover" src={cover.url} alt="Cover art" width={96} height={96} />
+      ) : (
+        <span className="cover" role="img" aria-label="No cover art" style={{ width: 96, height: 96 }}>
+          <NoteIcon size={40} />
+        </span>
+      )}
+      <div className="tag-cover-actions">
+        <span className="tag-cover-label">Cover art</span>
+        {editable && (
+          <div className="tag-cover-buttons">
+            <button type="button" onClick={onPick}>
+              {cover ? 'Change cover…' : 'Add cover…'}
+            </button>
+            {cover && (
+              <button type="button" onClick={onRemove}>
+                Remove cover
+              </button>
+            )}
+          </div>
+        )}
+        {problem && (
+          <p className="field-problem" role="alert">
+            {problem}
+          </p>
+        )}
+      </div>
+    </div>
   )
 }

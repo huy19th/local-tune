@@ -4,11 +4,13 @@ import { db, type SongRecord } from '../../db/schema'
 import { getFileHandleAt } from '../../platform/fs'
 import { ensureWriteAccess } from '../../platform/permissions'
 import { showToast } from '../../ui/toastStore'
+import { replaceSong } from '../library/cleanup'
 import { libraryStore } from '../library/store'
 import { playerStore } from '../player/player'
 import { sourcesStore } from '../sources/store'
-import type { PropertyMap, TagChanges } from './form'
-import { readFileTags, writeFileTags } from './tagFile'
+import type { CoverImage } from './cover'
+import type { TagChanges } from './form'
+import { readFileTags, writeFileTags, type FileTags } from './tagFile'
 
 interface TagEditorState {
   /** The song whose tags are being edited; null when the editor is closed. */
@@ -52,8 +54,8 @@ async function fileHandleOf(song: SongRecord) {
   return { source, handle: await getFileHandleAt(source.handle, song.relPath) }
 }
 
-/** Reads the song's tags from its file, for the editor to show. */
-export async function loadSongTags(song: SongRecord): Promise<PropertyMap> {
+/** Reads the song's tags and cover art from its file, for the editor to show. */
+export async function loadSongTags(song: SongRecord): Promise<FileTags> {
   const { handle } = await fileHandleOf(song)
   return readFileTags(await handle.getFile())
 }
@@ -62,15 +64,17 @@ export async function loadSongTags(song: SongRecord): Promise<PropertyMap> {
 export class TagSaveError extends Error {}
 
 /**
- * Writes the changed tags into the song's file, then updates the index and every view from the written file —
- * no rescan. The song keeps its ID, so favorites and playlists keep it. Call from a click: the first write to
- * a folder asks for permission to change files in it.
+ * Writes the changed tags — and the new cover (an image) or its removal (null), if `cover` is given — into the
+ * song's file, then updates the index and every view from the written file — no rescan. The song keeps its
+ * ID, so favorites and playlists keep it. Call from a click: the first write to a folder asks for permission
+ * to change files in it.
  *
  * @requirement REQ-TAG-001
  * @requirement REQ-TAG-002
+ * @requirement REQ-TAG-003
  * @see docs/srs/06-tags.md
  */
-export async function saveSongTags(song: SongRecord, changes: TagChanges): Promise<SongRecord> {
+export async function saveSongTags(song: SongRecord, changes: TagChanges, cover?: CoverImage | null): Promise<SongRecord> {
   const source = sourceOf(song)
   if (!source) throw new TagSaveError('Its folder is no longer in your music sources.')
   if (!(await ensureWriteAccess(source.handle))) {
@@ -80,20 +84,17 @@ export async function saveSongTags(song: SongRecord, changes: TagChanges): Promi
   }
 
   const { handle } = await fileHandleOf(song)
-  await writeFileTags(handle, await handle.getFile(), changes)
+  await writeFileTags(handle, await handle.getFile(), changes, cover)
 
   // Index the file as written: the scanner's own reading, with the new size and date, so a rescan skips it.
   const { readSong } = await import('../library/scanner')
-  const { song: updated, cover } = await readSong(await handle.getFile(), {
+  const { song: updated, cover: newCover } = await readSong(await handle.getFile(), {
     sourceId: song.sourceId,
     relPath: song.relPath,
     format: song.format,
     addedAt: song.addedAt,
   })
-  await db.transaction('rw', db.songs, db.covers, async () => {
-    if (cover) await db.covers.put(cover)
-    await db.songs.put(updated)
-  })
+  await replaceSong(db, updated, newCover)
   libraryStore.getState().updateSong(updated)
   await playerStore.getState().reloadSong(song.id)
   return updated

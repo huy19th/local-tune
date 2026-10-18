@@ -238,3 +238,111 @@ test.describe('REQ-TAG-002: safe write-back of tags', () => {
     await expect(editor(page)).toHaveCount(0)
   })
 })
+
+test.describe('REQ-TAG-003: edit a song’s cover art', () => {
+  /** A 1×1 PNG, different from the fixtures' cover. */
+  const NEW_COVER = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  )
+  const FIXTURE_COVER = readFileSync(join(import.meta.dirname, '..', 'tests', 'fixtures', 'cover.png'))
+  const coverInput = (page: Page) => editor(page).getByLabel('Cover image file')
+  const pictureOf = async (bytes: Buffer, path: string) => (await parseBuffer(bytes, { path })).common.picture
+  const coverIds = async (page: Page) => (await readTable<{ id: string }>(page, 'covers')).map((c) => c.id)
+  const songCoverId = async (page: Page, title: string) =>
+    (await readTable<{ title: string; coverId?: string }>(page, 'songs')).find((s) => s.title === title)?.coverId
+
+  async function save(page: Page) {
+    await editor(page).getByRole('button', { name: 'Save' }).click()
+    await expect(editor(page)).toHaveCount(0)
+  }
+
+  test('replaces the mp3 cover in the file and the library, keeping the old one while other songs use it', async ({ page }) => {
+    const [oldCover] = await coverIds(page)
+    await openEditor(page, 'Sunrise')
+    await expect(editor(page).getByRole('img', { name: 'Cover art' })).toBeVisible()
+    await coverInput(page).setInputFiles({ name: 'new.png', mimeType: 'image/png', buffer: NEW_COVER })
+    await expect(editor(page).getByRole('img', { name: 'Cover art' })).toHaveAttribute('src', /^blob:/)
+    await field(page, 'Genre').fill('Ambient')
+    await save(page)
+
+    const path = 'The Test Tones/First Light/01 - Sunrise.mp3'
+    const original = readFileSync(join(FIXTURE_LIBRARY, path))
+    const edited = await readOpfsFile(page, path)
+    const pictures = await pictureOf(edited, path)
+    expect(pictures).toHaveLength(1)
+    expect(Buffer.from(pictures![0]!.data).equals(NEW_COVER)).toBe(true)
+    expect(pictures![0]!.format).toBe('image/png')
+    const [before, after] = [await tagsOf(original, path), await tagsOf(edited, path)]
+    expect(after).toMatchObject({ ...before, genre: 'Ambient', comment: 'Keep this comment', duration: after.duration })
+    expect(audioPacketsMd5(edited, 'edited.mp3')).toBe(audioPacketsMd5(original, 'original.mp3'))
+
+    // The song has the new cover; Morning and Noon still use the old one, so it stays in the cache.
+    await expect.poll(() => songCoverId(page, 'Sunrise')).not.toBe(oldCover)
+    expect(await songCoverId(page, 'Morning')).toBe(oldCover)
+    expect((await coverIds(page)).sort()).toEqual([oldCover, await songCoverId(page, 'Sunrise')].sort())
+  })
+
+  test('removes the cover from m4a, flac and mp3 files, and drops it from the cache with its last song', async ({ page }) => {
+    for (const [title, path] of [
+      ['Morning', 'The Test Tones/First Light/02 - Morning.m4a'],
+      ['Noon', 'The Test Tones/First Light/03 - Noon.flac'],
+      ['Sunrise', 'The Test Tones/First Light/01 - Sunrise.mp3'],
+    ] as const) {
+      await openEditor(page, title)
+      await editor(page).getByRole('button', { name: 'Remove cover' }).click()
+      await expect(editor(page).getByRole('img', { name: 'No cover art' })).toBeVisible()
+      await expect(editor(page).getByRole('button', { name: 'Add cover…' })).toBeVisible()
+      await save(page)
+
+      const original = readFileSync(join(FIXTURE_LIBRARY, path))
+      const edited = await readOpfsFile(page, path)
+      const [before, after] = [await tagsOf(original, path), await tagsOf(edited, path)]
+      expect(after).toMatchObject({ ...before, covers: 0, comment: 'Keep this comment', duration: after.duration })
+      const ext = path.slice(path.lastIndexOf('.'))
+      expect(audioPacketsMd5(edited, `edited${ext}`)).toBe(audioPacketsMd5(original, `original${ext}`))
+      await expect.poll(() => songCoverId(page, title)).toBeUndefined()
+    }
+    expect(await coverIds(page)).toEqual([])
+  })
+
+  test('adds a cover to a file without one, and it shows in the player bar', async ({ page }) => {
+    // Two untagged files share this title (from the file name): use the first row's.
+    const row = songList(page).getByRole('listitem').filter({ hasText: 'no tags at all' }).first()
+    await row.getByRole('button', { name: 'Play no tags at all' }).click()
+    await expect(player(page).locator('.cover img')).toHaveCount(0)
+    await row.getByRole('button', { name: 'More options for no tags at all' }).click()
+    await page.getByRole('menuitem', { name: 'Edit tags' }).click()
+    await expect(editor(page).getByRole('img', { name: 'No cover art' })).toBeVisible()
+    await coverInput(page).setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: FIXTURE_COVER })
+    await save(page)
+    await expect(player(page).locator('.cover img')).toHaveCount(1)
+  })
+
+  test('rejects images that are too large or not JPEG/PNG, and Cancel discards a picked cover', async ({ page }) => {
+    const path = 'The Test Tones/First Light/03 - Noon.flac'
+    await openEditor(page, 'Noon')
+    await coverInput(page).setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not an image') })
+    await expect(editor(page).getByRole('alert')).toHaveText('That file isn’t a JPEG or PNG image.')
+    const big = Buffer.alloc(5 * 1024 * 1024 + 1)
+    NEW_COVER.copy(big)
+    await coverInput(page).setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: big })
+    await expect(editor(page).getByRole('alert')).toHaveText('The image is larger than 5 MB. Choose a smaller one.')
+    const broken = NEW_COVER.subarray(0, 20) // a PNG signature, then nothing decodable
+    await coverInput(page).setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: broken })
+    await expect(editor(page).getByRole('alert')).toHaveText('That image can’t be read. Choose another JPEG or PNG.')
+
+    await coverInput(page).setInputFiles({ name: 'new.png', mimeType: 'image/png', buffer: NEW_COVER })
+    await expect(editor(page).getByRole('alert')).toHaveCount(0)
+    await editor(page).getByRole('button', { name: 'Remove cover' }).click()
+    await editor(page).getByRole('button', { name: 'Cancel' }).click()
+    await expect(editor(page)).toHaveCount(0)
+    expect((await readOpfsFile(page, path)).equals(readFileSync(join(FIXTURE_LIBRARY, path)))).toBe(true)
+  })
+
+  test('shows a WAV file’s cover read-only', async ({ page }) => {
+    await openEditor(page, 'Dusk')
+    await expect(editor(page).getByRole('img', { name: 'No cover art' })).toBeVisible()
+    await expect(editor(page).getByRole('button', { name: /cover/ })).toHaveCount(0)
+  })
+})

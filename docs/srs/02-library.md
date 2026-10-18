@@ -51,8 +51,8 @@ The library is the index of all songs found in the music sources (`01-source.md`
 ### REQ-LIB-003: Cache the library index
 
 **Status:** Tested
-**Implementation:** `src/features/library/scanner.ts → scanSource()` (batched writes, skips unchanged files, records `lastScanAt`), `src/features/library/store.ts → loadCounts(), scanUnscanned(), forgetSource()`, `src/features/sources/repo.ts → remove()`, `src/features/library/cleanup.ts → deleteSongs()`
-**Tests:** `src/features/library/scanner.test.ts`, `src/features/library/store.test.ts`, `src/features/sources/repo.test.ts`, `e2e/library.spec.ts`, `e2e/source-maintenance.spec.ts`
+**Implementation:** `src/features/library/scanner.ts → scanSource()` (batched writes, skips unchanged files, records `lastScanAt`), `src/features/library/store.ts → loadCounts(), scanUnscanned(), forgetSource()`, `src/features/sources/repo.ts → remove()`, `src/features/library/cleanup.ts → deleteSongs(), replaceSong()`
+**Tests:** `src/features/library/scanner.test.ts`, `src/features/library/store.test.ts`, `src/features/sources/repo.test.ts`, `src/features/library/cleanup.test.ts`, `e2e/library.spec.ts`, `e2e/source-maintenance.spec.ts`
 
 **As a** listener
 **I want** my library to appear immediately when I open the app
