@@ -436,6 +436,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   background: var(--bg); color: var(--text); box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
 }
 .dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+.dialog-close { position: absolute; top: 12px; right: 12px; color: var(--muted); }
 .dialog h2 { margin: 0 0 14px; font-size: 1.15rem; }
 .dialog form { display: flex; flex-direction: column; gap: 6px; }
 .dialog label { font-size: 0.85rem; color: var(--muted); }
@@ -446,18 +447,30 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .field-problem { margin: 0; color: #e03131; font-size: 0.85rem; }
 
 /* Tag editor (REQ-TAG-001) */
-.dialog.tag-editor { width: min(560px, calc(100vw - 32px)); }
+.dialog.tag-editor { width: min(760px, calc(100vw - 32px)); }
+/* Cover in a column on the left (REQ-TAG-003), the fields on the right; stacked in narrow windows. */
+.tag-editor-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
+.tag-cover { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.tag-cover > .cover { width: 200px; height: auto; aspect-ratio: 1; border-radius: 8px; object-fit: cover; }
+/* Left-aligned over the cover, like the field labels. */
+.tag-cover-label { width: 200px; font-size: 0.85rem; color: var(--muted); }
+.tag-cover-buttons { display: flex; gap: 4px; }
+.tag-cover-hint { margin: 0; font-size: 0.8rem; text-align: center; }
+.tag-editor-main { min-width: 0; }
+@media (max-width: 640px) {
+  .tag-editor-body { grid-template-columns: minmax(0, 1fr); }
+  .tag-cover > .cover, .tag-cover-label { width: 160px; }
+}
+.dialog.tag-editor::backdrop { background: rgb(0 0 0 / 0.3); backdrop-filter: blur(6px); }
 .tag-editor-file { margin: -8px 0 14px; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tag-editor-note { margin: 0 0 10px; padding: 8px 10px; border-radius: 6px; background: var(--surface); font-size: 0.9rem; }
-.tag-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.tag-fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .tag-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.tag-field-text { grid-column: 1 / -1; }
+/* Title on its own row; artist + album and album artist + genre in pairs; track, disc, year in thirds. */
+.tag-field-text { grid-column: span 3; }
+.tag-field-title { grid-column: 1 / -1; }
+.tag-field-number { grid-column: span 2; }
 .tag-fields:disabled input { color: var(--muted); }
-.tag-cover { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
-.tag-cover > .cover { border-radius: 6px; object-fit: cover; }
-.tag-cover-actions { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.tag-cover-label { font-weight: 600; }
-.tag-cover-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 button.danger { background: #e03131; border-color: #e03131; }
 

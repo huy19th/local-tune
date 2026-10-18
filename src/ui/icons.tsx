@@ -213,3 +213,9 @@ export const PlayNextIcon = (p: IconProps) => (
     <rect x="3" y="16" width="18" height="2" rx="1" />
   </Svg>
 )
+
+export const TrashIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 3a1 1 0 0 0-1 1v1H5a1 1 0 0 0 0 2h.1l.8 12.1A2 2 0 0 0 7.9 21h8.2a2 2 0 0 0 2-1.9L18.9 7h.1a1 1 0 1 0 0-2h-3V4a1 1 0 0 0-1-1zm1 2h4v0H10zM7.1 7h9.8l-.8 12H7.9zM10 9.5a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0v-5a1 1 0 0 1 1-1zm4 0a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0v-5a1 1 0 0 1 1-1z" />
+  </Svg>
+)

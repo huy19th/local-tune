@@ -1,20 +1,37 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { CloseIcon } from './icons'
 
-/** A modal `<dialog>`, open while mounted. Escape or the backdrop's "Cancel" call `onClose`. */
+/**
+ * A modal `<dialog>`, open while mounted. Escape calls `onClose`; so do, when `dismissible`, a × button in
+ * the top-right corner and a click outside the dialog.
+ */
 export function Dialog({
   title,
   className,
+  dismissible = false,
   onClose,
   children,
 }: {
   title: string
   /** Added to the dialog's own class, e.g. for a wider dialog. */
   className?: string
+  dismissible?: boolean
   onClose: () => void
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  // A click counts as outside only if it also started outside: selecting text in a field and letting go
+  // past the dialog's edge is not one.
+  const pressedOutside = useRef(false)
+  const isOutside = (e: React.MouseEvent) => {
+    const box = ref.current?.getBoundingClientRect()
+    return (
+      e.target === ref.current &&
+      !!box &&
+      (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+    )
+  }
 
   useEffect(() => {
     const dialog = ref.current
@@ -32,8 +49,15 @@ export function Dialog({
         e.preventDefault()
         onClose()
       }}
+      onMouseDown={dismissible ? (e) => (pressedOutside.current = isOutside(e)) : undefined}
+      onClick={dismissible ? (e) => pressedOutside.current && isOutside(e) && onClose() : undefined}
     >
       <h2 id={titleId}>{title}</h2>
+      {dismissible && (
+        <button type="button" className="icon-button dialog-close" aria-label="Close" onClick={onClose}>
+          <CloseIcon />
+        </button>
+      )}
       {children}
     </dialog>
   )

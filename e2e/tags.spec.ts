@@ -181,6 +181,26 @@ test.describe('REQ-TAG-001: edit a song’s tags', () => {
     await expect(songList(page)).toContainText('Changed')
   })
 
+  test('closes with the × button or a click outside, without saving', async ({ page }) => {
+    await openEditor(page, 'Noon')
+    await field(page, 'Title').fill('Changed')
+    await editor(page).getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(editor(page)).toHaveCount(0)
+
+    await openEditor(page, 'Noon')
+    await field(page, 'Title').fill('Changed')
+    // Pressing in a field and letting go outside the dialog (e.g. selecting text) doesn't close it.
+    const box = (await field(page, 'Title').boundingBox())!
+    await page.mouse.move(box.x + 5, box.y + 5)
+    await page.mouse.down()
+    await page.mouse.move(5, 5)
+    await page.mouse.up()
+    await expect(editor(page)).toBeVisible()
+    await page.mouse.click(5, 5)
+    await expect(editor(page)).toHaveCount(0)
+    await expect(songList(page)).not.toContainText('Changed')
+  })
+
   test('asks for access to a folder without it before opening', async ({ page }) => {
     await setPermission(page, 'My Music', 'prompt')
     await page.reload()
@@ -234,7 +254,7 @@ test.describe('REQ-TAG-002: safe write-back of tags', () => {
     await expect(editor(page)).toContainText("WAV tags can't be edited here")
     await expect(field(page, 'Title')).toBeDisabled()
     await expect(editor(page).getByRole('button', { name: 'Save' })).toHaveCount(0)
-    await editor(page).getByRole('button', { name: 'Close' }).click()
+    await editor(page).locator('.dialog-buttons').getByRole('button', { name: 'Close' }).click()
     await expect(editor(page)).toHaveCount(0)
   })
 })
@@ -292,7 +312,7 @@ test.describe('REQ-TAG-003: edit a song’s cover art', () => {
       await openEditor(page, title)
       await editor(page).getByRole('button', { name: 'Remove cover' }).click()
       await expect(editor(page).getByRole('img', { name: 'No cover art' })).toBeVisible()
-      await expect(editor(page).getByRole('button', { name: 'Add cover…' })).toBeVisible()
+      await expect(editor(page).getByRole('button', { name: 'Add cover' })).toBeVisible()
       await save(page)
 
       const original = readFileSync(join(FIXTURE_LIBRARY, path))

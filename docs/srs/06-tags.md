@@ -7,7 +7,7 @@ Prefix ID: `REQ-TAG-*`
 ### REQ-TAG-001: Edit a song's tags
 
 **Status:** Tested
-**Implementation:** `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/tags/editor.ts → openTagEditor(), loadSongTags(), saveSongTags(), tagEditorStore`, `src/features/tags/form.ts → valuesOf(), problemsOf(), changesOf(), withChanges()`, `src/features/tags/tagFile.ts → readFileTags()`, `src/platform/permissions.ts → ensureWriteAccess()`, `src/features/library/store.ts → updateSong()`, `src/features/player/store.ts → reloadSong()`, `src/features/library/SongMenu.tsx → SongMenu`, `src/app/Shell.tsx → Shell`
+**Implementation:** `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/tags/editor.ts → openTagEditor(), loadSongTags(), saveSongTags(), tagEditorStore`, `src/features/tags/form.ts → valuesOf(), problemsOf(), changesOf(), withChanges()`, `src/features/tags/tagFile.ts → readFileTags()`, `src/platform/permissions.ts → ensureWriteAccess()`, `src/features/library/store.ts → updateSong()`, `src/features/player/store.ts → reloadSong()`, `src/features/library/SongMenu.tsx → SongMenu`, `src/app/Shell.tsx → Shell`, `src/ui/Dialog.tsx → Dialog`
 **Tests:** `src/features/tags/form.test.ts`, `src/features/library/store.test.ts`, `src/features/player/store.test.ts`, `e2e/tags.spec.ts`
 
 **As a** listener
@@ -30,7 +30,7 @@ year take a whole number (track 1–9999, disc 1–999, year 1–9999) or nothin
 written; an emptied field removes its tag. A new track or disc number keeps the stored total ("3/12" → "5/12").
 After saving, the file is read again with the scanner's own reader and its index entry replaced (same ID and date added,
 new size and date, so a rescan skips it); if the song is playing, the player reopens the file at the same position.
-A scan running at the same moment could still write the file's old tags back to the index — not handled.
+A scan running at the same moment could still write the file's old tags back to the index — not handled. *Changed 2026-10-18 at the user's request:* the Title field is no longer focused when the form opens; artist + album and album artist + genre share a row (genre moved up, before track/disc/year); the page behind the form is blurred. Same day: a × button in the corner and a click outside the form also close it without saving (a press that starts inside, e.g. selecting text, doesn't count).
 
 ---
 
@@ -94,6 +94,6 @@ first bytes, not its name; only the first 5 MB + 1 byte are read to reject a lar
 (`createImageBitmap`). The written file is checked like a tag save (`REQ-TAG-002`) plus: same number of pictures as
 written and the same first picture, byte for byte. Pictures are written with taglib-wasm's `setPictures()`; the E2E
 tests check mp3 (replace, remove), m4a (remove, add to a file without tags) and flac (remove) with `music-metadata`
-and ffmpeg's audio MD5.
+and ffmpeg's audio MD5. *Changed 2026-10-18 at the user's request:* the cover moved to a column on the left of the form (a 200px square labelled "Front cover"; above the fields in windows ≤ 640px), with icon buttons under it — change (add when there is none) and remove — and a "JPEG or PNG, up to 5 MB" hint above them; they replaced the "Change cover…" and "Remove cover" text buttons.
 
 ---

@@ -10,10 +10,10 @@ export const TAG_FIELDS = [
   { key: 'artist', label: 'Artist' },
   { key: 'album', label: 'Album' },
   { key: 'albumArtist', label: 'Album artist' },
+  { key: 'genre', label: 'Genre' },
   { key: 'track', label: 'Track', max: 9999 },
   { key: 'disc', label: 'Disc', max: 999 },
   { key: 'year', label: 'Year', max: 9999 },
-  { key: 'genre', label: 'Genre' },
 ] as const
 
 export type TagField = (typeof TAG_FIELDS)[number]['key']
