@@ -38,6 +38,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   --header-height: 64px;
   --header-gap: 16px;
   --page-x: 32px;
+  --player-height: 80px;
 }
 .nav {
   grid-row: 1; overflow: auto; background: var(--surface); border-right: 1px solid var(--border);
@@ -92,7 +93,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 }
 .player-bar {
   grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-  align-items: center; gap: 16px; height: 80px; padding: 0 20px;
+  align-items: center; gap: 16px; height: var(--player-height); padding: 0 20px;
   border-top: 1px solid var(--border); background: var(--surface);
 }
 .now-playing { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -126,18 +127,31 @@ input[type='range'] { accent-color: var(--accent); }
 }
 .player-error button { border: 0; background: transparent; font-size: 1.2rem; padding: 0 6px; }
 
+/* Full height above the player bar; slides in from the right (REQ-PLAY-002). Closing, visibility switches only
+   after the slide, so the closed panel is out of the accessibility tree and the tab order. */
 .queue-panel {
-  position: absolute; right: 12px; bottom: calc(100% + 8px); z-index: 2; width: 340px; max-height: 60vh;
-  overflow: auto; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
+  position: fixed; top: 0; right: 0; bottom: var(--player-height); z-index: 4; width: min(360px, 100vw);
+  display: flex; flex-direction: column; padding: var(--page-top) 0 12px;
+  border-left: 1px solid var(--border); background: var(--bg); box-shadow: -10px 0 30px rgb(0 0 0 / 0.15);
+  transform: translateX(100%); visibility: hidden;
+  transition: transform 0.25s ease, visibility 0s linear 0.25s;
 }
-.queue-panel h2 { font-size: 1rem; margin: 0 0 8px; }
-.queue-panel ol { list-style: none; margin: 0; padding: 0; }
-.queue-panel button {
+.queue-panel.is-open { transform: none; visibility: visible; transition: transform 0.25s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .queue-panel, .queue-panel.is-open { transition: none; }
+}
+.queue-header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; padding: 0 12px 0 20px; }
+.queue-header .icon-button { font-size: 1.4rem; color: var(--muted); }
+.queue-panel h2 { font-size: 1.15rem; margin: 0; }
+/* The list's side padding is inside its scroll area, so the scrollbar sits on the panel's right edge. */
+.queue-panel ol {
+  flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 0 12px; scrollbar-color: var(--border) var(--bg);
+}
+.queue-panel li button {
   display: flex; flex-direction: column; align-items: flex-start; width: 100%; border: 0; border-radius: 6px;
   background: transparent; text-align: left; font-size: 0.9rem;
 }
-.queue-panel button:hover { background: var(--surface); }
+.queue-panel li button:hover { background: var(--surface); }
 .queue-panel li[aria-current='true'] .queue-title { color: var(--accent); font-weight: 600; }
 
 button {
@@ -301,7 +315,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .artist-card > .cover { border-radius: 50%; }
 .album-row { display: grid; grid-template-columns: repeat(auto-fill, 160px); gap: 20px; list-style: none; margin: 0 0 24px; padding: 0; }
 
-.back-button { border: 0; background: transparent; padding: 4px 8px; margin: 0 0 8px -8px; color: var(--muted); }
+.back-button { align-self: flex-start; border: 0; background: transparent; padding: 4px 8px; margin: 0 0 8px -8px; color: var(--muted); }
 .back-button:hover { color: var(--text); }
 .detail-header { display: flex; align-items: flex-end; gap: 24px; margin-bottom: 24px; }
 .detail-header .cover { border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.2); }

@@ -11,7 +11,7 @@ const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: li
 
 /**
  * Always-visible player: now playing (with its favorite toggle), transport controls (with shuffle and loop),
- * seek bar, volume, queue.
+ * seek bar, queue, volume.
  *
  * @requirement REQ-PLAY-001
  * @requirement REQ-PLAY-002
@@ -129,16 +129,6 @@ export function PlayerBar() {
       </div>
 
       <div className="player-extras">
-        <VolumeIcon />
-        <input
-          type="range"
-          aria-label="Volume"
-          min={0}
-          max={1}
-          step={0.01}
-          value={volume}
-          onChange={(e) => player.setVolume(Number(e.currentTarget.value))}
-        />
         <button
           type="button"
           className="icon-button"
@@ -149,25 +139,48 @@ export function PlayerBar() {
         >
           <QueueIcon />
         </button>
+        <VolumeIcon />
+        <input
+          type="range"
+          aria-label="Volume"
+          min={0}
+          max={1}
+          step={0.01}
+          value={volume}
+          onChange={(e) => player.setVolume(Number(e.currentTarget.value))}
+        />
       </div>
 
-      {queueOpen && <QueuePanel />}
+      <QueuePanel open={queueOpen} />
     </footer>
   )
 }
 
 /**
+ * Full-height panel that slides in from the right. It stays mounted so it can slide out again; closed, CSS hides it.
+ *
  * @requirement REQ-PLAY-002
  * @see docs/srs/03-playback.md
  */
-function QueuePanel() {
+function QueuePanel({ open }: { open: boolean }) {
   const queue = usePlayer((s) => s.queue)
   const index = usePlayer((s) => s.index)
   const songById = useStore(libraryStore, (s) => s.songById)
 
   return (
-    <aside className="queue-panel" aria-label="Queue">
-      <h2>Queue</h2>
+    <aside className={open ? 'queue-panel is-open' : 'queue-panel'} aria-label="Queue">
+      <div className="queue-header">
+        <h2>Queue</h2>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Close queue"
+          title="Close queue"
+          onClick={() => playerStore.getState().toggleQueue()}
+        >
+          ×
+        </button>
+      </div>
       <ol>
         {queue.map((id, i) => {
           const song = songById.get(id)

@@ -43,7 +43,7 @@ are still an idea in the Feature Tracker.
 - [x] Playing a song from a list (songs, album, artist, favorites, playlist) puts that list in the queue, starting at the chosen song.
 - [x] When a song ends, the next one starts automatically; playback stops after the last song (unless looping, see REQ-PLAY-004).
 - [x] "Next" and "Previous" buttons work; one click on "Previous" goes to the previous song, however far into the current song (on the first song it restarts it).
-- [x] The user can see the queue.
+- [x] The user can see the queue: the queue button opens a full-height panel that slides in from the right.
 
 **Notes:** "Previous" changed 2026-10-13 at the user's request: it used to restart the current song once more than 3 seconds had played, which needed a second click to go back. The queue comes from `playList(songIds, start)`; the album, artist, favorites and playlist views will call the same function in their phases (tested from the Songs view now). Auto-advance never prompts for permission (no click to prompt from): songs from folders without access are skipped with a message.
 

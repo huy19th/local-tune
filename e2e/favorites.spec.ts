@@ -66,6 +66,9 @@ test.describe('REQ-FAV-002: Favorites view', () => {
     const queue = page.getByRole('complementary', { name: 'Queue' })
     await expect(queue.getByRole('listitem')).toHaveText([/Upper Case Extension/, /Sunrise/, /Morning/])
     await expect(queue.locator('[aria-current="true"]')).toContainText('Sunrise')
+    // The queue panel covers the right of the page.
+    await queue.getByRole('button', { name: 'Close queue' }).click()
+    await expect(queue).toBeHidden()
 
     await favoriteList(page).getByRole('button', { name: 'Favorite Sunrise' }).click()
     await expect(rows).toHaveText([/Upper Case Extension/, /Morning/])
