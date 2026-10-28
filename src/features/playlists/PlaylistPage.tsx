@@ -1,32 +1,17 @@
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core'
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
-import type { SongRecord } from '../../db/schema'
-import { Cover, CoverMosaic } from '../../ui/Cover'
+import { CoverMosaic } from '../../ui/Cover'
 import { ConfirmDialog, NameDialog } from '../../ui/Dialog'
-import { formatDuration } from '../../ui/format'
-import { CloseIcon, DragIcon, PlayIcon } from '../../ui/icons'
-import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
+import { CloseIcon, PlayIcon } from '../../ui/icons'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { fileNameOf, playSkippingUnavailable, useIsIdUnavailable } from '../library/helpers'
 import { useAlbumByKey, useLibrary } from '../library/store'
-import { albumColumn, artistColumn, columnClass, songTableStyle } from '../library/songColumns'
-import { PlayButton, SongTableHeader } from '../library/TrackList'
-import { usePlayer } from '../player/player'
+import { albumColumn, isPlaceholder, type ListSong } from '../library/songColumns'
+import { SongList } from '../library/SongList'
 import { playlistCoverIds, playlistsStore, playlistSummary, usePlaylists } from './store'
 
-const COLUMNS = [artistColumn, albumColumn]
+const COLUMNS = [albumColumn]
 
 /**
  * One playlist: its picture, songs in order (drag to reorder, remove), count and total length, play, rename and
@@ -46,12 +31,15 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
   const albumByKey = useAlbumByKey()
   const isUnavailable = useIsIdUnavailable()
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
-  const listRef = useRef<HTMLOListElement>(null)
-  useScrollbarWidth(listRef)
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  // The list's "Select" button goes with the page's action buttons.
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
+  const songs = useMemo<ListSong[]>(
+    () =>
+      (playlist?.songIds ?? []).map(
+        // Before the index loads, a song missing from it may still exist: don't call it missing yet.
+        (id) => songById.get(id) ?? { id, placeholder: songsLoaded ? 'missing' : 'loading' },
+      ),
+    [playlist, songById, songsLoaded],
   )
 
   if (!playlist) {
@@ -65,11 +53,6 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
   }
 
   const { songIds } = playlist
-  const play = (index?: number) => playSkippingUnavailable(songIds, isUnavailable, index)
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return
-    void playlistsStore.getState().move(playlist.id, songIds.indexOf(String(active.id)), songIds.indexOf(String(over.id)))
-  }
 
   return (
     <section className="detail-page list-page" aria-labelledby="playlist-heading">
@@ -82,8 +65,13 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
           <p className="detail-meta muted" data-testid="playlist-summary">
             {playlistSummary(playlist, songById)}
           </p>
-          <div className="detail-actions">
-            <button type="button" className="primary play-all" disabled={songIds.length === 0} onClick={() => play()}>
+          <div className="detail-actions" ref={setToolbar}>
+            <button
+              type="button"
+              className="primary play-all"
+              disabled={songIds.length === 0}
+              onClick={() => playSkippingUnavailable(songIds, isUnavailable)}
+            >
               <PlayIcon size={18} /> Play
             </button>
             <button type="button" onClick={() => setDialog('rename')}>
@@ -96,33 +84,38 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
         </div>
       </header>
 
-      {songIds.length === 0 ? (
-        <p className="muted">
-          This playlist is empty. Add songs with “Add to playlist” in Songs, on an album or artist page, or in Favorites.
-        </p>
-      ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          <SortableContext items={songIds} strategy={verticalListSortingStrategy}>
-            <div className="song-table" style={songTableStyle(['24px', '36px'], COLUMNS)}>
-              <SongTableHeader leading={['', '']} columns={COLUMNS} />
-              <ol className="track-list" aria-label="Playlist songs" ref={listRef}>
-                {songIds.map((songId, index) => (
-                  <PlaylistRow
-                    key={songId}
-                    playlistId={playlist.id}
-                    songId={songId}
-                    song={songById.get(songId)}
-                    // Before the index loads, a song missing from it may still exist: don't call it missing yet.
-                    missing={songsLoaded && !songById.has(songId)}
-                    unavailable={isUnavailable(songId)}
-                    onPlay={() => play(index)}
-                  />
-                ))}
-              </ol>
-            </div>
-          </SortableContext>
-        </DndContext>
-      )}
+      <SongList
+        key={playlist.id}
+        toolbar={toolbar}
+        songs={songs}
+        label="Playlist songs"
+        columns={COLUMNS}
+        empty={
+          <p className="muted">
+            This playlist is empty. Add songs with “Add to playlist” in Songs, on an album or artist page, or in Favorites.
+          </p>
+        }
+        onMove={(from, to) => void playlistsStore.getState().move(playlist.id, from, to)}
+        // Songs that can't play right now are left out of the queue (REQ-PL-003).
+        onPlay={(ids, index) => playSkippingUnavailable(ids, isUnavailable, index)}
+        rowActions={(song) => {
+          const title = isPlaceholder(song) ? fileNameOf(song.id) : song.title
+          return (
+            <span className="song-actions">
+              {!isPlaceholder(song) && <FavoriteButton songId={song.id} title={song.title} />}
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Remove ${title} from playlist`}
+                title="Remove from playlist"
+                onClick={() => void playlistsStore.getState().removeSong(playlist.id, song.id)}
+              >
+                <CloseIcon size={18} />
+              </button>
+            </span>
+          )
+        }}
+      />
 
       {dialog === 'rename' && (
         <NameDialog
@@ -149,88 +142,5 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
         />
       )}
     </section>
-  )
-}
-
-function PlaylistRow({
-  playlistId,
-  songId,
-  song,
-  missing,
-  unavailable,
-  onPlay,
-}: {
-  playlistId: string
-  songId: string
-  song: SongRecord | undefined
-  missing: boolean
-  unavailable: boolean
-  onPlay: () => void
-}) {
-  const current = usePlayer((s) => s.index >= 0 && s.queue[s.index] === songId)
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: songId })
-  const title = song?.title ?? fileNameOf(songId)
-
-  return (
-    <li
-      ref={setNodeRef}
-      className={`song-row playlist-row-item${current ? ' current' : ''}${unavailable ? ' unavailable' : ''}${isDragging ? ' dragging' : ''}`}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      aria-current={current ? 'true' : undefined}
-      onDoubleClick={missing ? undefined : onPlay}
-      title={missing ? 'No longer in your library' : unavailable ? 'Its folder needs access — play to restore it' : undefined}
-    >
-      <span className="song-select">
-        <button
-          type="button"
-          ref={setActivatorNodeRef}
-          className="icon-button drag-handle"
-          aria-label={`Reorder ${title}`}
-          {...attributes}
-          {...listeners}
-        >
-          <DragIcon size={16} />
-        </button>
-      </span>
-      <span className="song-play">
-        <PlayButton
-          title={title}
-          current={current}
-          unavailable={unavailable && !missing}
-          disabled={missing}
-          onPlay={onPlay}
-        />
-      </span>
-      <span className="col-title">
-        <Cover coverId={song?.coverId} size={36} />
-        <span className="song-title">{title}</span>
-      </span>
-      {missing || !song ? (
-        <>
-          <span className="col-artist muted">{missing ? 'Not in your library' : ''}</span>
-          <span className={columnClass(albumColumn)} />
-        </>
-      ) : (
-        COLUMNS.map((c) => (
-          <span key={c.key} className={columnClass(c)}>
-            {c.render(song)}
-          </span>
-        ))
-      )}
-      <span className="col-duration muted">{formatDuration(song?.duration)}</span>
-      <span className="song-actions">
-        {song && <FavoriteButton songId={song.id} title={song.title} />}
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={`Remove ${title} from playlist`}
-          title="Remove from playlist"
-          onClick={() => void playlistsStore.getState().removeSong(playlistId, songId)}
-        >
-          <CloseIcon size={18} />
-        </button>
-      </span>
-      {unavailable && <span className="visually-hidden">{missing ? '(not in your library)' : '(needs access)'}</span>}
-    </li>
   )
 }

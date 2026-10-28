@@ -167,6 +167,15 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
     await playlistSongs(page).getByRole('button', { name: 'Remove Morning from playlist' }).click()
     await expect(rows).toHaveText([/Sunrise/, /Noon/, /Dusk/])
 
+    // Sorted, the songs can't be dragged; a third click on the header restores the playlist's order.
+    const byTitle = page.getByRole('button', { name: 'Sort by title' })
+    await byTitle.click()
+    await expect(rows).toHaveText([/Dusk/, /Noon/, /Sunrise/])
+    await expect(playlistSongs(page).getByRole('button', { name: /^Reorder / })).toHaveCount(0)
+    await byTitle.click()
+    await byTitle.click()
+    await expect(rows).toHaveText([/Sunrise/, /Noon/, /Dusk/])
+
     // Keyboard drag: pick up, move down twice, drop. dnd-kit starts listening for keys a moment after pick-up.
     await playlistSongs(page).getByRole('button', { name: 'Reorder Sunrise' }).focus()
     for (const key of ['Space', 'ArrowDown', 'ArrowDown', 'Space']) {
@@ -175,7 +184,8 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
     }
     await expect(rows).toHaveText([/Noon/, /Dusk/, /Sunrise/])
 
-    // Mouse drag: Sunrise back above Noon.
+    // Mouse drag: Sunrise back above Noon. Its handle still has keyboard focus from the keyboard drag; let go of it.
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
     const handle = playlistSongs(page).getByRole('button', { name: 'Reorder Sunrise' })
     const target = rows.filter({ hasText: 'Noon' })
     const from = (await handle.boundingBox())!
@@ -185,6 +195,9 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
     await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 10 })
     await page.mouse.up()
     await expect(rows).toHaveText([/Sunrise/, /Noon/, /Dusk/])
+    // The handle keeps mouse focus after the drop, but the row's buttons hide once the pointer leaves it.
+    await page.mouse.move(0, 0)
+    await expect(playlistSongs(page).getByRole('button', { name: 'Remove Sunrise from playlist' })).toHaveCSS('opacity', '0')
 
     await expect.poll(async () => (await storedPlaylists(page))[0]!.files).toEqual(['01 - Sunrise.mp3', '03 - Noon.flac', '04 - Dusk.wav'])
     await page.reload()

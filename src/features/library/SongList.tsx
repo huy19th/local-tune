@@ -1,0 +1,523 @@
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { createPortal } from 'react-dom'
+import { navigationStore } from '../../app/navigation'
+import type { SongRecord } from '../../db/schema'
+import { Cover } from '../../ui/Cover'
+import { formatDuration } from '../../ui/format'
+import { CheckIcon, ClockIcon, DragIcon, LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
+import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
+import { FavoriteButton } from '../favorites/FavoriteButton'
+import { playerStore, usePlayer } from '../player/player'
+import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
+import { openBatchTagEditor } from '../tags/editor'
+import { artistKeyOf } from './grouping'
+import { fileNameOf, useIsUnavailable } from './helpers'
+import { columnClass, isPlaceholder, songTableStyle, type ListSong, type TrackColumn } from './songColumns'
+import { sortSongs, type SortKey } from './sort'
+import { SongMenu } from './SongMenu'
+
+export interface SongSort {
+  key: SortKey
+  descending: boolean
+}
+
+const ROW_HEIGHT = 68
+
+/** Sorted songs; placeholders, having nothing to sort by, go last. Without a sort, the given order. */
+function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly ListSong[] {
+  if (!sort) return songs
+  const records = songs.filter((s): s is SongRecord => !isPlaceholder(s))
+  return [...sortSongs(records, sort.key, sort.descending), ...songs.filter(isPlaceholder)]
+}
+
+/**
+ * The song list of every page (Songs, Favorites, album, artist, playlist), in one form: play button (or track
+ * number), cover, title with the artists under it, the page's columns, duration and row actions. Headers sort
+ * the list; the "Select" button turns on row selection (shift-click for a range) with "Add to playlist" and, for
+ * two or more songs, "Edit tags". Artist and album names open their pages. Highlights the current song and
+ * marks unavailable ones. Playing a song plays the list in its shown order from that song on.
+ *
+ * Long lists (`virtual`) render only the rows in view, in their own scroll area. Lists with an order of their
+ * own (no `defaultSort`) keep it until a header is clicked, and a third click on a header restores it; with
+ * `onMove` its rows can then be dragged to reorder them.
+ *
+ * @requirement REQ-LIB-004
+ * @requirement REQ-LIB-005
+ * @requirement REQ-LIB-006
+ * @requirement REQ-SRC-003
+ * @requirement REQ-FAV-001
+ * @requirement REQ-PL-002
+ * @requirement REQ-TAG-004
+ * @requirement REQ-UI-003
+ * @see docs/srs/02-library.md
+ * @see docs/srs/05-playlists.md
+ * @see docs/srs/06-tags.md
+ * @see docs/srs/07-ui.md
+ */
+export function SongList({
+  songs,
+  label,
+  columns,
+  trackNumbers = false,
+  defaultSort = null,
+  virtual = false,
+  filter,
+  summary,
+  toolbar,
+  empty,
+  children,
+  onMove,
+  onPlay = (songIds, index) => void playerStore.getState().playList(songIds, index),
+  rowActions = (song) => (isPlaceholder(song) ? <span className="song-actions" /> : <SongActions song={song} />),
+}: {
+  songs: readonly ListSong[]
+  /** Accessible name of the list. */
+  label: string
+  /** Columns between the title and the duration (e.g. album, disc). */
+  columns: readonly TrackColumn[]
+  /** Track number in place of the play button (album pages). */
+  trackNumbers?: boolean
+  /** The starting sort; without one the list starts in the given order. */
+  defaultSort?: SongSort | null
+  /** Renders only the rows in view, in a scroll area of its own: for lists of any length. */
+  virtual?: boolean
+  /** The search the songs are filtered by (REQ-LIB-007); a new one starts a virtual list at the top. */
+  filter?: string
+  /** Before the "Select" button, e.g. the song count. */
+  summary?: ReactNode
+  /**
+   * Where the "Select" button and the selection toolbar go, e.g. a detail page's action buttons (null until
+   * it mounts); by default a row above the list, after `summary`.
+   */
+  toolbar?: HTMLElement | null
+  /** Shown instead of the list when there are no songs. */
+  empty?: ReactNode
+  /** Shown between the "Select" button and the list, e.g. notices. */
+  children?: ReactNode
+  /** Moves a song within the given order (drag and drop), offered while the list is in that order. */
+  onMove?: (from: number, to: number) => void
+  /** Plays the shown songs from `index`; by default queues them all. */
+  onPlay?: (songIds: string[], index: number) => void
+  /** The row's action buttons; by default favorite and "More options". */
+  rowActions?: (song: ListSong) => ReactNode
+}) {
+  const currentId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
+  const isUnavailable = useIsUnavailable()
+  const [sort, setSort] = useState<SongSort | null>(defaultSort)
+  const sorted = useMemo(() => sortList(songs, sort), [songs, sort])
+  const sortedIds = useMemo(() => sorted.map((s) => s.id), [sorted])
+  const toggleSort = (key: SortKey) =>
+    setSort((current) => {
+      if (current?.key !== key) return { key, descending: false }
+      if (!current.descending) return { key, descending: true }
+      // A list with an order of its own (album, playlist...) goes back to it.
+      return defaultSort ? { key, descending: false } : null
+    })
+
+  // Selected songs (REQ-PL-002: add a selection of several songs to a playlist). The checkboxes show only
+  // in selection mode; shift-click selects a range.
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const anchor = useRef<number | null>(null)
+  const selectedSongs = useMemo(
+    () => sorted.filter((s): s is SongRecord => !isPlaceholder(s) && selected.has(s.id)),
+    [sorted, selected],
+  )
+  const toggleSelecting = () => {
+    if (selecting) setSelected(new Set())
+    anchor.current = null
+    setSelecting(!selecting)
+  }
+  const toggleSelected = (index: number, range: boolean) => {
+    const song = sorted[index]!
+    const next = new Set(selected)
+    if (range && anchor.current !== null) {
+      const [from, to] = [Math.min(anchor.current, index), Math.max(anchor.current, index)]
+      for (const s of sorted.slice(from, to + 1)) if (!isPlaceholder(s)) next.add(s.id)
+    } else if (next.has(song.id)) next.delete(song.id)
+    else next.add(song.id)
+    anchor.current = index
+    setSelected(next)
+  }
+
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLOListElement>(null)
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns fresh functions each render
+  const virtualizer = useVirtualizer({
+    count: virtual ? sorted.length : 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 10,
+  })
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+  }, [filter])
+  useScrollbarWidth(scrollRef)
+  useScrollbarWidth(listRef)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  // Dragging reorders the given order, so it's offered only while the list shows it.
+  const draggable = onMove !== undefined && sort === null
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!onMove || !over || active.id === over.id) return
+    onMove(sortedIds.indexOf(String(active.id)), sortedIds.indexOf(String(over.id)))
+  }
+
+  const renderRow = (index: number, style?: CSSProperties) => {
+    const song = sorted[index]!
+    const props: SongRowProps = {
+      song,
+      columns,
+      trackNumbers,
+      current: song.id === currentId,
+      unavailable: isPlaceholder(song) || isUnavailable(song),
+      selection: selecting ? { selected: selected.has(song.id), onToggle: (range) => toggleSelected(index, range) } : undefined,
+      onPlay: () => onPlay(sortedIds, index),
+      actions: rowActions(song),
+      style,
+    }
+    if (draggable) return <SortableSongRow key={song.id} {...props} />
+    return <SongRow key={song.id} {...props} dragHandle={onMove ? null : undefined} />
+  }
+
+  const leadHeader = trackNumbers ? '#' : ''
+  const table = (
+    <div className="song-table" style={songTableStyle(onMove ? ['24px', '36px'] : ['36px'], columns)}>
+      <div className="song-row song-header" role="presentation">
+        {onMove && <span />}
+        <span className="col-lead">{leadHeader}</span>
+        <SortButton className="col-title" label="Title" sortKey="title" sort={sort} onSort={toggleSort} />
+        {columns.map((c) =>
+          c.sortKey ? (
+            <SortButton key={c.key} className={columnClass(c)} label={c.label} sortKey={c.sortKey} sort={sort} onSort={toggleSort} />
+          ) : (
+            <span key={c.key} className={columnClass(c)}>
+              {c.label}
+            </span>
+          ),
+        )}
+        <SortButton
+          className="col-duration"
+          label="Duration"
+          icon={<ClockIcon size={16} />}
+          sortKey="duration"
+          sort={sort}
+          onSort={toggleSort}
+        />
+        <span />
+      </div>
+      {virtual ? (
+        <div className="song-scroll" ref={scrollRef}>
+          <ul aria-label={label} className="song-list" style={{ height: virtualizer.getTotalSize() }}>
+            {virtualizer
+              .getVirtualItems()
+              .map((item) => renderRow(item.index, { transform: `translateY(${item.start}px)`, height: ROW_HEIGHT }))}
+          </ul>
+        </div>
+      ) : (
+        <ol aria-label={label} className="track-list" ref={listRef}>
+          {sorted.map((_, index) => renderRow(index))}
+        </ol>
+      )}
+    </div>
+  )
+
+  const selectionControls = songs.length > 0 && (
+    <>
+      <button type="button" className="outline-button" aria-pressed={selecting} onClick={toggleSelecting}>
+        <CheckIcon size={16} />
+        {selecting ? 'Done' : 'Select'}
+      </button>
+      {selectedSongs.length > 0 && (
+        <div className="selection-bar" role="toolbar" aria-label="Selected songs">
+          <span>{selectedSongs.length.toLocaleString()} selected</span>
+          <AddToPlaylistMenu songIds={selectedSongs.map((s) => s.id)} label="Add to playlist" variant="button" />
+          {selectedSongs.length > 1 && (
+            <button type="button" onClick={() => void openBatchTagEditor(selectedSongs)}>
+              Edit tags
+            </button>
+          )}
+          <button type="button" onClick={() => setSelected(new Set())}>
+            Clear selection
+          </button>
+        </div>
+      )}
+    </>
+  )
+
+  return (
+    <>
+      {toolbar !== undefined
+        ? toolbar && createPortal(selectionControls, toolbar)
+        : (summary !== undefined || songs.length > 0) && (
+            <div className="song-summary">
+              {summary}
+              {selectionControls}
+            </div>
+          )}
+
+      {children}
+
+      {songs.length === 0 ? (
+        empty
+      ) : onMove ? (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext items={sortedIds} strategy={verticalListSortingStrategy}>
+            {table}
+          </SortableContext>
+        </DndContext>
+      ) : (
+        table
+      )}
+    </>
+  )
+}
+
+/** A column header that sorts the list; one with an icon shows the icon instead of its label, which becomes its tooltip. */
+function SortButton({
+  className,
+  label,
+  icon,
+  sortKey,
+  sort,
+  onSort,
+}: {
+  className: string
+  label: string
+  icon?: ReactNode
+  sortKey: SortKey
+  sort: SongSort | null
+  onSort: (key: SortKey) => void
+}) {
+  const active = sort?.key === sortKey
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={`Sort by ${label.toLowerCase()}`}
+      aria-pressed={active}
+      title={icon ? label : undefined}
+      onClick={() => onSort(sortKey)}
+    >
+      {icon ?? label}
+      {active && <span aria-hidden="true">{sort.descending ? ' ↓' : ' ↑'}</span>}
+    </button>
+  )
+}
+
+interface SongRowProps {
+  song: ListSong
+  columns: readonly TrackColumn[]
+  trackNumbers: boolean
+  current: boolean
+  unavailable: boolean
+  /** Set in selection mode: the checkbox takes the play button's place, so the columns don't move. */
+  selection?: { selected: boolean; onToggle: (range: boolean) => void }
+  onPlay: () => void
+  actions: ReactNode
+  style?: CSSProperties
+  /** The drag handle cell of a reorderable list: the handle, or null while the list is sorted. */
+  dragHandle?: ReactNode
+  rowRef?: Ref<HTMLLIElement>
+  dragging?: boolean
+}
+
+function SortableSongRow(props: SongRowProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: props.song.id,
+  })
+  const title = isPlaceholder(props.song) ? fileNameOf(props.song.id) : props.song.title
+  return (
+    <SongRow
+      {...props}
+      rowRef={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      dragging={isDragging}
+      dragHandle={
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          className="icon-button drag-handle"
+          aria-label={`Reorder ${title}`}
+          {...attributes}
+          {...listeners}
+        >
+          <DragIcon size={16} />
+        </button>
+      }
+    />
+  )
+}
+
+function SongRow({
+  song,
+  columns,
+  trackNumbers,
+  current,
+  unavailable,
+  selection,
+  onPlay,
+  actions,
+  style,
+  dragHandle,
+  rowRef,
+  dragging,
+}: SongRowProps) {
+  const record = isPlaceholder(song) ? undefined : song
+  const missing = isPlaceholder(song) && song.placeholder === 'missing'
+  const title = record?.title ?? fileNameOf(song.id)
+  // Artist pages group by the artist tag (REQ-LIB-006).
+  const openArtist = (artist: string) =>
+    navigationStore.getState().open({ view: 'Artists', artistKey: artistKeyOf(artist) })
+  const classes = ['song-row', current && 'current', unavailable && 'unavailable', selection?.selected && 'selected']
+  if (dragHandle !== undefined) classes.push('reorderable-row', dragging && 'dragging')
+
+  return (
+    <li
+      ref={rowRef}
+      className={classes.filter(Boolean).join(' ')}
+      style={style}
+      aria-current={current ? 'true' : undefined}
+      onDoubleClick={missing ? undefined : onPlay}
+      title={missing ? 'No longer in your library' : unavailable ? 'Its folder needs access — play to restore it' : undefined}
+    >
+      {dragHandle !== undefined && <span className="song-select">{dragHandle}</span>}
+      {selection ? (
+        <span className="song-select">
+          {record && (
+            <input
+              type="checkbox"
+              aria-label={`Select ${title}`}
+              checked={selection.selected}
+              // Handled on click, which carries the Shift key; onChange alone can't tell a range.
+              onChange={() => {}}
+              onClick={(e) => selection.onToggle(e.shiftKey)}
+              onDoubleClick={(e) => e.stopPropagation()}
+            />
+          )}
+        </span>
+      ) : (
+        <span className="song-play">
+          {trackNumbers && (
+            <span className="track-number muted" aria-hidden="true">
+              {record?.track ?? ''}
+            </span>
+          )}
+          <PlayButton title={title} current={current} unavailable={unavailable && !missing} disabled={missing} onPlay={onPlay} />
+        </span>
+      )}
+      <span className="col-title">
+        <Cover coverId={record?.coverId} size={45} />
+        <span className="song-text">
+          <span className="song-title">{title}</span>
+          {record ? (
+            <button
+              type="button"
+              className="song-link song-artist muted"
+              onClick={() => openArtist(record.artist)}
+              onDoubleClick={(e) => e.stopPropagation()}
+            >
+              {record.artists?.join(', ') ?? record.artist}
+            </button>
+          ) : (
+            <span className="song-artist muted">{missing ? 'Not in your library' : ''}</span>
+          )}
+        </span>
+      </span>
+      {columns.map((c) => (
+        <span key={c.key} className={columnClass(c)}>
+          {record && c.render(record)}
+        </span>
+      ))}
+      <span className="col-duration muted">{formatDuration(record?.duration)}</span>
+      {actions}
+      {unavailable && <span className="visually-hidden">{missing ? '(not in your library)' : '(needs access)'}</span>}
+    </li>
+  )
+}
+
+/**
+ * A row's play button, shown on hover or keyboard focus (a lock, always shown, when its folder needs access).
+ * While the row's song plays it shows an equalizer, and a pause button on hover; once paused it hides again,
+ * and playing it resumes the song instead of restarting it.
+ *
+ * @requirement REQ-PLAY-001
+ * @see docs/srs/03-playback.md
+ */
+export function PlayButton({
+  title,
+  current,
+  unavailable,
+  disabled,
+  onPlay,
+}: {
+  title: string
+  current: boolean
+  unavailable: boolean
+  disabled?: boolean
+  onPlay: () => void
+}) {
+  const status = usePlayer((s) => (current && !unavailable ? s.status : undefined))
+  const togglePlay = () => playerStore.getState().togglePlay()
+  if (status === 'playing')
+    return (
+      <button type="button" className="icon-button is-playing" aria-label={`Pause ${title}`} onClick={togglePlay}>
+        <EqualizerIcon />
+        <PauseIcon size={16} />
+      </button>
+    )
+  return (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={`Play ${title}`}
+      disabled={disabled}
+      onClick={status === 'paused' ? togglePlay : onPlay}
+    >
+      {unavailable ? <LockIcon size={16} /> : <PlayIcon size={16} />}
+    </button>
+  )
+}
+
+function EqualizerIcon() {
+  return (
+    <span className="equalizer" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </span>
+  )
+}
+
+/**
+ * Row actions shared by the song lists: favorite toggle and the "More options" menu (play next, add to queue,
+ * add to playlist, edit tags).
+ *
+ * @requirement REQ-FAV-001
+ * @requirement REQ-LIB-004
+ * @see docs/srs/04-favorites.md
+ * @see docs/srs/02-library.md
+ */
+export function SongActions({ song }: { song: SongRecord }) {
+  return (
+    <span className="song-actions">
+      <FavoriteButton songId={song.id} title={song.title} />
+      <SongMenu song={song} />
+    </span>
+  )
+}

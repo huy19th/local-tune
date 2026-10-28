@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import { Cover } from '../../ui/Cover'
@@ -10,8 +11,8 @@ import { openBatchTagEditor } from '../tags/editor'
 import { artistKeyOf } from './grouping'
 import { useAlbums, useArtists } from './store'
 import { playSongs } from './helpers'
-import { artistColumn, type TrackColumn } from './songColumns'
-import { TrackList } from './TrackList'
+import type { TrackColumn } from './songColumns'
+import { SongList } from './SongList'
 
 /**
  * One album: cover, name, artist, songs in disc + track order, and icon buttons to play / pause the album, add it
@@ -27,6 +28,8 @@ import { TrackList } from './TrackList'
  */
 export function AlbumPage({ albumKey }: { albumKey: string }) {
   const album = useAlbums().find((a) => a.key === albumKey)
+  // The list's "Select" button goes with the page's action buttons.
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
   const artists = useArtists()
   const currentId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
   const status = usePlayer((s) => s.status)
@@ -84,7 +87,7 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
               {formatDuration(duration)}
             </span>
           </p>
-          <div className="detail-actions">
+          <div className="detail-actions" ref={setToolbar}>
             <button
               type="button"
               className="icon-button play-button detail-play"
@@ -117,11 +120,14 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
         </div>
       </header>
 
-      <TrackList
+      <SongList
+        key={album.key}
+        toolbar={toolbar}
         songs={album.songs}
         label="Album songs"
+        trackNumbers
         // Disc number only on multi-disc albums.
-        columns={discs > 1 ? [artistColumn, discColumn] : [artistColumn]}
+        columns={discs > 1 ? [discColumn] : []}
       />
     </section>
   )

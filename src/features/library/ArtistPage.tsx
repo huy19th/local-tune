@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { BackButton } from '../../app/BackButton'
 import { PlayIcon } from '../../ui/icons'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
@@ -7,7 +8,7 @@ import { artistKeyOf } from './grouping'
 import { useArtists } from './store'
 import { countsOf, playSongs } from './helpers'
 import { albumColumn } from './songColumns'
-import { TrackList } from './TrackList'
+import { SongList } from './SongList'
 
 /**
  * One artist: their albums and songs, "Play all", "Add to playlist" and "Edit tags" (all their songs).
@@ -19,6 +20,8 @@ import { TrackList } from './TrackList'
  */
 export function ArtistPage({ artistKey }: { artistKey: string }) {
   const artist = useArtists().find((a) => a.key === artistKey)
+  // The list's "Select" button goes with the page's action buttons.
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
 
   if (!artist) {
     return (
@@ -38,7 +41,7 @@ export function ArtistPage({ artistKey }: { artistKey: string }) {
           <span className="detail-kind muted">Artist</span>
           <h1 id="artist-heading">{artist.name}</h1>
           <p className="detail-meta muted">{countsOf(artist.albums.length, artist.songs.length)}</p>
-          <div className="detail-actions">
+          <div className="detail-actions" ref={setToolbar}>
             <button type="button" className="primary play-all" onClick={() => playSongs(artist.songs)}>
               <PlayIcon size={18} /> Play all
             </button>
@@ -65,7 +68,7 @@ export function ArtistPage({ artistKey }: { artistKey: string }) {
       </ul>
 
       <h2>Songs</h2>
-      <TrackList songs={artist.songs} label="Artist songs" columns={[albumColumn]} showCover />
+      <SongList key={artist.key} toolbar={toolbar} songs={artist.songs} label="Artist songs" columns={[albumColumn]} />
     </section>
   )
 }

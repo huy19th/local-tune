@@ -82,13 +82,31 @@ test.describe('REQ-LIB-005: Albums view', () => {
 
   test('goes from an album to its artist and back', async ({ page }) => {
     await albumGrid(page).getByRole('button', { name: /First Light/ }).click()
-    await page.getByRole('button', { name: 'The Test Tones' }).click()
+    await page.locator('.detail-header').getByRole('button', { name: 'The Test Tones' }).click()
     await expect(page.getByRole('heading', { name: 'The Test Tones', level: 1 })).toBeVisible()
     await expect(nav(page).getByRole('button', { name: 'Artists' })).toHaveAttribute('aria-current', 'page')
     await page.getByRole('button', { name: '← Back' }).click()
     await expect(page.getByRole('heading', { name: 'First Light', level: 1 })).toBeVisible()
     await page.getByRole('button', { name: '← Back' }).click()
     await expect(albumGrid(page)).toBeVisible()
+  })
+
+  test('sorts and selects album songs like the Songs view, and goes back to track order', async ({ page }) => {
+    await albumGrid(page).getByRole('button', { name: /First Light/ }).click()
+    const list = page.getByRole('list', { name: 'Album songs' })
+    const songs = list.getByRole('listitem')
+    await page.getByRole('button', { name: 'Sort by title' }).click()
+    await expect(songs).toHaveText([/Dusk/, /Morning/, /Noon/, /Sunrise/])
+    await page.getByRole('button', { name: 'Sort by title' }).click()
+    await expect(songs).toHaveText([/Sunrise/, /Noon/, /Morning/, /Dusk/])
+    // A third click restores the album's own order.
+    await page.getByRole('button', { name: 'Sort by title' }).click()
+    await expect(songs).toHaveText([/Sunrise/, /Morning/, /Noon/, /Dusk/])
+
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await list.getByRole('checkbox', { name: 'Select Sunrise' }).click()
+    await list.getByRole('checkbox', { name: 'Select Noon' }).click({ modifiers: ['Shift'] })
+    await expect(page.getByRole('toolbar', { name: 'Selected songs' })).toContainText('3 selected')
   })
 })
 

@@ -237,6 +237,10 @@ test.describe('REQ-PLAY-007, REQ-PLAY-008: reorder and remove songs in the queue
     await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 10 })
     await page.mouse.up()
     await expect(queueTitles(page)).toHaveText(['Sunrise', 'Noon', 'Dusk', 'Morning'])
+    // The handle keeps mouse focus after the drop, but its buttons hide once the pointer leaves the row.
+    await page.mouse.move(0, 0)
+    await expect(handle).toHaveCSS('opacity', '0')
+    await expect(queue(page).getByRole('button', { name: 'Remove Noon from queue' })).toHaveCSS('opacity', '0')
     await page.waitForTimeout(100) // dnd-kit swallows clicks for 50 ms after a drop
 
     await expect(nowPlaying(page)).toHaveText('Sunrise')

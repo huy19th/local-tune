@@ -11,7 +11,7 @@ are still an idea in the Feature Tracker.
 ### REQ-PLAY-001: Play a song
 
 **Status:** Tested
-**Implementation:** `src/features/player/store.ts → createPlayerStore()`, `src/features/player/player.ts → playerStore`, `src/features/player/PlayerBar.tsx → PlayerBar`, `src/platform/fs.ts → getFileAt()`, `src/features/library/TrackList.tsx → PlayButton`
+**Implementation:** `src/features/player/store.ts → createPlayerStore()`, `src/features/player/player.ts → playerStore`, `src/features/player/PlayerBar.tsx → PlayerBar`, `src/platform/fs.ts → getFileAt()`, `src/features/library/SongList.tsx → PlayButton`
 **Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
 
 **As a** listener

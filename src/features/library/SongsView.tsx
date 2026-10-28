@@ -4,7 +4,7 @@ import { useSearch, useSearchResults } from '../search/store'
 import { useSources } from '../sources/store'
 import { SongTable } from './SongTable'
 import { useLibrary } from './store'
-import { AddFolderPrompt } from './TrackList'
+import { AddFolderPrompt } from './AddFolderPrompt'
 
 /**
  * Every song in the library, filtered by the search bar.

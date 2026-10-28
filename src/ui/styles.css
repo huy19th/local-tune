@@ -164,7 +164,7 @@ input[type='range'] { accent-color: var(--accent); }
 /* The handle and remove button show on hover, and while a row has keyboard focus or is dragged; always on touch
    screens, which can't hover. */
 @media (hover: hover) {
-  .queue-entry:not(:hover, :focus-within, .dragging) :is(.drag-handle, .queue-remove) { opacity: 0; }
+  .queue-entry:not(:hover, :has(:focus-visible), .dragging) :is(.drag-handle, .queue-remove) { opacity: 0; }
 }
 .queue-entry[aria-current='true'] .queue-title { color: var(--accent); font-weight: 600; }
 
@@ -274,10 +274,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .songs-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .song-scroll { flex: 1; min-height: 0; overflow: auto; }
 .song-list { position: relative; list-style: none; margin: 0; padding: 0; }
-.song-row {
-  display: grid; grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1.4fr) 56px 76px;
-  align-items: center; gap: 12px; padding: 0 8px; border-radius: 6px;
-}
+.song-row { display: grid; align-items: center; gap: 12px; padding: 0 8px; border-radius: 6px; }
 .song-list .song-row { position: absolute; top: 0; left: 0; right: 0; }
 .song-row > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .song-row:not(.song-header):hover { background: var(--surface); }
@@ -295,7 +292,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .col-title { display: flex; align-items: center; gap: 10px; }
 .song-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .song-title, .song-artist { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.song-artist { font-size: 0.85rem; }
+/* Shrink to the name so only the name itself is hoverable and clickable, not the title's full width. */
+.song-artist { font-size: 0.85rem; align-self: flex-start; }
 /* Artist and album names in the song list open their pages. */
 .song-link {
   display: block; max-width: 100%; border: 0; background: transparent; padding: 0; text-align: left;
@@ -342,19 +340,19 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .link-button:hover { text-decoration: underline; }
 .play-all { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 999px; font-weight: 600; }
 
-/* Song tables on album, artist and playlist pages: the Songs view's rows, with per-table columns. */
+/* Song lists (SongList): the same rows on every page, with per-page columns. */
 .song-table { margin: 0 0 24px; }
 .song-table .song-row { grid-template-columns: var(--song-cols); }
 .song-table .song-header { margin-top: 0; }
 .track-list { list-style: none; margin: 0; padding: 0; }
-.track-list .song-row { height: 56px; }
-.song-header > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.track-list .song-row { height: 68px; }
+.song-header > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 .song-header .col-lead { text-align: center; }
 /* REQ-UI-003: on album and playlist pages only the song list scrolls, under a fixed header (like the Songs view). */
 .main:has(.list-page) { display: flex; flex-direction: column; overflow: hidden; }
 .list-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .list-page .detail-header { flex: none; }
-.list-page .song-table { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-bottom: 0; }
+.list-page .song-table, .songs-view .song-table { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-bottom: 0; }
 .list-page .track-list { flex: 1; min-height: 0; overflow: auto; }
 .col-disc { text-align: center; font-variant-numeric: tabular-nums; }
 .song-play { position: relative; display: flex; align-items: center; justify-content: center; }
@@ -398,8 +396,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 
 @media (max-width: 900px) {
-  .song-row { grid-template-columns: 36px minmax(0, 1fr) 56px 76px; }
-  .song-row .col-album { display: none; }
   .player-extras input { display: none; }
 }
 
@@ -411,8 +407,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .song-actions .icon-button { width: 32px; height: 32px; color: var(--muted); }
 .song-actions .icon-button:hover:not(:disabled) { color: var(--text); }
-/* Row actions show on hover / focus; a favorite's heart, and the button of an open menu, always show. */
-.song-row:not(.song-header, :hover, :focus-within) .song-actions .icon-button:not(.is-favorite, [aria-expanded='true']) { opacity: 0; }
+/* Row actions show on hover / keyboard focus (mouse focus left on a button, e.g. the drag handle after a drag,
+   doesn't count); a favorite's heart, and the button of an open menu, always show. */
+.song-row:not(.song-header, :hover, :has(:focus-visible)) .song-actions .icon-button:not(.is-favorite, [aria-expanded='true']) { opacity: 0; }
 .favorite-button.is-favorite, .favorite-button.is-favorite:hover:not(:disabled) { color: #e64980; }
 .now-playing .favorite-button { flex: none; color: var(--muted); }
 
@@ -519,8 +516,8 @@ button.danger { background: #e03131; border-color: #e03131; }
 
 .new-playlist { display: inline-flex; align-items: center; gap: 6px; }
 
-.playlist-row-item { position: relative; background: var(--bg); }
-.playlist-row-item.dragging { z-index: 1; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
+.reorderable-row { position: relative; background: var(--bg); }
+.reorderable-row.dragging { z-index: 1; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
 .drag-handle { width: 24px; height: 30px; border-radius: 4px; cursor: grab; color: var(--muted); touch-action: none; }
 .dragging .drag-handle { cursor: grabbing; }
 

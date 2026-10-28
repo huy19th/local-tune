@@ -8,7 +8,7 @@ import { useSearch, useSearchResults } from '../search/store'
 import { useSources } from '../sources/store'
 import { countsOf } from './helpers'
 import { useArtists, useLibrary } from './store'
-import { AddFolderPrompt } from './TrackList'
+import { AddFolderPrompt } from './AddFolderPrompt'
 
 /** Scroll position, kept while the user visits an album or artist page and comes back. */
 const scroll: { offset: number; filter?: string } = { offset: 0 }
