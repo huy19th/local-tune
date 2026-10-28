@@ -7,3 +7,8 @@ export function formatDuration(seconds: number | undefined): string {
   const s = String(total % 60).padStart(2, '0')
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
+
+/** "2 albums · 14 songs" */
+export function countsOf(albums: number, songs: number): string {
+  return `${albums} ${albums === 1 ? 'album' : 'albums'} · ${songs.toLocaleString()} ${songs === 1 ? 'song' : 'songs'}`
+}

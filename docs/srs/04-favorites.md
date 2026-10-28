@@ -7,7 +7,7 @@ Prefix ID: `REQ-FAV-*`
 ### REQ-FAV-001: Mark a song as favorite
 
 **Status:** Tested
-**Implementation:** `src/features/favorites/store.ts → createFavoritesStore(), useIsFavorite()`, `src/features/favorites/FavoriteButton.tsx → FavoriteButton`, `src/features/library/SongList.tsx → SongActions`, `src/features/library/SongsView.tsx → SongsView`, `src/features/player/PlayerBar.tsx → PlayerBar`
+**Implementation:** `src/features/favorites/store.ts → createFavoritesStore(), useIsFavorite()`, `src/features/favorites/FavoriteButton.tsx → FavoriteButton`, `src/features/song-list/SongList.tsx → SongActions`, `src/features/library/SongsView.tsx → SongsView`, `src/features/player/PlayerBar.tsx → PlayerBar`
 **Tests:** `src/features/favorites/store.test.ts`, `e2e/favorites.spec.ts`
 
 **As a** listener
@@ -27,7 +27,7 @@ Prefix ID: `REQ-FAV-*`
 ### REQ-FAV-002: Favorites view
 
 **Status:** Tested
-**Implementation:** `src/features/favorites/FavoritesView.tsx → FavoritesView`, `src/features/library/SongTable.tsx → SongTable`
+**Implementation:** `src/features/favorites/FavoritesView.tsx → FavoritesView`, `src/features/song-list/SongTable.tsx → SongTable`
 **Tests:** `e2e/favorites.spec.ts`
 
 **As a** listener

@@ -5,14 +5,13 @@ import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
 import { AddToQueueIcon, EditIcon, PauseIcon, PlayIcon } from '../../ui/icons'
 import { showToast } from '../../ui/toastStore'
-import { playerStore, usePlayer } from '../player/player'
+import { playerStore, playSongs, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
+import type { TrackColumn } from '../song-list/songColumns'
+import { SongList } from '../song-list/SongList'
 import { openBatchTagEditor } from '../tags/editor'
 import { artistKeyOf } from './grouping'
 import { useAlbums, useArtists } from './store'
-import { playSongs } from './helpers'
-import type { TrackColumn } from './songColumns'
-import { SongList } from './SongList'
 
 /**
  * One album: cover, name, artist, songs in disc + track order, and icon buttons to play / pause the album, add it

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { navigationStore } from '../../app/navigation'
 import type { SongRecord } from '../../db/schema'
-import type { SortKey } from './sort'
+import type { SortKey } from '../library/sort'
 
 /** Stands in for a playlist song that isn't in the library: it left it, or the library hasn't loaded yet. */
 export interface PlaceholderSong {

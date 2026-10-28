@@ -2,7 +2,7 @@ import { songFields } from '../search/match'
 import { NoResults } from '../search/NoResults'
 import { useSearch, useSearchResults } from '../search/store'
 import { useSources } from '../sources/store'
-import { SongTable } from './SongTable'
+import { SongTable } from '../song-list/SongTable'
 import { useLibrary } from './store'
 import { AddFolderPrompt } from './AddFolderPrompt'
 

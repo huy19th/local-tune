@@ -41,7 +41,8 @@ src/
 │   ├── player/        # REQ-PLAY-*: audio engine, queue, PlayerBar
 │   ├── favorites/     # REQ-FAV-*
 │   ├── playlists/     # REQ-PL-*
-│   └── tags/          # REQ-TAG-*: TagEditor form, tag writers
+│   ├── tags/          # REQ-TAG-*: TagEditor form, tag writers
+│   └── song-list/     # The song list every page shares: rows, columns, song menu, availability
 ├── workers/
 │   └── scan.worker.ts # Directory walk + metadata parsing off the main thread
 └── ui/                # Shared components: layout, nav, song row, empty states, dialogs
@@ -406,7 +407,7 @@ Favorites and playlists. `REQ-FAV-001`, `REQ-FAV-002`, `REQ-PL-001`, `REQ-PL-002
 - `src/features/favorites/` — `store.ts` (song ID → favorited-at; state first, then IndexedDB, so every heart updates at
   once), `FavoriteButton` (song rows and player bar), `FavoritesView` (the Songs view's list — same columns, sorting and
   selection; playing a favorite plays the favorites from that song on; songs no longer in the library named in a notice).
-  The Songs list moved into `src/features/library/SongTable.tsx` so both views share it (changed 2026-10-14 at the
+  The Songs list moved into `src/features/library/SongTable.tsx` (now `src/features/song-list/`) so both views share it (changed 2026-10-14 at the
   user's request, replacing "newest first", a sort menu and "Play all").
 - `src/features/playlists/` — `store.ts` (create / rename / delete with name checks, add / remove / move, the
   "added / already in" message), `AddToPlaylistMenu` (song row, album, artist, Songs selection; "New playlist…"),

@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import type { SongRecord } from '../../db/schema'
 import { HeartIcon } from '../../ui/icons'
-import { fileNameOf } from '../library/helpers'
-import { SongTable } from '../library/SongTable'
 import { useLibrary } from '../library/store'
 import { songFields } from '../search/match'
 import { NoResults } from '../search/NoResults'
 import { useSearch, useSearchResults } from '../search/store'
+import { fileNameOf } from '../song-list/availability'
+import { SongTable } from '../song-list/SongTable'
 import { favoritesStore, useFavorites } from './store'
 
 /**

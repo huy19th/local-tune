@@ -1,8 +1,9 @@
 import { useStore } from 'zustand'
-import { db } from '../../db/schema'
+import { db, type SongRecord } from '../../db/schema'
 import { getFileAt } from '../../platform/fs'
 import { libraryStore } from '../library/store'
 import { sourcesStore } from '../sources/store'
+import { queueSkippingUnavailable } from './queue'
 import { createPlayerStore, type PlayerState } from './store'
 
 /** One audio element for the whole app, kept in the page so the browser treats it as the media session. */
@@ -65,4 +66,15 @@ export function usePlayer<T>(selector: (state: PlayerState) => T): T {
 export function useCurrentSong() {
   const songId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
   return useStore(libraryStore, (s) => (songId ? s.songById.get(songId) : undefined))
+}
+
+/** Plays `songs` from `index` on, as the new queue (REQ-PLAY-002). */
+export function playSongs(songs: readonly SongRecord[], index = 0) {
+  void playerStore.getState().playList(songs.map((s) => s.id), index)
+}
+
+/** Plays a list, leaving unavailable songs out of the queue (REQ-PL-003). */
+export function playSkippingUnavailable(songIds: readonly string[], isUnavailable: (songId: string) => boolean, index?: number) {
+  const queue = queueSkippingUnavailable(songIds, isUnavailable, index)
+  void playerStore.getState().playList(queue.songIds, queue.start)
 }

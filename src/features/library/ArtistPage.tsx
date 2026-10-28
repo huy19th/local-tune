@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { BackButton } from '../../app/BackButton'
+import { countsOf } from '../../ui/format'
 import { PlayIcon } from '../../ui/icons'
+import { playSongs } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
+import { albumColumn } from '../song-list/songColumns'
+import { SongList } from '../song-list/SongList'
 import { openBatchTagEditor } from '../tags/editor'
 import { AlbumCard } from './AlbumsView'
 import { artistKeyOf } from './grouping'
 import { useArtists } from './store'
-import { countsOf, playSongs } from './helpers'
-import { albumColumn } from './songColumns'
-import { SongList } from './SongList'
 
 /**
  * One artist: their albums and songs, "Play all", "Add to playlist" and "Edit tags" (all their songs).

@@ -72,7 +72,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 ### REQ-LIB-004: Songs view
 
 **Status:** Tested
-**Implementation:** `src/features/library/SongsView.tsx → SongsView`, `src/features/library/SongTable.tsx → SongTable`, `src/features/library/sort.ts → sortSongs()`, `src/features/library/store.ts → loadSongs()`, `src/features/library/SongList.tsx → SongActions`, `src/features/library/SongMenu.tsx → SongMenu`, `src/ui/Menu.tsx → PopupMenu`
+**Implementation:** `src/features/library/SongsView.tsx → SongsView`, `src/features/song-list/SongTable.tsx → SongTable`, `src/features/library/sort.ts → sortSongs()`, `src/features/library/store.ts → loadSongs()`, `src/features/song-list/SongList.tsx → SongActions`, `src/features/song-list/SongMenu.tsx → SongMenu`, `src/ui/Menu.tsx → PopupMenu`
 **Tests:** `src/features/library/sort.test.ts`, `e2e/player.spec.ts`, `e2e/favorites.spec.ts`, `e2e/playlists.spec.ts`, `e2e/tags.spec.ts`
 
 **As a** listener
@@ -98,7 +98,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 ### REQ-LIB-005: Albums view
 
 **Status:** Tested
-**Implementation:** `src/features/library/grouping.ts → groupAlbums()`, `src/features/library/store.ts → useAlbums(), useAlbumByKey()`, `src/features/library/AlbumsView.tsx → AlbumsView, AlbumCard`, `src/ui/CardGrid.tsx → CardGrid, Card`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/library/SongList.tsx → SongList`, `src/app/navigation.ts → navigationStore`
+**Implementation:** `src/features/library/grouping.ts → groupAlbums()`, `src/features/library/store.ts → useAlbums(), useAlbumByKey()`, `src/features/library/AlbumsView.tsx → AlbumsView, AlbumCard`, `src/ui/CardGrid.tsx → CardGrid, Card`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/song-list/SongList.tsx → SongList`, `src/app/navigation.ts → navigationStore`
 **Tests:** `src/features/library/grouping.test.ts`, `e2e/albums-artists.spec.ts`
 
 **As a** listener
@@ -120,7 +120,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 ### REQ-LIB-006: Artists view
 
 **Status:** Tested
-**Implementation:** `src/features/library/grouping.ts → groupArtists()`, `src/features/library/store.ts → useArtists()`, `src/features/library/ArtistsView.tsx → ArtistsView`, `src/ui/CardGrid.tsx → CardGrid, Card`, `src/features/library/ArtistPage.tsx → ArtistPage`, `src/features/library/SongList.tsx → SongList`
+**Implementation:** `src/features/library/grouping.ts → groupArtists()`, `src/features/library/store.ts → useArtists()`, `src/features/library/ArtistsView.tsx → ArtistsView`, `src/ui/CardGrid.tsx → CardGrid, Card`, `src/features/library/ArtistPage.tsx → ArtistPage`, `src/features/song-list/SongList.tsx → SongList`
 **Tests:** `src/features/library/grouping.test.ts`, `e2e/albums-artists.spec.ts`
 
 **As a** listener
@@ -143,7 +143,7 @@ Counts are the albums and songs the artist appears on by this rule. Names are co
 ### REQ-LIB-007: Library search
 
 **Status:** Tested
-**Implementation:** `src/features/search/match.ts → filterBySearch(), normalize(), songFields, albumFields, artistFields, playlistFields`, `src/features/search/store.ts → searchStore, setSearchText(), clearSearch(), useSearchResults()`, `src/features/search/SearchBar.tsx → SearchBar`, `src/features/search/NoResults.tsx → NoResults`, `src/app/Shell.tsx → Shell`, `src/features/library/SongsView.tsx → SongsView`, `src/features/library/AlbumsView.tsx → AlbumsView`, `src/features/library/ArtistsView.tsx → ArtistsView`, `src/features/favorites/FavoritesView.tsx → FavoritesView`, `src/features/playlists/PlaylistsView.tsx → PlaylistsView`, `src/features/library/SongTable.tsx → SongTable`, `src/ui/CardGrid.tsx → CardGrid`
+**Implementation:** `src/features/search/match.ts → filterBySearch(), normalize(), songFields, albumFields, artistFields, playlistFields`, `src/features/search/store.ts → searchStore, setSearchText(), clearSearch(), useSearchResults()`, `src/features/search/SearchBar.tsx → SearchBar`, `src/features/search/NoResults.tsx → NoResults`, `src/app/Shell.tsx → Shell`, `src/features/library/SongsView.tsx → SongsView`, `src/features/library/AlbumsView.tsx → AlbumsView`, `src/features/library/ArtistsView.tsx → ArtistsView`, `src/features/favorites/FavoritesView.tsx → FavoritesView`, `src/features/playlists/PlaylistsView.tsx → PlaylistsView`, `src/features/song-list/SongTable.tsx → SongTable`, `src/ui/CardGrid.tsx → CardGrid`
 **Tests:** `src/features/search/match.test.ts`, `src/features/search/store.test.ts`, `e2e/search.spec.ts`
 
 **As a** listener

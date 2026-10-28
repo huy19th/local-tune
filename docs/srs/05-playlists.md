@@ -30,7 +30,7 @@ Prefix ID: `REQ-PL-*`
 ### REQ-PL-002: Add, remove and reorder songs in a playlist
 
 **Status:** Tested
-**Implementation:** `src/features/playlists/store.ts → addSongs(), removeSong(), move(), addedMessage()`, `src/features/playlists/AddToPlaylistMenu.tsx → AddToPlaylistMenu, PlaylistMenuItems, NewPlaylistDialog`, `src/features/library/SongMenu.tsx → SongMenu`, `src/features/library/SongList.tsx → SongList` (selection, drag to reorder), `src/features/library/AlbumPage.tsx`, `src/features/library/ArtistPage.tsx`, `src/features/playlists/PlaylistPage.tsx → PlaylistPage`, `src/ui/toastStore.ts → showToast()`
+**Implementation:** `src/features/playlists/store.ts → addSongs(), removeSong(), move(), addedMessage()`, `src/features/playlists/AddToPlaylistMenu.tsx → AddToPlaylistMenu, PlaylistMenuItems, NewPlaylistDialog`, `src/features/song-list/SongMenu.tsx → SongMenu`, `src/features/song-list/SongList.tsx → SongList` (selection, drag to reorder), `src/features/library/AlbumPage.tsx`, `src/features/library/ArtistPage.tsx`, `src/features/playlists/PlaylistPage.tsx → PlaylistPage`, `src/ui/toastStore.ts → showToast()`
 **Tests:** `src/features/playlists/store.test.ts`, `e2e/playlists.spec.ts`
 
 **As a** listener
@@ -51,7 +51,7 @@ Prefix ID: `REQ-PL-*`
 ### REQ-PL-003: Play a playlist
 
 **Status:** Tested
-**Implementation:** `src/features/playlists/PlaylistPage.tsx → PlaylistPage`, `src/features/playlists/store.ts → playlistSummary()`, `src/features/player/queue.ts → queueSkippingUnavailable()`, `src/features/library/helpers.ts → playSkippingUnavailable(), useIsIdUnavailable()`
+**Implementation:** `src/features/playlists/PlaylistPage.tsx → PlaylistPage`, `src/features/playlists/store.ts → playlistSummary()`, `src/features/player/queue.ts → queueSkippingUnavailable()`, `src/features/player/player.ts → playSkippingUnavailable()`, `src/features/song-list/availability.ts → useIsIdUnavailable()`
 **Tests:** `src/features/player/queue.test.ts`, `e2e/playlists.spec.ts`
 
 **As a** listener

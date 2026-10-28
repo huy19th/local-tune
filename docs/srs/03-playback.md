@@ -11,7 +11,7 @@ are still an idea in the Feature Tracker.
 ### REQ-PLAY-001: Play a song
 
 **Status:** Tested
-**Implementation:** `src/features/player/store.ts → createPlayerStore()`, `src/features/player/player.ts → playerStore`, `src/features/player/PlayerBar.tsx → PlayerBar`, `src/platform/fs.ts → getFileAt()`, `src/features/library/SongList.tsx → PlayButton`
+**Implementation:** `src/features/player/store.ts → createPlayerStore()`, `src/features/player/player.ts → playerStore`, `src/features/player/PlayerBar.tsx → PlayerBar`, `src/platform/fs.ts → getFileAt()`, `src/features/song-list/SongList.tsx → PlayButton`
 **Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
 
 **As a** listener
@@ -103,7 +103,7 @@ playback stops instead of looping forever. The mode is stored in the `settings` 
 ### REQ-PLAY-005: Add to queue
 
 **Status:** Tested
-**Implementation:** `src/features/player/store.ts → addToQueue()`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/library/SongMenu.tsx → SongMenu`, `src/ui/icons.tsx → AddToQueueIcon`
+**Implementation:** `src/features/player/store.ts → addToQueue()`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/song-list/SongMenu.tsx → SongMenu`, `src/ui/icons.tsx → AddToQueueIcon`
 **Tests:** `src/features/player/store.test.ts`, `e2e/albums-artists.spec.ts`, `e2e/player.spec.ts`
 
 **As a** listener
@@ -126,7 +126,7 @@ playback.
 ### REQ-PLAY-006: Play next
 
 **Status:** Tested
-**Implementation:** `src/features/player/store.ts → playNext()`, `src/features/library/SongMenu.tsx → SongMenu`, `src/ui/icons.tsx → PlayNextIcon`
+**Implementation:** `src/features/player/store.ts → playNext()`, `src/features/song-list/SongMenu.tsx → SongMenu`, `src/ui/icons.tsx → PlayNextIcon`
 **Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
 
 **As a** listener

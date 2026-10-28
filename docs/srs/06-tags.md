@@ -7,7 +7,7 @@ Prefix ID: `REQ-TAG-*`
 ### REQ-TAG-001: Edit a song's tags
 
 **Status:** Tested
-**Implementation:** `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/tags/editor.ts → openTagEditor(), loadSongTags(), saveSongTags(), tagEditorStore`, `src/features/tags/form.ts → valuesOf(), problemsOf(), changesOf(), withChanges()`, `src/features/tags/tagFile.ts → readFileTags()`, `src/platform/permissions.ts → ensureWriteAccess()`, `src/features/library/store.ts → updateSong()`, `src/features/player/store.ts → reloadSong()`, `src/features/library/SongMenu.tsx → SongMenu`, `src/app/Shell.tsx → Shell`, `src/ui/Dialog.tsx → Dialog`
+**Implementation:** `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/tags/editor.ts → openTagEditor(), loadSongTags(), saveSongTags(), tagEditorStore`, `src/features/tags/form.ts → valuesOf(), problemsOf(), changesOf(), withChanges()`, `src/features/tags/tagFile.ts → readFileTags()`, `src/platform/permissions.ts → ensureWriteAccess()`, `src/features/library/store.ts → updateSong()`, `src/features/player/store.ts → reloadSong()`, `src/features/song-list/SongMenu.tsx → SongMenu`, `src/app/Shell.tsx → Shell`, `src/ui/Dialog.tsx → Dialog`
 **Tests:** `src/features/tags/form.test.ts`, `src/features/library/store.test.ts`, `src/features/player/store.test.ts`, `e2e/tags.spec.ts`
 
 **As a** listener
@@ -101,7 +101,7 @@ and ffmpeg's audio MD5. *Changed 2026-10-18 at the user's request:* the cover mo
 ### REQ-TAG-004: Batch-edit tags for several songs
 
 **Status:** Tested
-**Implementation:** `src/features/tags/batch.ts → sharedValuesOf(), batchValuesOf(), batchProblemsOf(), batchChangesOf(), sharedCoverOf(), batchSummaryOf()`, `src/features/tags/editor.ts → openBatchTagEditor(), loadSharedTags(), saveBatchTags()`, `src/features/tags/BatchTagEditor.tsx → BatchTagEditorDialog`, `src/features/tags/CoverField.tsx → CoverField`, `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/library/SongTable.tsx → SongTable`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/library/ArtistPage.tsx → ArtistPage`
+**Implementation:** `src/features/tags/batch.ts → sharedValuesOf(), batchValuesOf(), batchProblemsOf(), batchChangesOf(), sharedCoverOf(), batchSummaryOf()`, `src/features/tags/editor.ts → openBatchTagEditor(), loadSharedTags(), saveBatchTags()`, `src/features/tags/BatchTagEditor.tsx → BatchTagEditorDialog`, `src/features/tags/CoverField.tsx → CoverField`, `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/song-list/SongTable.tsx → SongTable`, `src/features/library/AlbumPage.tsx → AlbumPage`, `src/features/library/ArtistPage.tsx → ArtistPage`
 **Tests:** `src/features/tags/batch.test.ts`, `e2e/tags.spec.ts`
 
 **As a** listener
