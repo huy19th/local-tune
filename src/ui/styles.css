@@ -147,12 +147,26 @@ input[type='range'] { accent-color: var(--accent); }
 .queue-panel ol {
   flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 0 12px; scrollbar-color: var(--border) var(--bg);
 }
-.queue-panel li button {
-  display: flex; flex-direction: column; align-items: flex-start; width: 100%; border: 0; border-radius: 6px;
+/* Queue entries (REQ-PLAY-007, REQ-PLAY-008): drag handle, cover and song, remove button. */
+.queue-entry {
+  position: relative; display: flex; align-items: center; gap: 2px; border-radius: 6px; background: var(--bg);
+}
+.queue-entry:hover { background: var(--surface); }
+.queue-entry.dragging { z-index: 1; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
+.queue-song {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 6px 4px; border: 0;
   background: transparent; text-align: left; font-size: 0.9rem;
 }
-.queue-panel li button:hover { background: var(--surface); }
-.queue-panel li[aria-current='true'] .queue-title { color: var(--accent); font-weight: 600; }
+.queue-song .cover { flex: none; border-radius: 4px; }
+.queue-text { display: flex; flex-direction: column; min-width: 0; }
+.queue-text > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.queue-remove { flex: none; color: var(--muted); }
+/* The handle and remove button show on hover, and while a row has keyboard focus or is dragged; always on touch
+   screens, which can't hover. */
+@media (hover: hover) {
+  .queue-entry:not(:hover, :focus-within, .dragging) :is(.drag-handle, .queue-remove) { opacity: 0; }
+}
+.queue-entry[aria-current='true'] .queue-title { color: var(--accent); font-weight: 600; }
 
 button {
   font: inherit; color: inherit; cursor: pointer; padding: 6px 12px;

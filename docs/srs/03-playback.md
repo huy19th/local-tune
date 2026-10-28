@@ -43,7 +43,8 @@ are still an idea in the Feature Tracker.
 - [x] Playing a song from a list (songs, album, artist, favorites, playlist) puts that list in the queue, starting at the chosen song.
 - [x] When a song ends, the next one starts automatically; playback stops after the last song (unless looping, see REQ-PLAY-004).
 - [x] "Next" and "Previous" buttons work; one click on "Previous" goes to the previous song, however far into the current song (on the first song it restarts it).
-- [x] The user can see the queue: the queue button opens a full-height panel that slides in from the right.
+- [x] The user can see the queue: the queue button opens a full-height panel that slides in from the right, listing
+  each song with its cover, title and artist.
 
 **Notes:** "Previous" changed 2026-10-13 at the user's request: it used to restart the current song once more than 3 seconds had played, which needed a second click to go back. The queue comes from `playList(songIds, start)`; the album, artist, favorites and playlist views will call the same function in their phases (tested from the Songs view now). Auto-advance never prompts for permission (no click to prompt from): songs from folders without access are skipped with a message.
 
@@ -141,3 +142,45 @@ playback.
 **Notes:** Requested by the user on 2026-10-18 with the row "More options" menu. Defaults chosen (change if needed):
 several "Play next" in a row each go straight after the current song (the last one chosen plays first); a song already
 in the queue is inserted again (no de-duplication); it never starts playback.
+
+---
+
+### REQ-PLAY-007: Reorder the queue
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → moveInQueue()`, `src/features/player/PlayerBar.tsx → QueuePanel, QueueEntry`
+**Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+
+**As a** listener
+**I want** to drag songs in the queue panel into a different order
+**So that** they play in the order I want
+
+**Acceptance Criteria:**
+- [x] Each song in the queue panel has a drag handle; dragging it (mouse or keyboard) moves the song to a new place.
+- [x] The current song keeps playing, and "Next" follows the new order.
+- [x] With shuffle off, the new order stays when shuffle is turned on and off again; with shuffle on, turning shuffle
+  off goes back to the list order.
+
+**Notes:** Requested by the user on 2026-10-28. Same drag handle and keyboard support as playlist songs (`REQ-PL-002`).
+
+---
+
+### REQ-PLAY-008: Remove a song from the queue
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → removeFromQueue()`, `src/features/player/PlayerBar.tsx → QueueEntry`
+**Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+
+**As a** listener
+**I want** to remove a song from the queue
+**So that** it doesn't play
+
+**Acceptance Criteria:**
+- [x] Each song in the queue panel has a remove (×) button that takes that entry out of the queue.
+- [x] Removing another song leaves the current song playing.
+- [x] Removing the current song moves on to the song after it — playing if the removed one was playing, paused
+  otherwise. With no song after it (and the queue not looping), the song before it becomes current, paused.
+- [x] Removing the only song left empties the queue: nothing is playing and the queue panel closes.
+
+**Notes:** Requested by the user on 2026-10-28. Defaults chosen (change if needed): no confirmation and no undo; when
+a song is queued more than once, only the clicked entry is removed.

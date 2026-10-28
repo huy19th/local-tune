@@ -269,6 +269,18 @@ describe('REQ-PLAY-002: play queue', () => {
     expect(current(store)).toBe('c')
   })
 
+  it('ignores the previous song ending while the chosen one loads', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 1)
+    const jump = store.getState().jumpTo(0)
+    audio.emit('ended') // "b" was nearly over
+    await jump
+    await flush()
+    expect(current(store)).toBe('a')
+    expect(store.getState().status).toBe('playing')
+  })
+
   it('opens and closes the queue panel', () => {
     const { store } = setup(songs())
     store.getState().toggleQueue()
@@ -554,6 +566,117 @@ describe('REQ-PLAY-006: play next', () => {
     await store.getState().init()
     store.getState().playNext(['b'])
     expect(store.getState()).toMatchObject({ queue: ['b'], index: 0, status: 'paused' })
+  })
+})
+
+describe('REQ-PLAY-007: reorder the queue', () => {
+  const fourSongs = () => ({ ...songs(), d: { title: 'D' } })
+
+  it('moves a song without interrupting the current one, and Next follows the new order', async () => {
+    const { store, log } = setup(fourSongs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c', 'd'], 1)
+    store.getState().moveInQueue(3, 0)
+    expect(store.getState()).toMatchObject({ queue: ['d', 'a', 'b', 'c'], index: 2, status: 'playing' })
+    expect(log.created).toHaveLength(1)
+    await store.getState().next()
+    expect(current(store)).toBe('c')
+  })
+
+  it('moves the current song, which keeps playing', async () => {
+    const { store } = setup(fourSongs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c', 'd'], 0)
+    store.getState().moveInQueue(0, 2)
+    expect(store.getState()).toMatchObject({ queue: ['b', 'c', 'a', 'd'], index: 2, status: 'playing' })
+  })
+
+  it('keeps the new order when shuffle is turned on and off again', async () => {
+    const { store } = setup(fourSongs(), {}, alwaysZero)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c', 'd'], 0)
+    store.getState().moveInQueue(3, 1)
+    store.getState().toggleShuffle()
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['a', 'd', 'b', 'c'])
+    expect(current(store)).toBe('a')
+  })
+
+  it('when shuffled, goes back to the list order once shuffle is turned off', async () => {
+    const { store } = setup(fourSongs(), { shuffle: true }, alwaysZero)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c', 'd'], 0)
+    const shuffled = store.getState().queue
+    store.getState().moveInQueue(1, 3)
+    expect(store.getState().queue).toEqual([shuffled[0], shuffled[2], shuffled[3], shuffled[1]])
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['a', 'b', 'c', 'd'])
+    expect(current(store)).toBe('a')
+  })
+})
+
+describe('REQ-PLAY-008: remove a song from the queue', () => {
+  it('removes another song without interrupting the current one', async () => {
+    const { store, log } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 1)
+    store.getState().removeFromQueue(0)
+    expect(store.getState()).toMatchObject({ queue: ['b', 'c'], index: 0, status: 'playing' })
+    store.getState().removeFromQueue(1)
+    expect(store.getState()).toMatchObject({ queue: ['b'], index: 0, status: 'playing' })
+    expect(log.created).toHaveLength(1)
+  })
+
+  it('removing the playing song plays the one after it', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 1)
+    store.getState().removeFromQueue(1)
+    await flush()
+    expect(store.getState()).toMatchObject({ queue: ['a', 'c'], index: 1, status: 'playing' })
+  })
+
+  it('removing the paused song makes the one after it current, paused, and Play starts it', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 0)
+    store.getState().togglePlay()
+    store.getState().removeFromQueue(0)
+    expect(store.getState()).toMatchObject({ queue: ['b', 'c'], index: 0, status: 'paused' })
+    store.getState().togglePlay()
+    await flush()
+    expect(store.getState().status).toBe('playing')
+    expect(audio.src).toContain('b.mp3')
+  })
+
+  it('removing the last song, current and playing, makes the one before it current, paused', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 2)
+    store.getState().removeFromQueue(2)
+    expect(store.getState()).toMatchObject({ queue: ['a', 'b'], index: 1, status: 'paused' })
+    expect(audio.paused).toBe(true)
+  })
+
+  it('removing the only song empties the queue and closes the panel', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a'], 0)
+    store.getState().toggleQueue()
+    store.getState().removeFromQueue(0)
+    expect(store.getState()).toMatchObject({ queue: [], index: -1, status: 'idle', queueOpen: false })
+    expect(audio.paused).toBe(true)
+  })
+
+  it('removes only the clicked entry of a song queued twice, and keeps the order when shuffle is toggled', async () => {
+    const { store } = setup(songs(), {}, alwaysZero)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c', 'b'], 0)
+    store.getState().removeFromQueue(3)
+    expect(store.getState().queue).toEqual(['a', 'b', 'c'])
+    store.getState().toggleShuffle()
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['a', 'b', 'c'])
   })
 })
 

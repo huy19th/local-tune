@@ -48,6 +48,13 @@ export interface PlayerState {
    * queued yet, the same as `addToQueue`.
    */
   playNext(songIds: readonly string[]): void
+  /** Moves the queue entry at `from` to `to`; the current song keeps playing (REQ-PLAY-007). */
+  moveInQueue(from: number, to: number): void
+  /**
+   * Takes the queue entry at `at` out of the queue (REQ-PLAY-008). Removing the current song moves on to the song
+   * after it, playing if the removed one was. Call from a click.
+   */
+  removeFromQueue(at: number): void
   /** Plays the song at `index` in the current queue. Call from a click. */
   jumpTo(index: number): Promise<void>
   togglePlay(): void
@@ -125,6 +132,8 @@ export function createPlayerStore(deps: PlayerDeps) {
     let listOrder: string[] = []
     /** For each queue position, the song's position in `listOrder`. */
     let positions: number[] = []
+    /** The loaded file is not the current song's (it was removed from the queue): Play must load it first. */
+    let stale = false
 
     /** Sets the queue from `listOrder`, shuffled or not, with the song at list position `current` as the current one. */
     const arrange = (current: number) => {
@@ -162,6 +171,7 @@ export function createPlayerStore(deps: PlayerDeps) {
       const token = ++loadToken
       const songId = get().queue[index]
       if (songId === undefined) return
+      stale = false
       set({ index, status: 'loading', currentTime: 0, duration: 0 })
 
       if (fromClick && !(await deps.ensureAccess(songId))) {
@@ -218,7 +228,9 @@ export function createPlayerStore(deps: PlayerDeps) {
           set({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }),
         )
         audio.addEventListener('ended', () => {
-          const { index, loop } = get()
+          const { index, loop, status } = get()
+          // The previous song ending while another one loads: the user already chose what plays next.
+          if (status === 'loading') return
           if (loop === 'one') {
             // REQ-PLAY-004: play the same song again, from the file already loaded
             audio.currentTime = 0
@@ -271,6 +283,59 @@ export function createPlayerStore(deps: PlayerDeps) {
         set({ queue: [...queue.slice(0, index + 1), ...songIds, ...queue.slice(index + 1)] })
       },
 
+      // With shuffle off the queue is the list order, so the new order stays when shuffle is toggled; with shuffle
+      // on, only the shuffled order changes.
+      moveInQueue(from, to) {
+        const { queue, index, shuffle } = get()
+        if (from === to || from < 0 || to < 0 || from >= queue.length || to >= queue.length) return
+        const move = <T>(items: readonly T[]) => {
+          const moved = [...items]
+          moved.splice(to, 0, ...moved.splice(from, 1))
+          return moved
+        }
+        const reordered = move(queue)
+        if (shuffle) positions = move(positions)
+        else {
+          listOrder = reordered
+          positions = reordered.map((_, i) => i)
+        }
+        let newIndex = index
+        if (index === from) newIndex = to
+        else if (from < index && to >= index) newIndex = index - 1
+        else if (from > index && to <= index) newIndex = index + 1
+        set({ queue: reordered, index: newIndex })
+      },
+
+      removeFromQueue(at) {
+        const { queue, index, status, loop } = get()
+        if (at < 0 || at >= queue.length) return
+        const listPosition = positions[at]!
+        listOrder = listOrder.filter((_, i) => i !== listPosition)
+        positions = positions.filter((_, i) => i !== at).map((p) => (p > listPosition ? p - 1 : p))
+        const rest = queue.filter((_, i) => i !== at)
+        if (at !== index) {
+          set({ queue: rest, index: at < index ? index - 1 : index })
+          return
+        }
+
+        // The current song: stop it (and any load of it), then move on.
+        loadToken++
+        failuresInARow = 0
+        audio.pause()
+        stale = true
+        if (rest.length === 0) {
+          set({ queue: [], index: -1, status: 'idle', currentTime: 0, duration: 0, error: null, queueOpen: false })
+          return
+        }
+        const nextIndex = at < rest.length ? at : loop === 'all' ? 0 : -1
+        set({ queue: rest, error: null })
+        if ((status === 'playing' || status === 'loading') && nextIndex >= 0) {
+          void load(nextIndex, true)
+          return
+        }
+        set({ index: nextIndex >= 0 ? nextIndex : rest.length - 1, status: 'paused', currentTime: 0, duration: 0 })
+      },
+
       async jumpTo(index) {
         failuresInARow = 0
         set({ error: null })
@@ -284,8 +349,8 @@ export function createPlayerStore(deps: PlayerDeps) {
           audio.pause()
           set({ status: 'paused' })
         } else if (status === 'paused') {
-          // A stopped or failed song has no source yet: load it again.
-          if (!audio.src) void load(index, true)
+          // A stopped or failed song has no source yet, and a removed one left another song's: load it.
+          if (!audio.src || stale) void load(index, true)
           else void audio.play().then(() => set({ status: 'playing' }), (err) => fail(index, loadToken, err))
         }
       },
@@ -346,7 +411,7 @@ export function createPlayerStore(deps: PlayerDeps) {
       async reloadSong(songId) {
         const { queue, index, status } = get()
         // Not while a load runs: that one reads the new file anyway.
-        if (index < 0 || queue[index] !== songId || !audio.src || (status !== 'playing' && status !== 'paused')) return
+        if (index < 0 || queue[index] !== songId || !audio.src || stale || (status !== 'playing' && status !== 'paused')) return
         const token = ++loadToken
         const position = audio.currentTime
         let file: File

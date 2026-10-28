@@ -41,6 +41,8 @@ before writing code.
 * [x] Loop (list / one song) — `REQ-PLAY-004`
 * [x] Add an album or a song to the queue — `REQ-PLAY-005`
 * [x] Play a song next — `REQ-PLAY-006`
+* [x] Reorder the queue by drag and drop — `REQ-PLAY-007`
+* [x] Remove a song from the queue — `REQ-PLAY-008`
 * [ ] OS media keys / Media Session integration
 
 ### Favorites

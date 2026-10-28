@@ -1,7 +1,19 @@
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { useStore } from 'zustand'
+import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { LoopIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, VolumeIcon } from '../../ui/icons'
+import { CloseIcon, DragIcon, LoopIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, VolumeIcon } from '../../ui/icons'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { libraryStore } from '../library/store'
 import { playerStore, useCurrentSong, usePlayer } from './player'
@@ -158,14 +170,28 @@ export function PlayerBar() {
 
 /**
  * Full-height panel that slides in from the right. It stays mounted so it can slide out again; closed, CSS hides it.
+ * Each entry shows its cover, can be dragged to a new place, and removed.
  *
  * @requirement REQ-PLAY-002
+ * @requirement REQ-PLAY-007
+ * @requirement REQ-PLAY-008
  * @see docs/srs/03-playback.md
  */
 function QueuePanel({ open }: { open: boolean }) {
   const queue = usePlayer((s) => s.queue)
   const index = usePlayer((s) => s.index)
   const songById = useStore(libraryStore, (s) => s.songById)
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  // A song can be queued more than once, so entries are identified by position.
+  const ids = queue.map((_, i) => entryId(i))
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    playerStore.getState().moveInQueue(ids.indexOf(String(active.id)), ids.indexOf(String(over.id)))
+  }
 
   return (
     <aside className={open ? 'queue-panel is-open' : 'queue-panel'} aria-label="Queue">
@@ -178,22 +204,61 @@ function QueuePanel({ open }: { open: boolean }) {
           title="Close queue"
           onClick={() => playerStore.getState().toggleQueue()}
         >
-          ×
+          <CloseIcon size={20} />
         </button>
       </div>
-      <ol>
-        {queue.map((id, i) => {
-          const song = songById.get(id)
-          return (
-            <li key={`${i}:${id}`} aria-current={i === index ? 'true' : undefined}>
-              <button type="button" onClick={() => void playerStore.getState().jumpTo(i)}>
-                <span className="queue-title">{song?.title ?? 'Unknown song'}</span>
-                <span className="muted">{song?.artist}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ol>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          <ol>
+            {queue.map((id, i) => (
+              <QueueEntry key={ids[i]} id={ids[i]!} position={i} song={songById.get(id)} current={i === index} />
+            ))}
+          </ol>
+        </SortableContext>
+      </DndContext>
     </aside>
+  )
+}
+
+const entryId = (position: number) => `queue-${position}`
+
+function QueueEntry({ id, position, song, current }: { id: string; position: number; song?: SongRecord; current: boolean }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
+  const title = song?.title ?? 'Unknown song'
+
+  return (
+    <li
+      ref={setNodeRef}
+      className={isDragging ? 'queue-entry dragging' : 'queue-entry'}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      aria-current={current ? 'true' : undefined}
+    >
+      <button
+        type="button"
+        ref={setActivatorNodeRef}
+        className="icon-button drag-handle"
+        aria-label={`Reorder ${title}`}
+        {...attributes}
+        {...listeners}
+      >
+        <DragIcon size={16} />
+      </button>
+      <button type="button" className="queue-song" onClick={() => void playerStore.getState().jumpTo(position)}>
+        <Cover coverId={song?.coverId} size={40} />
+        <span className="queue-text">
+          <span className="queue-title">{title}</span>
+          <span className="muted">{song?.artist}</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        className="icon-button queue-remove"
+        aria-label={`Remove ${title} from queue`}
+        title="Remove from queue"
+        onClick={() => playerStore.getState().removeFromQueue(position)}
+      >
+        <CloseIcon size={18} />
+      </button>
+    </li>
   )
 }

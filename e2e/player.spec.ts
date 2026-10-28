@@ -192,8 +192,74 @@ test.describe('REQ-PLAY-002: play queue', () => {
     const queue = page.getByRole('complementary', { name: 'Queue' })
     await expect(queue.getByRole('listitem')).toHaveCount(9)
     await expect(queue.locator('[aria-current="true"]')).toContainText('Sunrise')
-    await queue.getByRole('button', { name: /Dusk/ }).click()
+    await queue.getByRole('button', { name: /^Dusk/ }).click()
     await expect(nowPlaying(page)).toHaveText('Dusk')
+  })
+})
+
+test.describe('REQ-PLAY-007, REQ-PLAY-008: reorder and remove songs in the queue', () => {
+  const queue = (page: Page) => page.getByRole('complementary', { name: 'Queue' })
+  const queueTitles = (page: Page) => queue(page).locator('.queue-title')
+
+  test.beforeEach(async ({ page }) => {
+    await slowDown(page)
+    await nav(page).getByRole('button', { name: 'Albums' }).click()
+    await page.getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('button', { name: 'Play album' }).click()
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+    await player(page).getByRole('button', { name: 'Queue' }).click()
+    await expect(queueTitles(page)).toHaveText(['Sunrise', 'Morning', 'Noon', 'Dusk'])
+  })
+
+  test('shows each song with its cover', async ({ page }) => {
+    const entries = queue(page).getByRole('listitem')
+    await expect(entries.nth(0).locator('.cover img')).toHaveCount(1)
+    await expect(entries.nth(3).locator('.cover img')).toHaveCount(0) // Dusk has no cover
+    await expect(entries.nth(3).locator('.cover svg')).toHaveCount(1)
+  })
+
+  test('drags songs to a new place without interrupting the current one', async ({ page }) => {
+    // Keyboard drag: Dusk up two places. dnd-kit starts listening for keys a moment after pick-up.
+    await queue(page).getByRole('button', { name: 'Reorder Dusk' }).focus()
+    for (const key of ['Space', 'ArrowUp', 'ArrowUp', 'Space']) {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(100)
+    }
+    await expect(queueTitles(page)).toHaveText(['Sunrise', 'Dusk', 'Morning', 'Noon'])
+
+    // Mouse drag: Noon above Dusk.
+    const handle = queue(page).getByRole('button', { name: 'Reorder Noon' })
+    const target = queue(page).getByRole('listitem').filter({ hasText: 'Dusk' })
+    const from = (await handle.boundingBox())!
+    const to = (await target.boundingBox())!
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 10 })
+    await page.mouse.up()
+    await expect(queueTitles(page)).toHaveText(['Sunrise', 'Noon', 'Dusk', 'Morning'])
+    await page.waitForTimeout(100) // dnd-kit swallows clicks for 50 ms after a drop
+
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+    await expect(queue(page).locator('[aria-current="true"]')).toContainText('Sunrise')
+    await player(page).getByRole('button', { name: 'Next' }).click()
+    await expect(nowPlaying(page)).toHaveText('Noon')
+  })
+
+  test('removes songs; removing the current one plays the next', async ({ page }) => {
+    await queue(page).getByRole('button', { name: 'Remove Noon from queue' }).click()
+    await expect(queueTitles(page)).toHaveText(['Sunrise', 'Morning', 'Dusk'])
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+
+    await queue(page).getByRole('button', { name: 'Remove Sunrise from queue' }).click()
+    await expect(queueTitles(page)).toHaveText(['Morning', 'Dusk'])
+    await expect(nowPlaying(page)).toHaveText('Morning')
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false)
+
+    await queue(page).getByRole('button', { name: 'Remove Morning from queue' }).click()
+    await queue(page).getByRole('button', { name: 'Remove Dusk from queue' }).click()
+    await expect(queue(page)).toBeHidden()
+    await expect(player(page).getByRole('button', { name: 'Queue' })).toBeDisabled()
+    await expect(player(page)).toContainText('Nothing playing')
   })
 })
 

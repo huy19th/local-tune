@@ -330,13 +330,13 @@ test.describe('REQ-TAG-003: edit a song’s cover art', () => {
     // Two untagged files share this title (from the file name): use the first row's.
     const row = songList(page).getByRole('listitem').filter({ hasText: 'no tags at all' }).first()
     await row.getByRole('button', { name: 'Play no tags at all' }).click()
-    await expect(player(page).locator('.cover img')).toHaveCount(0)
+    await expect(player(page).locator('.now-playing .cover img')).toHaveCount(0)
     await row.getByRole('button', { name: 'More options for no tags at all' }).click()
     await page.getByRole('menuitem', { name: 'Edit tags' }).click()
     await expect(editor(page).getByRole('img', { name: 'No cover art' })).toBeVisible()
     await coverInput(page).setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: FIXTURE_COVER })
     await save(page)
-    await expect(player(page).locator('.cover img')).toHaveCount(1)
+    await expect(player(page).locator('.now-playing .cover img')).toHaveCount(1)
   })
 
   test('rejects images that are too large or not JPEG/PNG, and Cancel discards a picked cover', async ({ page }) => {
