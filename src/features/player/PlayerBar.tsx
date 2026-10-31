@@ -1,13 +1,12 @@
 import {
   closestCenter,
   DndContext,
-  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useStore } from 'zustand'
 import type { SongRecord } from '../../db/schema'
@@ -181,10 +180,7 @@ function QueuePanel({ open }: { open: boolean }) {
   const queue = usePlayer((s) => s.queue)
   const index = usePlayer((s) => s.index)
   const songById = useStore(libraryStore, (s) => s.songById)
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   // A song can be queued more than once, so entries are identified by position.
   const ids = queue.map((_, i) => entryId(i))
@@ -223,7 +219,7 @@ function QueuePanel({ open }: { open: boolean }) {
 const entryId = (position: number) => `queue-${position}`
 
 function QueueEntry({ id, position, song, current }: { id: string; position: number; song?: SongRecord; current: boolean }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
+  const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   const title = song?.title ?? 'Unknown song'
 
   return (
@@ -238,7 +234,7 @@ function QueueEntry({ id, position, song, current }: { id: string; position: num
         ref={setActivatorNodeRef}
         className="icon-button drag-handle"
         aria-label={`Reorder ${title}`}
-        {...attributes}
+        tabIndex={-1}
         {...listeners}
       >
         <DragIcon size={16} />

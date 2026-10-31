@@ -56,7 +56,7 @@ export function SongMenu({ song }: { song: SongRecord }) {
         <MoreIcon size={18} />
       </button>
 
-      {/* Keyed so the menu is placed and focused again when it switches to the playlists. */}
+      {/* Keyed so the menu is placed again when it switches to the playlists. */}
       {menu === 'options' && (
         <PopupMenu key="options" anchor={buttonRef} label={`Options for ${song.title}`} onClose={close}>
           <button type="button" role="menuitem" onClick={playNext}>

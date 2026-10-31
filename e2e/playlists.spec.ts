@@ -176,24 +176,29 @@ test.describe('REQ-PL-002: add, remove and reorder songs', () => {
     await byTitle.click()
     await expect(rows).toHaveText([/Sunrise/, /Noon/, /Dusk/])
 
-    // Keyboard drag: pick up, move down twice, drop. dnd-kit starts listening for keys a moment after pick-up.
-    await playlistSongs(page).getByRole('button', { name: 'Reorder Sunrise' }).focus()
+    // Keys don't move songs: dragging is mouse or touch only.
+    const handle = playlistSongs(page).getByRole('button', { name: 'Reorder Sunrise' })
+    await handle.focus()
     for (const key of ['Space', 'ArrowDown', 'ArrowDown', 'Space']) {
       await page.keyboard.press(key)
       await page.waitForTimeout(100)
     }
-    await expect(rows).toHaveText([/Noon/, /Dusk/, /Sunrise/])
-
-    // Mouse drag: Sunrise back above Noon. Its handle still has keyboard focus from the keyboard drag; let go of it.
+    await expect(rows).toHaveText([/Sunrise/, /Noon/, /Dusk/])
     await page.evaluate(() => (document.activeElement as HTMLElement).blur())
-    const handle = playlistSongs(page).getByRole('button', { name: 'Reorder Sunrise' })
-    const target = rows.filter({ hasText: 'Noon' })
-    const from = (await handle.boundingBox())!
-    const to = (await target.boundingBox())!
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 10 })
-    await page.mouse.up()
+
+    const dragTo = async (y: (row: { y: number; height: number }) => number, over: string) => {
+      const from = (await handle.boundingBox())!
+      const to = (await rows.filter({ hasText: over }).boundingBox())!
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + from.width / 2, y(to), { steps: 10 })
+      await page.mouse.up()
+    }
+    // Sunrise to the end, then back above Noon.
+    await dragTo((row) => row.y + row.height - 4, 'Dusk')
+    await expect(rows).toHaveText([/Noon/, /Dusk/, /Sunrise/])
+    await page.waitForTimeout(100) // dnd-kit swallows clicks for 50 ms after a drop
+    await dragTo((row) => row.y + 4, 'Noon')
     await expect(rows).toHaveText([/Sunrise/, /Noon/, /Dusk/])
     // The handle keeps mouse focus after the drop, but the row's buttons hide once the pointer leaves it.
     await page.mouse.move(0, 0)

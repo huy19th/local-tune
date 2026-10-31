@@ -219,24 +219,28 @@ test.describe('REQ-PLAY-007, REQ-PLAY-008: reorder and remove songs in the queue
   })
 
   test('drags songs to a new place without interrupting the current one', async ({ page }) => {
-    // Keyboard drag: Dusk up two places. dnd-kit starts listening for keys a moment after pick-up.
+    // Keys don't move songs: dragging is mouse or touch only.
     await queue(page).getByRole('button', { name: 'Reorder Dusk' }).focus()
     for (const key of ['Space', 'ArrowUp', 'ArrowUp', 'Space']) {
       await page.keyboard.press(key)
       await page.waitForTimeout(100)
     }
-    await expect(queueTitles(page)).toHaveText(['Sunrise', 'Dusk', 'Morning', 'Noon'])
+    await expect(queueTitles(page)).toHaveText(['Sunrise', 'Morning', 'Noon', 'Dusk'])
 
-    // Mouse drag: Noon above Dusk.
-    const handle = queue(page).getByRole('button', { name: 'Reorder Noon' })
-    const target = queue(page).getByRole('listitem').filter({ hasText: 'Dusk' })
-    const from = (await handle.boundingBox())!
-    const to = (await target.boundingBox())!
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 10 })
-    await page.mouse.up()
+    const dragAbove = async (title: string, above: string) => {
+      const from = (await queue(page).getByRole('button', { name: `Reorder ${title}` }).boundingBox())!
+      const to = (await queue(page).getByRole('listitem').filter({ hasText: above }).boundingBox())!
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 10 })
+      await page.mouse.up()
+    }
+    await dragAbove('Dusk', 'Morning')
+    await expect(queueTitles(page)).toHaveText(['Sunrise', 'Dusk', 'Morning', 'Noon'])
+    await page.waitForTimeout(100) // dnd-kit swallows clicks for 50 ms after a drop
+    await dragAbove('Noon', 'Dusk')
     await expect(queueTitles(page)).toHaveText(['Sunrise', 'Noon', 'Dusk', 'Morning'])
+    const handle = queue(page).getByRole('button', { name: 'Reorder Noon' })
     // The handle keeps mouse focus after the drop, but its buttons hide once the pointer leaves the row.
     await page.mouse.move(0, 0)
     await expect(handle).toHaveCSS('opacity', '0')
@@ -272,6 +276,31 @@ test.describe('REQ-PLAY-005, REQ-PLAY-006: queue a song from its "More options" 
     await songList(page).getByRole('button', { name: `More options for ${title}` }).click()
     await page.getByRole('menu', { name: `Options for ${title}` }).getByRole('menuitem', { name: item }).click()
   }
+
+  test('from the keyboard: focus stays on the button, Tab and Escape close the menu', async ({ page }) => {
+    const button = songList(page).getByRole('button', { name: 'More options for Dusk' })
+    await button.click()
+    const menu = page.getByRole('menu', { name: 'Options for Dusk' })
+    await expect(menu).toBeVisible()
+    await expect(button).toBeFocused()
+
+    await page.keyboard.press('ArrowDown')
+    await expect(button).toBeFocused()
+    await expect(page.locator('.toast')).toHaveCount(0)
+
+    // Tab moves on to the element after the button.
+    await page.keyboard.press('Tab')
+    await expect(menu).toHaveCount(0)
+    const movedOn = await button.evaluate(
+      (el) => (el.compareDocumentPosition(document.activeElement!) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    )
+    expect(movedOn).toBe(true)
+
+    await button.click()
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await expect(button).toBeFocused()
+  })
 
   test('"Play next" puts the song after the current one, "Add to queue" at the end', async ({ page }) => {
     await slowDown(page)

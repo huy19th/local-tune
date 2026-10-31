@@ -1,13 +1,12 @@
 import {
   closestCenter,
   DndContext,
-  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
@@ -167,10 +166,7 @@ export function SongList({
   useScrollbarWidth(scrollRef)
   useScrollbarWidth(listRef)
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   // Dragging reorders the given order, so it's offered only while the list shows it.
   const draggable = onMove !== undefined && sort === null
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -338,7 +334,7 @@ interface SongRowProps {
 }
 
 function SortableSongRow(props: SongRowProps) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+  const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: props.song.id,
   })
   const title = isPlaceholder(props.song) ? fileNameOf(props.song.id) : props.song.title
@@ -354,7 +350,7 @@ function SortableSongRow(props: SongRowProps) {
           ref={setActivatorNodeRef}
           className="icon-button drag-handle"
           aria-label={`Reorder ${title}`}
-          {...attributes}
+          tabIndex={-1}
           {...listeners}
         >
           <DragIcon size={16} />

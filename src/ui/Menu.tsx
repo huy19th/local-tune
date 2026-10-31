@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 
 /**
  * A popup menu next to the button that opened it, while it is mounted: fixed position in a portal, so scrolling
- * lists and row overflow don't clip it. Focuses its first item; arrow keys move between items; Escape, Tab, a
- * click elsewhere, a resize or scrolling the button away close it.
+ * lists and row overflow don't clip it. Focus stays on the button, and items are chosen with the mouse or by touch.
+ * Escape, Tab, a click elsewhere, a resize or scrolling the button away close it.
  */
 export function PopupMenu({
   anchor,
@@ -27,8 +27,7 @@ export function PopupMenu({
     close.current = onClose
   })
 
-  // Placed before it is painted, then focused; preventScroll, or focusing could scroll the page — which closes
-  // the menu.
+  // Placed before it is painted.
   useLayoutEffect(() => {
     const menu = menuRef.current
     if (!menu || !anchor.current) return
@@ -38,7 +37,6 @@ export function PopupMenu({
     menu.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`
     if (below) menu.style.top = `${rect.bottom + 4}px`
     else menu.style.bottom = `${window.innerHeight - rect.top + 4}px`
-    menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true })
   }, [anchor])
 
   useEffect(() => {
@@ -55,33 +53,26 @@ export function PopupMenu({
       if (!rect || Math.abs(rect.top - top) > 1 || Math.abs(rect.left - left) > 1) close.current()
     }
     const closeOnResize = () => close.current()
+    const closeOnKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && e.key !== 'Tab') return
+      close.current()
+      // Tab isn't prevented, so the browser then moves on from the button: to the element next to it.
+      anchor.current?.focus()
+    }
+    document.addEventListener('keydown', closeOnKey)
     document.addEventListener('pointerdown', closeOnPointer)
     window.addEventListener('scroll', closeOnScroll, true)
     window.addEventListener('resize', closeOnResize)
     return () => {
+      document.removeEventListener('keydown', closeOnKey)
       document.removeEventListener('pointerdown', closeOnPointer)
       window.removeEventListener('scroll', closeOnScroll, true)
       window.removeEventListener('resize', closeOnResize)
     }
   }, [anchor])
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const items = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
-    const index = items.indexOf(document.activeElement as HTMLElement)
-    if (e.key === 'Escape') {
-      onClose()
-      anchor.current?.focus()
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault()
-      const step = e.key === 'ArrowDown' ? 1 : -1
-      items[(index + step + items.length) % items.length]?.focus()
-    } else if (e.key === 'Tab') {
-      onClose()
-    }
-  }
-
   return createPortal(
-    <div ref={menuRef} className="menu" role="menu" aria-label={label} onKeyDown={onKeyDown}>
+    <div ref={menuRef} className="menu" role="menu" aria-label={label}>
       {children}
     </div>,
     document.body,

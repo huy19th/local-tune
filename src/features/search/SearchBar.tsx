@@ -46,10 +46,9 @@ export function SearchBar({ route }: { route: Route }) {
             }
           }}
           onKeyDown={(e) => {
-            if (e.key !== 'Escape') return
+            if (e.key !== 'Escape' || !text) return
             e.preventDefault()
-            if (text) clearSearch()
-            else e.currentTarget.blur()
+            clearSearch()
           }}
         />
         {text && (

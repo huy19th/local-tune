@@ -128,7 +128,7 @@ test.describe('REQ-LIB-007: library search', () => {
     await expect(albumGrid(page).getByRole('button')).toHaveText([/Tuyển tập/])
   })
 
-  test('Escape clears the field and then leaves it; the clear button empties it', async ({ page }) => {
+  test('Escape clears the field and keeps focus in it; the clear button empties it', async ({ page }) => {
     await show(page, 'Songs')
     await searchBox(page).click()
     await page.keyboard.type('noon')
@@ -138,9 +138,10 @@ test.describe('REQ-LIB-007: library search', () => {
     await expect(searchBox(page)).toHaveValue('')
     await expect(searchBox(page)).toBeFocused()
     await page.keyboard.press('Escape')
-    await expect(searchBox(page)).not.toBeFocused()
+    await expect(searchBox(page)).toBeFocused()
 
     // No keyboard shortcut focuses the field (removed 2026-10-15).
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
     await page.keyboard.press('/')
     await page.keyboard.press('Control+k')
     await expect(searchBox(page)).not.toBeFocused()

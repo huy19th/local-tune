@@ -156,12 +156,12 @@ in the queue is inserted again (no de-duplication); it never starts playback.
 **So that** they play in the order I want
 
 **Acceptance Criteria:**
-- [x] Each song in the queue panel has a drag handle; dragging it (mouse or keyboard) moves the song to a new place.
+- [x] Each song in the queue panel has a drag handle; dragging it with the mouse or by touch moves the song to a new place.
 - [x] The current song keeps playing, and "Next" follows the new order.
 - [x] With shuffle off, the new order stays when shuffle is turned on and off again; with shuffle on, turning shuffle
   off goes back to the list order.
 
-**Notes:** Requested by the user on 2026-10-28. Same drag handle and keyboard support as playlist songs (`REQ-PL-002`).
+**Notes:** Requested by the user on 2026-10-28. Same drag handle as playlist songs (`REQ-PL-002`). *Changed 2026-10-31 at the user's request (users mostly use the mouse):* reordering from the keyboard was removed.
 
 ---
 
