@@ -31,6 +31,7 @@ const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: li
  * @requirement REQ-PLAY-003
  * @requirement REQ-PLAY-004
  * @requirement REQ-PLAY-010
+ * @requirement REQ-PLAY-011
  * @requirement REQ-FAV-001
  * @see docs/srs/03-playback.md
  */

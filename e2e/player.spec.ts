@@ -448,7 +448,7 @@ test.describe('REQ-PLAY-010: keyboard controls', () => {
     await expect(nowPlaying(page)).not.toHaveText(second)
   })
 
-  test('take priority over a slider, except for ArrowUp and ArrowDown', async ({ page }) => {
+  test('take priority over a slider', async ({ page }) => {
     const volume = player(page).getByRole('slider', { name: 'Volume' })
     await volume.fill('0.5')
     await page.keyboard.press('Space')
@@ -456,9 +456,6 @@ test.describe('REQ-PLAY-010: keyboard controls', () => {
     await page.keyboard.press('ArrowLeft')
     await expect(volume).toHaveValue('0.5')
     await expect.poll(() => currentTime(page)).toBe(0)
-
-    await page.keyboard.press('ArrowUp')
-    await expect(volume).toHaveValue('0.51')
   })
 
   test('take priority over a checkbox', async ({ page }) => {
@@ -514,6 +511,64 @@ test.describe('REQ-PLAY-010: keyboard controls', () => {
     await expect(pauseButton(page)).toBeVisible()
     await page.keyboard.press('Control+ArrowRight')
     await expect(nowPlaying(page)).toHaveText('Sunrise')
+  })
+})
+
+test.describe('REQ-PLAY-011: keyboard control for the volume', () => {
+  const volume = (page: Page) => player(page).getByRole('slider', { name: 'Volume' })
+  const seekBar = (page: Page) => player(page).getByRole('slider', { name: 'Seek' })
+
+  test('ArrowUp and ArrowDown move it by 5% with no song, stop at the limits, and it is remembered', async ({ page }) => {
+    await expect(volume(page)).toHaveValue('0.8')
+    await page.keyboard.press('ArrowUp')
+    await expect(volume(page)).toHaveValue('0.85')
+    expect((await audioState(page)).volume).toBeCloseTo(0.85)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(volume(page)).toHaveValue('0.75')
+
+    await expect.poll(() => savedSetting(page, 'volume')).toBe(0.75)
+    await page.reload()
+    await expect(volume(page)).toHaveValue('0.75')
+
+    await volume(page).fill('0.98')
+    await page.keyboard.press('ArrowUp')
+    await expect(volume(page)).toHaveValue('1')
+    await volume(page).fill('0.02')
+    await page.keyboard.press('ArrowDown')
+    await expect(volume(page)).toHaveValue('0')
+  })
+
+  test('on the seek bar they change the volume, without seeking or interrupting the song', async ({ page }) => {
+    await slowDown(page)
+    await page.getByRole('button', { name: 'Play Sunrise' }).click()
+    await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible()
+    await page.keyboard.press('Space')
+    await seekBar(page).fill('0.5')
+
+    await page.keyboard.press('ArrowUp')
+    await expect(volume(page)).toHaveValue('0.85')
+    await expect(seekBar(page)).toHaveValue('0.5')
+    await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+  })
+
+  test('work while a menu is open', async ({ page }) => {
+    await songList(page).getByRole('button', { name: 'More options for Noon' }).click()
+    await page.keyboard.press('ArrowDown')
+    await expect(volume(page)).toHaveValue('0.75')
+    await expect(page.getByRole('menu', { name: 'Options for Noon' })).toBeVisible()
+  })
+
+  test('are left to a text field, and to the browser with a modifier', async ({ page }) => {
+    await page.getByRole('searchbox', { name: 'Search' }).click()
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowDown')
+    await expect(volume(page)).toHaveValue('0.8')
+
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await page.keyboard.press('Shift+ArrowUp')
+    await expect(volume(page)).toHaveValue('0.8')
   })
 })
 

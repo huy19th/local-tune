@@ -2,8 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handlePlayerKey } from './keyboard'
 import type { PlayerStatus } from './store'
 
-describe('handlePlayerKey (REQ-PLAY-010)', () => {
-  const player = { status: 'playing' as PlayerStatus, currentTime: 60, togglePlay: vi.fn(), seek: vi.fn(), endSong: vi.fn() }
+describe('handlePlayerKey (REQ-PLAY-010, REQ-PLAY-011)', () => {
+  const player = {
+    status: 'playing' as PlayerStatus,
+    currentTime: 60,
+    volume: 0.8,
+    togglePlay: vi.fn(),
+    seek: vi.fn(),
+    endSong: vi.fn(),
+    setVolume: vi.fn(),
+  }
   let duration = 180
 
   const listener = (e: KeyboardEvent) => handlePlayerKey(e, player, duration)
@@ -24,6 +32,7 @@ describe('handlePlayerKey (REQ-PLAY-010)', () => {
   beforeEach(() => {
     player.status = 'playing'
     player.currentTime = 60
+    player.volume = 0.8
     duration = 180
     vi.clearAllMocks()
     document.addEventListener('keydown', listener)
@@ -79,11 +88,35 @@ describe('handlePlayerKey (REQ-PLAY-010)', () => {
     expect(player.seek).not.toHaveBeenCalled()
   })
 
+  it('the up and down arrow keys change the volume by 5%, also when held, without scrolling', () => {
+    expect(press('ArrowUp').defaultPrevented).toBe(true)
+    expect(player.setVolume).toHaveBeenLastCalledWith(0.85)
+    expect(press('ArrowDown', { repeat: true }).defaultPrevented).toBe(true)
+    expect(player.setVolume).toHaveBeenLastCalledWith(0.75)
+  })
+
+  it('the volume moves from its value without floating-point leftovers', () => {
+    player.volume = 0.53
+    press('ArrowUp')
+    expect(player.setVolume).toHaveBeenLastCalledWith(0.58)
+    press('ArrowDown')
+    expect(player.setVolume).toHaveBeenLastCalledWith(0.48)
+  })
+
+  it('the volume keys work with no song, as the duration does not matter', () => {
+    duration = 0
+    press('ArrowUp')
+    expect(player.setVolume).toHaveBeenCalledOnce()
+  })
+
   it.each(['text', 'search', 'number'])('leaves the keys to a %s field', (type) => {
     const field = add('input', type)
-    for (const key of [' ', 'ArrowLeft', 'ArrowRight']) expect(press(key, {}, field).defaultPrevented).toBe(false)
+    for (const key of [' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+      expect(press(key, {}, field).defaultPrevented).toBe(false)
+    }
     expect(player.togglePlay).not.toHaveBeenCalled()
     expect(player.seek).not.toHaveBeenCalled()
+    expect(player.setVolume).not.toHaveBeenCalled()
   })
 
   it('leaves the keys to a textarea', () => {
@@ -95,17 +128,22 @@ describe('handlePlayerKey (REQ-PLAY-010)', () => {
     const input = add('input', type)
     expect(press(' ', {}, input).defaultPrevented).toBe(true)
     expect(press('ArrowRight', {}, input).defaultPrevented).toBe(true)
+    expect(press('ArrowUp', {}, input).defaultPrevented).toBe(true)
     expect(player.togglePlay).toHaveBeenCalledOnce()
     expect(player.seek).toHaveBeenCalledOnce()
+    expect(player.setVolume).toHaveBeenCalledOnce()
   })
 
   it.each(['ctrlKey', 'altKey', 'shiftKey', 'metaKey'])('does nothing with %s, leaving browser shortcuts alone', (modifier) => {
-    for (const key of [' ', 'ArrowLeft', 'ArrowRight']) expect(press(key, { [modifier]: true }).defaultPrevented).toBe(false)
+    for (const key of [' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+      expect(press(key, { [modifier]: true }).defaultPrevented).toBe(false)
+    }
     expect(player.togglePlay).not.toHaveBeenCalled()
     expect(player.seek).not.toHaveBeenCalled()
+    expect(player.setVolume).not.toHaveBeenCalled()
   })
 
-  it('leaves other keys alone', () => {
-    for (const key of ['ArrowUp', 'ArrowDown', 'Enter', 'Tab']) expect(press(key).defaultPrevented).toBe(false)
+  it('leaves other keys alone, such as those that still scroll', () => {
+    for (const key of ['PageUp', 'PageDown', 'Home', 'End', 'Enter', 'Tab']) expect(press(key).defaultPrevented).toBe(false)
   })
 })
