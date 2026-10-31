@@ -683,6 +683,59 @@ describe('REQ-PLAY-008: remove a song from the queue', () => {
   })
 })
 
+describe('REQ-PLAY-010: end a paused song', () => {
+  async function paused(saved: Record<string, unknown> = {}, index = 0) {
+    const context = setup(songs(), saved)
+    await context.store.getState().init()
+    await context.store.getState().playList(['a', 'b'], index)
+    context.store.getState().togglePlay()
+    expect(context.store.getState().status).toBe('paused')
+    return context
+  }
+
+  it('plays the next song', async () => {
+    const { store } = await paused()
+    store.getState().endSong()
+    await flush()
+    expect(current(store)).toBe('b')
+    expect(store.getState().status).toBe('playing')
+  })
+
+  it('stops at 0:00 on the last song', async () => {
+    const { store, audio } = await paused({}, 1)
+    audio.currentTime = 99
+    store.getState().endSong()
+    expect(current(store)).toBe('b')
+    expect(store.getState()).toMatchObject({ status: 'paused', currentTime: 0 })
+    expect(audio.currentTime).toBe(0)
+  })
+
+  it('wraps round when the queue loops', async () => {
+    const { store } = await paused({ loop: 'all' }, 1)
+    store.getState().endSong()
+    await flush()
+    expect(current(store)).toBe('a')
+    expect(store.getState().status).toBe('playing')
+  })
+
+  it('plays the same song again when looping one song', async () => {
+    const { store, audio } = await paused({ loop: 'one' })
+    audio.currentTime = 99
+    store.getState().endSong()
+    await flush()
+    expect(current(store)).toBe('a')
+    expect(audio.currentTime).toBe(0)
+    expect(store.getState().status).toBe('playing')
+  })
+
+  it('does nothing with no song', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    store.getState().endSong()
+    expect(store.getState()).toMatchObject({ status: 'idle', index: -1 })
+  })
+})
+
 describe('REQ-TAG-001: reload a song whose file was rewritten', () => {
   it('opens the current song again at the same position, still playing', async () => {
     const { store, audio, log } = setup(songs())

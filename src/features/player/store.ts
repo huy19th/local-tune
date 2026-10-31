@@ -65,6 +65,11 @@ export interface PlayerState {
   next(): Promise<void>
   previous(): Promise<void>
   seek(seconds: number): void
+  /**
+   * Ends the current song as if it had played to its end (REQ-PLAY-010), for a paused song: seeking a paused audio
+   * element to its end doesn't reliably fire `ended`. Call from a click or key press.
+   */
+  endSong(): void
   setVolume(volume: number): void
   toggleQueue(): void
   dismissError(): void
@@ -127,6 +132,7 @@ function shuffledOrder(length: number, first: number, random: () => number): num
  * @requirement REQ-PLAY-005
  * @requirement REQ-PLAY-006
  * @requirement REQ-PLAY-009
+ * @requirement REQ-PLAY-010
  * @requirement REQ-TAG-001
  * @see docs/srs/03-playback.md
  */
@@ -447,6 +453,19 @@ export function createPlayerStore(deps: PlayerDeps) {
         if (pendingStart !== null) pendingStart = seconds
         set({ currentTime: seconds })
         savePosition() // REQ-PLAY-009
+      },
+
+      endSong() {
+        const { index, loop } = get()
+        if (index < 0) return
+        if (loop === 'one') {
+          get().seek(0)
+          get().togglePlay()
+          return
+        }
+        const nextIndex = after(index)
+        if (nextIndex >= 0) void get().jumpTo(nextIndex)
+        else stop()
       },
 
       setVolume(volume) {

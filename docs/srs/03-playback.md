@@ -221,3 +221,29 @@ other behaviors are defaults chosen (change if needed). Stored in the `settings`
 on queue and song changes, and the position under `sessionTime`, saved on pause and seek, about every 5 seconds while
 playing, and on `pagehide`. They are apart because a queue can hold a whole library, too much to rewrite with every
 position. The list order is saved too, because the shuffled queue alone can't bring it back (`REQ-PLAY-003`).
+
+---
+
+### REQ-PLAY-010: Keyboard controls for the player
+
+**Status:** Tested
+**Implementation:** `src/features/player/keyboard.ts → handlePlayerKey()`, `src/features/player/PlayerBar.tsx → PlayerBar`, `src/features/player/player.ts → currentSongDuration()`, `src/features/player/store.ts → endSong()`
+**Tests:** `src/features/player/keyboard.test.ts`, `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+
+**As a** listener
+**I want** to play, pause and seek from the keyboard, wherever I am in the app
+**So that** I can control the current song without reaching for the player bar
+
+**Acceptance Criteria:**
+- [x] `Space` plays or pauses the current song, like the player's Play/Pause button, including asking for folder permission when a restored song needs it (`REQ-PLAY-009`, `REQ-SRC-003`).
+- [x] `ArrowLeft` seeks back 5 seconds and `ArrowRight` seeks forward 5 seconds, whether the song is playing or paused. The song stays playing or paused, and the position is saved as with any seek (`REQ-PLAY-009`).
+- [x] Seeking back within the first 5 seconds goes to 0:00.
+- [x] Seeking forward within the last 5 seconds ends the song as usual, also when it is paused: the queue moves on and the next song plays, or it stops according to loop (`REQ-PLAY-002`, `REQ-PLAY-004`).
+- [x] The keys work everywhere in the app, including while a dialog or a menu is open, and on a button, a link, a checkbox or a slider: `Space` doesn't press the focused button or tick the focused checkbox, and the arrow keys don't change the focused slider. `ArrowUp` and `ArrowDown` keep moving a focused slider.
+- [x] The only exception is typing in a text field (the search bar, the tag editors, the playlist name), where the keys keep their usual behavior: `Space` types a space, and the arrow keys move the cursor.
+- [x] With a modifier (`Ctrl`, `Alt`, `Shift`, `Meta`), the app leaves the keys to the browser, so browser shortcuts such as `Alt+ArrowLeft` keep working.
+- [x] With no song loaded, or while a song is loading (the player's Play button is disabled), `Space` does nothing and shows no error. The arrow keys do nothing until the song's duration is known (the seek bar is disabled).
+- [x] Holding `Space` toggles only once; holding an arrow key keeps seeking.
+- [x] The keys don't scroll the page or the song lists.
+
+**Notes:** Requested by the user on 2026-10-31: `Space` plays or pauses, `ArrowLeft` / `ArrowRight` seek back or forward 5 seconds. These are the app's first keys that work anywhere; other shortcuts stay removed at the user's request (`REQ-LIB-007`, `REQ-PLAY-007`, `REQ-PL-002`). The user asked for the keys to stop working only during search; the other text fields were added to the exception because otherwise `Space` couldn't be typed in a song title or a playlist name. The other behaviors are defaults chosen (change if needed). The main one: the app is mouse-first, and a clicked button or slider keeps focus, so the keys take priority over the focused control. Otherwise, `Space` after clicking "Next" would skip another song, and an arrow key after dragging the volume would change the volume. The cost is that `Space` no longer presses a focused button; `Enter` still does. A focused checkbox in selection mode loses its only key, since `Enter` doesn't toggle a checkbox. A paused song reaching its end calls `endSong()` rather than seeking there: Chromium doesn't reliably fire `ended` for a paused audio element (seen 2026-10-31: not on the first seek to the end, but on the second). With a modifier the browser's own behavior stays, so `Shift+Space` still presses a focused button.

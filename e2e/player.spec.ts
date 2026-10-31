@@ -406,6 +406,117 @@ test.describe('REQ-SRC-003: songs from a folder without access', () => {
   })
 })
 
+test.describe('REQ-PLAY-010: keyboard controls', () => {
+  const pauseButton = (page: Page) => player(page).getByRole('button', { name: 'Pause' })
+  const playButton = (page: Page) => player(page).getByRole('button', { name: 'Play', exact: true })
+  const currentTime = (page: Page) => page.evaluate(() => document.querySelector('audio')!.currentTime)
+
+  test.beforeEach(async ({ page }) => {
+    await slowDown(page)
+    await page.getByRole('button', { name: 'Play Sunrise' }).click()
+    await expect(pauseButton(page)).toBeVisible()
+  })
+
+  test('Space plays and pauses, without pressing the button that has focus', async ({ page }) => {
+    await page.keyboard.press('Space')
+    await expect(playButton(page)).toBeVisible()
+    await page.keyboard.press('Space')
+    await expect(pauseButton(page)).toBeVisible()
+
+    await player(page).getByRole('button', { name: 'Shuffle' }).click()
+    await expect(player(page).getByRole('button', { name: 'Shuffle' })).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Space')
+    await expect(playButton(page)).toBeVisible()
+    await expect(player(page).getByRole('button', { name: 'Shuffle' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('ArrowLeft goes back to the start; ArrowRight goes to the end, and the next song plays', async ({ page }) => {
+    await page.keyboard.press('Space')
+    await player(page).getByRole('slider', { name: 'Seek' }).fill('0.5')
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => currentTime(page)).toBe(0)
+    await expect(playButton(page)).toBeVisible() // stays paused
+    await expect.poll(() => savedSetting(page, 'sessionTime')).toBe(0)
+
+    // Paused, the song still ends and the next one plays, at the first press.
+    await page.keyboard.press('ArrowRight')
+    await expect(nowPlaying(page)).not.toHaveText('Sunrise')
+    await expect(pauseButton(page)).toBeVisible()
+
+    const second = await nowPlaying(page).innerText()
+    await page.keyboard.press('ArrowRight')
+    await expect(nowPlaying(page)).not.toHaveText(second)
+  })
+
+  test('take priority over a slider, except for ArrowUp and ArrowDown', async ({ page }) => {
+    const volume = player(page).getByRole('slider', { name: 'Volume' })
+    await volume.fill('0.5')
+    await page.keyboard.press('Space')
+    await expect(playButton(page)).toBeVisible()
+    await page.keyboard.press('ArrowLeft')
+    await expect(volume).toHaveValue('0.5')
+    await expect.poll(() => currentTime(page)).toBe(0)
+
+    await page.keyboard.press('ArrowUp')
+    await expect(volume).toHaveValue('0.51')
+  })
+
+  test('take priority over a checkbox', async ({ page }) => {
+    await page.getByRole('button', { name: 'Select' }).click()
+    const checkbox = songList(page).getByRole('checkbox').first()
+    await checkbox.click()
+    await expect(checkbox).toBeChecked()
+    await page.keyboard.press('Space')
+    await expect(playButton(page)).toBeVisible()
+    await expect(checkbox).toBeChecked()
+  })
+
+  test('are left to a text field', async ({ page }) => {
+    const search = page.getByRole('searchbox', { name: 'Search' })
+    await search.click()
+    await page.keyboard.type('a b')
+    await expect(search).toHaveValue('a b')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.type('c')
+    await expect(search).toHaveValue('a cb')
+    await expect(pauseButton(page)).toBeVisible()
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+    await search.fill('')
+
+    await songList(page).getByRole('button', { name: 'More options for Noon' }).click()
+    await page.getByRole('menuitem', { name: 'Edit tags' }).click()
+    const title = page.getByRole('dialog', { name: 'Edit tags' }).getByLabel('Title', { exact: true })
+    await title.fill('Noon')
+    await title.press('Space')
+    await expect(title).toHaveValue('Noon ')
+    await expect(pauseButton(page)).toBeVisible()
+  })
+
+  test('work while a menu or a dialog is open', async ({ page }) => {
+    await songList(page).getByRole('button', { name: 'More options for Noon' }).click()
+    const menu = page.getByRole('menu', { name: 'Options for Noon' })
+    await page.keyboard.press('Space')
+    await expect(playButton(page)).toBeVisible()
+    await expect(menu).toBeVisible()
+
+    await menu.getByRole('menuitem', { name: 'Edit tags' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit tags' })
+    await dialog.getByRole('button', { name: 'Cancel' }).focus()
+    await page.keyboard.press('Space')
+    await expect(pauseButton(page)).toBeVisible()
+    await expect(dialog).toBeVisible()
+  })
+
+  test('do nothing with a modifier', async ({ page }) => {
+    // Nothing focused: the browser's own Shift+Space would press a focused button.
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await page.keyboard.press('Shift+Space')
+    await expect(pauseButton(page)).toBeVisible()
+    await page.keyboard.press('Control+ArrowRight')
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+  })
+})
+
 test.describe('REQ-PLAY-009: resume the previous listening session', () => {
   const queue = (page: Page) => page.getByRole('complementary', { name: 'Queue' })
   const seekBar = (page: Page) => player(page).getByRole('slider', { name: 'Seek' })

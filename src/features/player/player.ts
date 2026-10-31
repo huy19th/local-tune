@@ -77,6 +77,13 @@ export function useCurrentSong() {
   return useStore(libraryStore, (s) => (songId ? s.songById.get(songId) : undefined))
 }
 
+/** The current song's duration: from the audio, or the library until its file is loaded. 0 while unknown. */
+export function currentSongDuration(): number {
+  const { index, queue, duration } = playerStore.getState()
+  if (index < 0) return 0
+  return duration || libraryStore.getState().songById.get(queue[index]!)?.duration || 0
+}
+
 /** Plays `songs` from `index` on, as the new queue (REQ-PLAY-002). */
 export function playSongs(songs: readonly SongRecord[], index = 0) {
   void playerStore.getState().playList(songs.map((s) => s.id), index)

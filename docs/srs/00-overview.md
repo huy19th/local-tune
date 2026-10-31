@@ -44,6 +44,7 @@ before writing code.
 * [x] Reorder the queue by drag and drop — `REQ-PLAY-007`
 * [x] Remove a song from the queue — `REQ-PLAY-008`
 * [x] Resume the previous listening session — `REQ-PLAY-009`
+* [x] Keyboard controls for the player (`Space`, `ArrowLeft`, `ArrowRight`) — `REQ-PLAY-010`
 * [ ] OS media keys / Media Session integration
 
 ### Favorites

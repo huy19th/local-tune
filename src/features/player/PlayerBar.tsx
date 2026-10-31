@@ -8,6 +8,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { useEffect } from 'react'
 import { useStore } from 'zustand'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
@@ -15,7 +16,8 @@ import { formatDuration } from '../../ui/format'
 import { CloseIcon, DragIcon, LoopIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, VolumeIcon } from '../../ui/icons'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { libraryStore } from '../library/store'
-import { playerStore, useCurrentSong, usePlayer } from './player'
+import { handlePlayerKey } from './keyboard'
+import { currentSongDuration, playerStore, useCurrentSong, usePlayer } from './player'
 import type { LoopMode } from './store'
 
 const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: list', one: 'Loop: one song' }
@@ -28,6 +30,7 @@ const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: li
  * @requirement REQ-PLAY-002
  * @requirement REQ-PLAY-003
  * @requirement REQ-PLAY-004
+ * @requirement REQ-PLAY-010
  * @requirement REQ-FAV-001
  * @see docs/srs/03-playback.md
  */
@@ -47,6 +50,12 @@ export function PlayerBar() {
 
   const duration = playerDuration || song?.duration || 0
   const hasSong = index >= 0
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => handlePlayerKey(e, playerStore.getState(), currentSongDuration())
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <footer className="player-bar" aria-label="Player">
