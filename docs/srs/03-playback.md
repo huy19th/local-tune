@@ -184,3 +184,40 @@ in the queue is inserted again (no de-duplication); it never starts playback.
 
 **Notes:** Requested by the user on 2026-10-28. Defaults chosen (change if needed): no confirmation and no undo; when
 a song is queued more than once, only the clicked entry is removed.
+
+---
+
+### REQ-PLAY-009: Resume the previous listening session
+
+**Status:** Tested
+**Implementation:** `src/features/player/session.ts → parseSession(), keepSongsInLibrary()`, `src/features/player/store.ts → init(), load(), togglePlay(), seek()`, `src/features/player/player.ts → songsInLibrary(), onPageHide()`
+**Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+
+**As a** listener
+**I want** the player to come back with the queue, song and position I left off at
+**So that** I can carry on listening after closing or reloading the app, without finding my place again
+
+**Acceptance Criteria:**
+- [x] After a reload or reopening the app, the queue is back in the same order, with the same current song and the same position in that song; the player bar and the queue panel show them.
+- [x] The restored song is paused: opening the app never starts playback or asks for folder permission.
+- [x] The player's Play button continues from the saved position. If the folder needs permission, Play asks for it (`REQ-SRC-003`); if that is refused, the song stays paused with the usual message.
+- [x] "Next", "Previous" and choosing a song in the queue panel work on the restored queue as usual.
+- [x] With shuffle on, the same shuffled order comes back, and turning shuffle off goes back to the list order with songs added, moved or removed before the reload kept as they were.
+- [x] The position is saved while a song plays and whenever the user seeks. It is kept to within about 5 seconds, even when the tab or browser is closed without warning.
+- [x] If the saved current song is no longer in the library (its folder was removed, or a rescan found the file gone), the session is not resumed: the player starts empty, with no error.
+- [x] If the current song is still in the library, other queued songs that are no longer in it are left out of the restored queue.
+- [x] If the queue was empty when the app closed, or the saved data is unreadable, the player starts empty, with no error.
+- [x] If the saved position is past the end of the song (the file changed), the song starts from 0:00.
+- [x] A session that wasn't resumed because its current song is gone stays saved until something new plays, so it comes back if the file does.
+- [x] The session is always restored, with no setting to turn it off and no "Resume?" prompt.
+- [x] Only the latest session is kept; songs don't keep their own saved positions.
+- [x] The exact position is restored, even if the song was almost over.
+- [x] A queue that played to its end comes back as it was left: stopped at 0:00 on the last song.
+- [x] The queue panel always starts closed.
+- [x] With the app open in two tabs, the tab that saved last wins.
+
+**Notes:** Requested by the user on 2026-10-31. Not resuming when the current song is gone was the user's decision; the
+other behaviors are defaults chosen (change if needed). Stored in the `settings` table: the queue under `session`, saved
+on queue and song changes, and the position under `sessionTime`, saved on pause and seek, about every 5 seconds while
+playing, and on `pagehide`. They are apart because a queue can hold a whole library, too much to rewrite with every
+position. The list order is saved too, because the shuffled queue alone can't bring it back (`REQ-PLAY-003`).

@@ -376,3 +376,70 @@ test.describe('REQ-SRC-003: songs from a folder without access', () => {
     await expect(page.getByRole('region', { name: 'Folder access' })).toHaveCount(0)
   })
 })
+
+test.describe('REQ-PLAY-009: resume the previous listening session', () => {
+  const queue = (page: Page) => page.getByRole('complementary', { name: 'Queue' })
+  const seekBar = (page: Page) => player(page).getByRole('slider', { name: 'Seek' })
+
+  /** Plays Sunrise, leaves it paused at 0.5 s and waits for that to be saved. */
+  async function leaveOffAtSunrise(page: Page) {
+    await slowDown(page)
+    await page.getByRole('button', { name: 'Play Sunrise' }).click()
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+    await player(page).getByRole('button', { name: 'Pause' }).click()
+    await seekBar(page).fill('0.5')
+    await expect.poll(() => savedSetting(page, 'sessionTime')).toBe(0.5)
+  }
+
+  test('brings back the queue, song and position, paused, and Play carries on from there', async ({ page }) => {
+    await leaveOffAtSunrise(page)
+    await page.reload()
+
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+    await expect(seekBar(page)).toHaveValue('0.5')
+    const audio = await audioState(page)
+    expect(audio.paused).toBe(true)
+    expect(audio.src).toBe('')
+    await player(page).getByRole('button', { name: 'Queue' }).click()
+    await expect(queue(page).getByRole('listitem')).toHaveCount(9)
+    await expect(queue(page).locator('[aria-current="true"]')).toContainText('Sunrise')
+    await queue(page).getByRole('button', { name: 'Close queue' }).click()
+
+    await slowDown(page)
+    await player(page).getByRole('button', { name: 'Play', exact: true }).click()
+    await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible()
+    // Read at once: at 1/10 speed, a start from 0:00 would still be far below this.
+    expect(await page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThanOrEqual(0.5)
+  })
+
+  test('opening the app asks for nothing; Play restores folder access first', async ({ page }) => {
+    await leaveOffAtSunrise(page)
+    await setPermission(page, 'My Music', 'prompt')
+    await page.reload()
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+    await expect(page.getByRole('region', { name: 'Folder access' })).toBeVisible()
+
+    await slowDown(page)
+    await player(page).getByRole('button', { name: 'Play', exact: true }).click() // the stub grants access when asked
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false)
+    await expect(page.getByRole('region', { name: 'Folder access' })).toHaveCount(0)
+  })
+
+  test('does not resume when the current song is no longer in the library', async ({ page }) => {
+    await leaveOffAtSunrise(page)
+    await page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory()
+      const album = await (await (await root.getDirectoryHandle('My Music')).getDirectoryHandle('The Test Tones')).getDirectoryHandle('First Light')
+      await album.removeEntry('01 - Sunrise.mp3')
+    })
+    await nav(page).getByRole('button', { name: 'Sources' }).click()
+    await page.getByRole('button', { name: 'Rescan My Music' }).click()
+    await expect(page.getByRole('list', { name: 'Music sources' })).toContainText('8 songs', { timeout: 20_000 })
+    await page.reload()
+
+    await expect(nav(page).getByRole('button', { name: 'Songs' })).toHaveAttribute('aria-current', 'page')
+    await expect(player(page)).toContainText('Nothing playing')
+    await expect(player(page).getByRole('button', { name: 'Queue' })).toBeDisabled()
+    await expect(player(page).getByRole('alert')).toHaveCount(0)
+  })
+})

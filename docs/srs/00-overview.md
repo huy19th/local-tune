@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-10-18
+**Last updated:** 2026-10-31
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -43,6 +43,7 @@ before writing code.
 * [x] Play a song next — `REQ-PLAY-006`
 * [x] Reorder the queue by drag and drop — `REQ-PLAY-007`
 * [x] Remove a song from the queue — `REQ-PLAY-008`
+* [x] Resume the previous listening session — `REQ-PLAY-009`
 * [ ] OS media keys / Media Session integration
 
 ### Favorites

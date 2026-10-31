@@ -56,6 +56,15 @@ export const playerStore = createPlayerStore({
       await db.settings.put({ key, value })
     },
   },
+
+  // REQ-PLAY-009: read from the index, as the library's song list may not have loaded yet at startup.
+  async songsInLibrary(songIds) {
+    return new Set(await db.songs.where(':id').anyOf([...songIds]).primaryKeys())
+  },
+
+  onPageHide(listener) {
+    window.addEventListener('pagehide', listener)
+  },
 })
 
 export function usePlayer<T>(selector: (state: PlayerState) => T): T {

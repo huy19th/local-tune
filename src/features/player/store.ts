@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla'
+import { keepSongsInLibrary, parseSession, type SavedSession } from './session'
 
 /** The parts of HTMLAudioElement the player uses. */
 export interface AudioLike {
@@ -34,7 +35,10 @@ export interface PlayerState {
   shuffle: boolean
   loop: LoopMode
 
-  /** Restores the saved volume, shuffle and loop, and starts listening to the audio element. Call once. */
+  /**
+   * Restores the saved volume, shuffle, loop and listening session, and starts listening to the audio element.
+   * Call once.
+   */
   init(): Promise<void>
   /** Replaces the queue with `songIds` and plays from `start` (REQ-PLAY-002). Call from a click. */
   playList(songIds: string[], start: number): Promise<void>
@@ -84,11 +88,17 @@ export interface PlayerDeps {
   describe(songId: string): string
   urls: { create(file: File): string; revoke(url: string): void }
   settings: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> }
+  /** Which of `songIds` are in the library. */
+  songsInLibrary(songIds: readonly string[]): Promise<ReadonlySet<string>>
+  /** Calls `listener` when the page is being closed or reloaded. */
+  onPageHide(listener: () => void): void
   /** Random number in [0, 1) for shuffling; defaults to Math.random. */
   random?: () => number
 }
 
 const DEFAULT_VOLUME = 0.8
+/** How far the song may play on before the saved position is updated (REQ-PLAY-009). */
+const POSITION_SAVE_SECONDS = 5
 
 function reasonOf(err: unknown): string {
   if (err instanceof DOMException) {
@@ -116,11 +126,12 @@ function shuffledOrder(length: number, first: number, random: () => number): num
  * @requirement REQ-PLAY-004
  * @requirement REQ-PLAY-005
  * @requirement REQ-PLAY-006
+ * @requirement REQ-PLAY-009
  * @requirement REQ-TAG-001
  * @see docs/srs/03-playback.md
  */
 export function createPlayerStore(deps: PlayerDeps) {
-  return createStore<PlayerState>()((set, get) => {
+  return createStore<PlayerState>()((set, get, api) => {
     const { audio } = deps
     const random = deps.random ?? Math.random
     let objectUrl: string | null = null
@@ -134,6 +145,23 @@ export function createPlayerStore(deps: PlayerDeps) {
     let positions: number[] = []
     /** The loaded file is not the current song's (it was removed from the queue): Play must load it first. */
     let stale = false
+    /** Where the song being loaded starts, applied once its duration is known; null to start at 0:00. */
+    let pendingStart: number | null = null
+    let lastSavedTime = 0
+
+    // With nothing queued this writes nothing, so a session that wasn't resumed stays saved (REQ-PLAY-009).
+    const savePosition = () => {
+      if (get().index < 0) return
+      lastSavedTime = get().currentTime
+      void deps.settings.set('sessionTime', lastSavedTime)
+    }
+
+    const saveQueue = () => {
+      const { queue, index } = get()
+      const session: SavedSession | null = queue.length > 0 ? { list: listOrder, positions, index } : null
+      void deps.settings.set('session', session)
+      savePosition()
+    }
 
     /** Sets the queue from `listOrder`, shuffled or not, with the song at list position `current` as the current one. */
     const arrange = (current: number) => {
@@ -152,6 +180,7 @@ export function createPlayerStore(deps: PlayerDeps) {
       audio.pause()
       audio.currentTime = 0
       set({ status: 'paused', currentTime: 0 })
+      savePosition()
     }
 
     const fail = (index: number, token: number, err: unknown) => {
@@ -167,12 +196,13 @@ export function createPlayerStore(deps: PlayerDeps) {
       void load(nextIndex, false)
     }
 
-    const load = async (index: number, fromClick: boolean) => {
+    const load = async (index: number, fromClick: boolean, position = 0) => {
       const token = ++loadToken
       const songId = get().queue[index]
       if (songId === undefined) return
       stale = false
-      set({ index, status: 'loading', currentTime: 0, duration: 0 })
+      pendingStart = position > 0 ? position : null
+      set({ index, status: 'loading', currentTime: position, duration: 0 })
 
       if (fromClick && !(await deps.ensureAccess(songId))) {
         if (token !== loadToken) return
@@ -214,8 +244,8 @@ export function createPlayerStore(deps: PlayerDeps) {
       loop: 'off',
 
       async init() {
-        const [saved, savedShuffle, savedLoop] = await Promise.all(
-          ['volume', 'shuffle', 'loop'].map((key) => deps.settings.get(key)),
+        const [saved, savedShuffle, savedLoop, savedSession, savedTime] = await Promise.all(
+          ['volume', 'shuffle', 'loop', 'session', 'sessionTime'].map((key) => deps.settings.get(key)),
         )
         const volume = typeof saved === 'number' && saved >= 0 && saved <= 1 ? saved : DEFAULT_VOLUME
         audio.volume = volume
@@ -223,10 +253,45 @@ export function createPlayerStore(deps: PlayerDeps) {
         const loop = LOOP_MODES.find((mode) => mode === savedLoop) ?? 'off'
         set({ volume, shuffle: savedShuffle === true, loop })
 
-        audio.addEventListener('timeupdate', () => set({ currentTime: audio.currentTime }))
-        audio.addEventListener('durationchange', () =>
-          set({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }),
-        )
+        // REQ-PLAY-009: the song comes back paused; its file is only opened when Play asks for its folder's access.
+        const parsed = parseSession(savedSession)
+        const session = parsed && keepSongsInLibrary(parsed, await deps.songsInLibrary(parsed.list))
+        if (session) {
+          const currentTime = typeof savedTime === 'number' && savedTime > 0 && Number.isFinite(savedTime) ? savedTime : 0
+          listOrder = session.list
+          positions = session.positions
+          lastSavedTime = currentTime
+          set({
+            queue: positions.map((i) => listOrder[i]!),
+            index: session.index,
+            status: 'paused',
+            currentTime,
+          })
+        }
+
+        api.subscribe((state, previous) => {
+          if (state.queue === previous.queue && state.index === previous.index) return
+          if (state.queue.length === 0 && previous.queue.length === 0) return
+          saveQueue()
+        })
+        deps.onPageHide(savePosition)
+
+        audio.addEventListener('timeupdate', () => {
+          if (pendingStart !== null) return // the saved position isn't applied yet
+          set({ currentTime: audio.currentTime })
+          if (get().status !== 'loading' && Math.abs(audio.currentTime - lastSavedTime) >= POSITION_SAVE_SECONDS) savePosition()
+        })
+        audio.addEventListener('durationchange', () => {
+          const duration = Number.isFinite(audio.duration) ? audio.duration : 0
+          set({ duration })
+          if (pendingStart === null || duration === 0) return
+          // REQ-PLAY-009: past the end means the file changed, so start over.
+          const start = pendingStart < duration ? pendingStart : 0
+          pendingStart = null
+          audio.currentTime = start
+          set({ currentTime: start })
+          savePosition()
+        })
         audio.addEventListener('ended', () => {
           const { index, loop, status } = get()
           // The previous song ending while another one loads: the user already chose what plays next.
@@ -248,7 +313,10 @@ export function createPlayerStore(deps: PlayerDeps) {
           }
         })
         // Keep in sync when something else pauses or resumes (e.g. media keys).
-        audio.addEventListener('pause', () => get().status === 'playing' && set({ status: 'paused' }))
+        audio.addEventListener('pause', () => {
+          if (get().status === 'playing') set({ status: 'paused' })
+          savePosition()
+        })
         audio.addEventListener('play', () => get().status === 'paused' && set({ status: 'playing' }))
       },
 
@@ -350,7 +418,8 @@ export function createPlayerStore(deps: PlayerDeps) {
           set({ status: 'paused' })
         } else if (status === 'paused') {
           // A stopped or failed song has no source yet, and a removed one left another song's: load it.
-          if (!audio.src || stale) void load(index, true)
+          // A restored song has no source either, and carries on from its position (REQ-PLAY-009).
+          if (!audio.src || stale) void load(index, true, get().currentTime)
           else void audio.play().then(() => set({ status: 'playing' }), (err) => fail(index, loadToken, err))
         }
       },
@@ -375,7 +444,9 @@ export function createPlayerStore(deps: PlayerDeps) {
 
       seek(seconds) {
         audio.currentTime = seconds
+        if (pendingStart !== null) pendingStart = seconds
         set({ currentTime: seconds })
+        savePosition() // REQ-PLAY-009
       },
 
       setVolume(volume) {

@@ -45,6 +45,7 @@ function setup(songs: Record<string, FakeSong>, saved: Record<string, unknown> =
   const settings = new Map(Object.entries(saved))
   const log = { created: [] as string[], revoked: [] as string[], accessRequests: [] as string[], grantOnRequest: true }
   let urlCount = 0
+  const pageHide: (() => void)[] = []
   const deps: PlayerDeps = {
     audio: audio as AudioLike,
     async loadFile(id) {
@@ -68,10 +69,12 @@ function setup(songs: Record<string, FakeSong>, saved: Record<string, unknown> =
       revoke: (url) => void log.revoked.push(url),
     },
     settings: { get: async (k) => settings.get(k), set: async (k, v) => void settings.set(k, v) },
+    songsInLibrary: async (ids) => new Set(ids.filter((id) => id in songs)),
+    onPageHide: (listener) => void pageHide.push(listener),
     random,
   }
   const store = createPlayerStore(deps)
-  return { store, audio, settings, log, deps }
+  return { store, audio, settings, log, deps, hidePage: () => pageHide.forEach((listener) => listener()) }
 }
 
 const songs = () => ({ a: { title: 'A' }, b: { title: 'B' }, c: { title: 'C' } }) as Record<string, FakeSong>
@@ -705,5 +708,215 @@ describe('REQ-TAG-001: reload a song whose file was rewritten', () => {
     expect(log.created).toHaveLength(2)
     expect(audio.paused).toBe(true)
     expect(store.getState().status).toBe('paused')
+  })
+})
+
+describe('REQ-PLAY-009: resume the previous listening session', () => {
+  /** A new app start on what the first one saved. */
+  const reopen = async (settings: Map<string, unknown>, list = songs()) => {
+    const next = setup(list, Object.fromEntries(settings))
+    await next.store.getState().init()
+    return next
+  }
+  const session = (list: string[], positions: number[], index: number, sessionTime = 0) => ({
+    session: { list, positions, index },
+    sessionTime,
+  })
+
+  it('brings back the queue, current song and position, paused, without opening a file or asking for access', async () => {
+    const first = setup(songs())
+    await first.store.getState().init()
+    await first.store.getState().playList(['a', 'b', 'c'], 1)
+    first.audio.currentTime = 83
+    first.audio.emit('timeupdate')
+
+    const { store, audio, log } = await reopen(first.settings)
+    expect(store.getState()).toMatchObject({ queue: ['a', 'b', 'c'], index: 1, status: 'paused', currentTime: 83, queueOpen: false })
+    expect(audio.paused).toBe(true)
+    expect(audio.src).toBe('')
+    expect(log.created).toEqual([])
+    expect(log.accessRequests).toEqual([])
+  })
+
+  it('Play continues from the saved position, asking for access', async () => {
+    const list = songs()
+    list.b!.noAccess = true
+    const { store, audio, log } = setup(list, session(['a', 'b'], [0, 1], 1, 83))
+    await store.getState().init()
+    store.getState().togglePlay()
+    await flush()
+    expect(log.accessRequests).toEqual(['b'])
+    audio.duration = 200
+    audio.emit('durationchange')
+    expect(audio.currentTime).toBe(83)
+    expect(store.getState()).toMatchObject({ status: 'playing', currentTime: 83 })
+  })
+
+  it('stays paused at the saved position when access is refused', async () => {
+    const list = songs()
+    list.b!.noAccess = true
+    const { store, log } = setup(list, session(['a', 'b'], [0, 1], 1, 83))
+    log.grantOnRequest = false
+    await store.getState().init()
+    store.getState().togglePlay()
+    await flush()
+    expect(store.getState()).toMatchObject({ status: 'paused', index: 1, currentTime: 83 })
+    expect(store.getState().error).toContain('needs access')
+  })
+
+  it('saves a seek before Play, and playback starts from it', async () => {
+    const { store, audio, settings } = setup(songs(), session(['a', 'b'], [0, 1], 0, 83))
+    await store.getState().init()
+    store.getState().seek(20)
+    expect(settings.get('sessionTime')).toBe(20)
+    store.getState().togglePlay()
+    await flush()
+    audio.duration = 200
+    audio.emit('durationchange')
+    expect(audio.currentTime).toBe(20)
+  })
+
+  it('"Next" on the restored queue starts the next song from 0:00', async () => {
+    const { store, audio } = setup(songs(), session(['a', 'b'], [0, 1], 0, 83))
+    await store.getState().init()
+    await store.getState().next()
+    audio.duration = 200
+    audio.emit('durationchange')
+    expect(current(store)).toBe('b')
+    expect(audio.currentTime).toBe(0)
+    expect(store.getState()).toMatchObject({ status: 'playing', currentTime: 0 })
+  })
+
+  it('brings back the shuffled order, and turning shuffle off goes back to the list order', async () => {
+    const first = setup(songs(), {}, () => 0)
+    await first.store.getState().init()
+    first.store.getState().toggleShuffle()
+    await first.store.getState().playList(['a', 'b', 'c'], 0)
+    first.store.getState().addToQueue(['a'])
+    expect(first.store.getState().queue).toEqual(['a', 'c', 'b', 'a'])
+
+    const { store } = await reopen(first.settings)
+    expect(store.getState().shuffle).toBe(true)
+    expect(store.getState().queue).toEqual(['a', 'c', 'b', 'a'])
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['a', 'b', 'c', 'a'])
+  })
+
+  it('saves the position about every 5 seconds of playing, on pause and when the page closes', async () => {
+    const { store, audio, settings, hidePage } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a'], 0)
+    audio.currentTime = 4
+    audio.emit('timeupdate')
+    expect(settings.get('sessionTime')).toBe(0)
+    audio.currentTime = 5
+    audio.emit('timeupdate')
+    expect(settings.get('sessionTime')).toBe(5)
+    audio.currentTime = 6
+    audio.emit('timeupdate')
+    audio.emit('pause')
+    expect(settings.get('sessionTime')).toBe(6)
+    audio.currentTime = 7
+    audio.emit('timeupdate')
+    hidePage()
+    expect(settings.get('sessionTime')).toBe(7)
+  })
+
+  it('leaves other songs that are no longer in the library out of the queue', async () => {
+    const list = songs()
+    delete list.a
+    const { store } = setup(list, session(['a', 'b', 'c'], [2, 0, 1], 2, 83))
+    await store.getState().init()
+    expect(store.getState()).toMatchObject({ queue: ['c', 'b'], index: 1, currentTime: 83 })
+    store.getState().toggleShuffle()
+    store.getState().toggleShuffle()
+    expect(store.getState().queue).toEqual(['b', 'c'])
+    expect(current(store)).toBe('b')
+  })
+
+  it('does not resume when the current song is gone, and resumes if it comes back', async () => {
+    const list = songs()
+    delete list.b
+    const saved = session(['a', 'b'], [0, 1], 1, 83)
+    const { store, settings, hidePage } = setup(list, saved)
+    await store.getState().init()
+    expect(store.getState()).toMatchObject({ queue: [], index: -1, status: 'idle', currentTime: 0, error: null })
+
+    // Nothing new played: still saved.
+    store.getState().toggleShuffle()
+    hidePage()
+    expect(settings.get('session')).toEqual(saved.session)
+    expect(settings.get('sessionTime')).toBe(83)
+    const { store: back } = await reopen(settings)
+    expect(back.getState()).toMatchObject({ queue: ['a', 'b'], index: 1, currentTime: 83 })
+  })
+
+  it('replaces a session that was not resumed once something new plays', async () => {
+    const list = songs()
+    delete list.b
+    const { store, settings } = setup(list, session(['a', 'b'], [0, 1], 1, 83))
+    await store.getState().init()
+    await store.getState().playList(['c'], 0)
+    expect(settings.get('session')).toEqual({ list: ['c'], positions: [0], index: 0 })
+    expect(settings.get('sessionTime')).toBe(0)
+  })
+
+  it('starts empty when the queue was emptied', async () => {
+    const first = setup(songs())
+    await first.store.getState().init()
+    await first.store.getState().playList(['a'], 0)
+    first.store.getState().removeFromQueue(0)
+    const { store } = await reopen(first.settings)
+    expect(store.getState()).toMatchObject({ queue: [], index: -1, status: 'idle' })
+  })
+
+  it.each([
+    ['not an object', 'junk'],
+    ['a list of the wrong type', { list: [1], positions: [0], index: 0 }],
+    ['positions that do not match', { list: ['a'], positions: [0, 1], index: 0 }],
+    ['a position outside the list', { list: ['a'], positions: [3], index: 0 }],
+    ['an index outside the queue', { list: ['a'], positions: [0], index: 1 }],
+  ])('starts empty with no error when the saved data is unreadable: %s', async (_name, saved) => {
+    const { store } = setup(songs(), { session: saved })
+    await store.getState().init()
+    expect(store.getState()).toMatchObject({ queue: [], index: -1, status: 'idle', error: null })
+  })
+
+  it('ignores an unreadable saved position', async () => {
+    const { store } = setup(songs(), { ...session(['a'], [0], 0), sessionTime: 'late' })
+    await store.getState().init()
+    expect(store.getState()).toMatchObject({ queue: ['a'], currentTime: 0 })
+  })
+
+  it('starts from 0:00 when the saved position is past the end of the song', async () => {
+    const { store, audio } = setup(songs(), session(['a'], [0], 0, 300))
+    await store.getState().init()
+    store.getState().togglePlay()
+    await flush()
+    audio.duration = 200
+    audio.emit('durationchange')
+    expect(audio.currentTime).toBe(0)
+    expect(store.getState().currentTime).toBe(0)
+  })
+
+  it('restores the exact position even near the end of the song', async () => {
+    const { store, audio } = setup(songs(), session(['a'], [0], 0, 199.5))
+    await store.getState().init()
+    store.getState().togglePlay()
+    await flush()
+    audio.duration = 200
+    audio.emit('durationchange')
+    expect(audio.currentTime).toBe(199.5)
+  })
+
+  it('brings a queue that played to its end back stopped at 0:00 on the last song', async () => {
+    const first = setup(songs())
+    await first.store.getState().init()
+    await first.store.getState().playList(['a', 'b'], 1)
+    first.audio.currentTime = 200
+    first.audio.emit('timeupdate')
+    first.audio.emit('ended')
+    const { store } = await reopen(first.settings)
+    expect(store.getState()).toMatchObject({ queue: ['a', 'b'], index: 1, status: 'paused', currentTime: 0 })
   })
 })
