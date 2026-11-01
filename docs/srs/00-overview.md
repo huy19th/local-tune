@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-10-31
+**Last updated:** 2026-11-01
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -46,6 +46,7 @@ before writing code.
 * [x] Resume the previous listening session — `REQ-PLAY-009`
 * [x] Keyboard controls for the player (`Space`, `ArrowLeft`, `ArrowRight`) — `REQ-PLAY-010`
 * [x] Keyboard control for the volume (`ArrowUp`, `ArrowDown`) — `REQ-PLAY-011`
+* [x] Playback speed — `REQ-PLAY-012`
 * [ ] OS media keys / Media Session integration
 
 ### Favorites

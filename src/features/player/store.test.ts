@@ -3,11 +3,21 @@ import { createPlayerStore, type AudioLike, type PlayerDeps } from './store'
 
 function fakeAudio() {
   const listeners = new Map<string, (() => void)[]>()
+  let src = ''
   const audio = {
-    src: '',
+    get src() {
+      return src
+    },
+    // As in a real audio element, loading a file resets the rate to the default rate.
+    set src(value: string) {
+      src = value
+      audio.playbackRate = audio.defaultPlaybackRate
+    },
     currentTime: 0,
     duration: NaN,
     volume: 1,
+    playbackRate: 1,
+    defaultPlaybackRate: 1,
     paused: true,
     /** When set, the next play() rejects with it. */
     playError: null as Error | null,
@@ -733,6 +743,130 @@ describe('REQ-PLAY-010: end a paused song', () => {
     await store.getState().init()
     store.getState().endSong()
     expect(store.getState()).toMatchObject({ status: 'idle', index: -1 })
+  })
+})
+
+describe('REQ-PLAY-012: playback speed', () => {
+  it('starts at 1x', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    expect(store.getState().speed).toBe(1)
+    expect(audio.playbackRate).toBe(1)
+  })
+
+  it('applies a new speed at once, keeping a playing song playing from the same position', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    audio.currentTime = 12
+    const src = audio.src
+    store.getState().setSpeed(1.5)
+    expect(store.getState().speed).toBe(1.5)
+    expect(audio.playbackRate).toBe(1.5)
+    expect(audio).toMatchObject({ src, currentTime: 12, paused: false })
+    expect(store.getState().status).toBe('playing')
+  })
+
+  it('leaves a paused song paused, and plays it at the new speed', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a'], 0)
+    store.getState().togglePlay()
+    store.getState().setSpeed(0.75)
+    expect(audio.paused).toBe(true)
+    expect(store.getState().status).toBe('paused')
+    store.getState().togglePlay()
+    await flush()
+    expect(audio.paused).toBe(false)
+    expect(audio.playbackRate).toBe(0.75)
+  })
+
+  it('keeps the speed when the song changes', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 0)
+    store.getState().setSpeed(2)
+
+    audio.emit('ended')
+    await flush()
+    expect(current(store)).toBe('b')
+    expect(audio.playbackRate).toBe(2)
+
+    await store.getState().next()
+    expect(audio.playbackRate).toBe(2)
+    await store.getState().previous()
+    expect(audio.playbackRate).toBe(2)
+    await store.getState().jumpTo(2)
+    expect(audio.playbackRate).toBe(2)
+    await store.getState().playList(['b', 'a'], 0)
+    expect(audio.playbackRate).toBe(2)
+  })
+
+  it('keeps the speed when looping one song', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a'], 0)
+    store.getState().cycleLoop()
+    store.getState().cycleLoop()
+    store.getState().setSpeed(1.25)
+    audio.emit('ended')
+    await flush()
+    expect(audio.playbackRate).toBe(1.25)
+  })
+
+  it('applies a speed set with no song loaded to the song that plays next', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    store.getState().setSpeed(0.5)
+    await store.getState().playList(['a'], 0)
+    expect(audio.playbackRate).toBe(0.5)
+  })
+
+  it('applies a speed set while a song is loading', async () => {
+    const { store, audio } = setup(songs())
+    await store.getState().init()
+    const playing = store.getState().playList(['a'], 0)
+    store.getState().setSpeed(1.5)
+    await playing
+    expect(store.getState().status).toBe('playing')
+    expect(audio.playbackRate).toBe(1.5)
+  })
+
+  it('is remembered between sessions, and a restored session plays at that speed', async () => {
+    const first = setup(songs())
+    await first.store.getState().init()
+    first.store.getState().setSpeed(1.5)
+    expect(first.settings.get('playbackRate')).toBe(1.5)
+
+    const { store, audio } = setup(songs(), {
+      playbackRate: 1.5,
+      session: { list: ['a'], positions: [0], index: 0 },
+      sessionTime: 30,
+    })
+    await store.getState().init()
+    expect(store.getState().speed).toBe(1.5)
+    store.getState().togglePlay()
+    await flush()
+    expect(audio.paused).toBe(false)
+    expect(audio.playbackRate).toBe(1.5)
+  })
+
+  it.each([[3], [0], ['fast'], [null]])('counts a saved value of %j as 1x, with no error', async (saved) => {
+    const { store, audio } = setup(songs(), { playbackRate: saved })
+    await store.getState().init()
+    expect(store.getState()).toMatchObject({ speed: 1, error: null })
+    expect(audio.playbackRate).toBe(1)
+  })
+
+  it("saves the position in the song, whatever the speed", async () => {
+    const { store, audio, settings } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a'], 0)
+    store.getState().setSpeed(2)
+    audio.currentTime = 40
+    audio.emit('timeupdate')
+    expect(store.getState().currentTime).toBe(40)
+    expect(settings.get('sessionTime')).toBe(40)
   })
 })
 

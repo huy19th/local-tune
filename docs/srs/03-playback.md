@@ -272,3 +272,29 @@ position. The list order is saved too, because the shuffled queue alone can't br
 - [x] From a value that isn't a multiple of 5%, such as 53% set with the slider, the keys move by 5% from that value (58%, 48%).
 
 **Notes:** Requested by the user on 2026-10-31. The keys were the user's choice; the 5% step and the other behaviors are defaults chosen (change if needed). The app is mouse-first, so losing arrow-key scrolling was accepted. There is no on-screen message when the volume changes, as the slider is always visible in the player bar.
+
+---
+
+### REQ-PLAY-012: Playback speed
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → PLAYBACK_SPEEDS, setSpeed(), init()`, `src/features/player/PlayerBar.tsx → SpeedControl`, `src/ui/Menu.tsx → PopupMenu`, `src/ui/icons.tsx → SpeedIcon`
+**Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+
+**As a** listener
+**I want** to play music slower or faster
+**So that** I can follow a song closely, such as when learning it, or get through long recordings in less time
+
+**Acceptance Criteria:**
+- [x] The player bar has a speed button with a meter icon; its tooltip shows the current speed (such as `Playback speed: 1x`). It opens a menu with 0.5x, 0.75x, 1x, 1.25x, 1.5x and 2x, each centered in its row, with a check mark at the right end of the current one.
+- [x] Choosing a speed applies it at once and closes the menu. A playing song keeps playing from the same position; a paused song stays paused and plays at that speed when started.
+- [x] The speed button stands out when the speed isn't 1x, as Shuffle and Loop do when they are on, so a changed speed is easy to notice.
+- [x] The default speed is 1x. To go back to normal, the user chooses 1x in the menu.
+- [x] Pitch stays the same at every speed.
+- [x] The speed stays the same for every song: moving to another song by auto-advance, "Next", "Previous", the queue panel, a song list or loop doesn't change it.
+- [x] The speed can be changed with or without a song loaded, and while a song is loading. It applies to the song that plays next.
+- [x] The speed is remembered between sessions, and a restored session (`REQ-PLAY-009`) plays at that speed. A saved value that isn't one of the menu's speeds counts as 1x, with no error.
+- [x] The seek bar and the elapsed / total time keep showing the song's own time, not the time left at the current speed. The `ArrowLeft` and `ArrowRight` keys still seek 5 seconds of the song (`REQ-PLAY-010`).
+- [x] The saved position (`REQ-PLAY-009`) is the position in the song, whatever the speed.
+
+**Notes:** Requested by the user on 2026-10-31; the requirement and its proposed defaults were approved on 2026-11-01: the fixed list of speeds, one speed for all songs rather than one per song, and no keyboard shortcut, as other shortcuts stay removed at the user's request (`REQ-PLAY-010`). *Changed 2026-11-01 at the user's request:* the button shows a meter icon instead of the speed as text, which was too small to read in a button the size of the other icon buttons. Pitch is kept by the browser (`preservesPitch`, on by default), so this adds no audio processing of our own and doesn't conflict with "audio effects" being Out of Scope in the overview. Loading a new file resets an audio element's `playbackRate` to its `defaultPlaybackRate`, so both are set. The speed is stored in the `settings` table under `playbackRate`. The e2e `slowDown()` helpers force the rate to 0.1 on `loadstart`, so the test of the speed staying across songs doesn't use them.

@@ -447,11 +447,16 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   max-height: 50vh; overflow: auto; padding: 6px; border: 1px solid var(--border); border-radius: 8px;
   background: var(--bg); box-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
 }
-.menu [role='menuitem'] {
+.menu :is([role='menuitem'], [role='menuitemradio']) {
   display: flex; align-items: center; gap: 8px; border: 0; border-radius: 6px; background: transparent;
   color: var(--muted); font-size: 0.875rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.menu [role='menuitem']:is(:hover, :focus-visible) { background: var(--surface); color: var(--menu-hover-text); outline: none; }
+.menu :is([role='menuitem'], [role='menuitemradio']):is(:hover, :focus-visible) { background: var(--surface); color: var(--menu-hover-text); outline: none; }
+/* The middle column stays centered whether or not the check mark is there. */
+.menu [role='menuitemradio'] { display: grid; grid-template-columns: 1fr auto 1fr; }
+.menu [role='menuitemradio'] span { grid-column: 2; }
+.menu [role='menuitemradio'] svg { grid-column: 3; justify-self: end; }
+.menu [role='menuitemradio'][aria-checked='true'] { color: var(--accent); font-weight: 600; }
 .menu [role='menuitem'] svg { flex: none; }
 .menu .menu-new { color: var(--accent); font-weight: 600; }
 .menu-separator { height: 1px; margin: 4px 0; background: var(--border); }

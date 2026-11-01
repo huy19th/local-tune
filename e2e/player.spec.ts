@@ -572,8 +572,98 @@ test.describe('REQ-PLAY-011: keyboard control for the volume', () => {
   })
 })
 
+test.describe('REQ-PLAY-012: playback speed', () => {
+  const speedButton = (page: Page) => player(page).getByRole('button', { name: /^Playback speed/ })
+  const seekBar = (page: Page) => player(page).getByRole('slider', { name: 'Seek' })
+  const rates = (page: Page) =>
+    page.evaluate(() => {
+      const audio = document.querySelector('audio')!
+      return { rate: audio.playbackRate, preservesPitch: audio.preservesPitch, paused: audio.paused, src: audio.src, time: audio.currentTime }
+    })
+  async function chooseSpeed(page: Page, speed: string) {
+    await speedButton(page).click()
+    await page.getByRole('menu', { name: 'Playback speed' }).getByRole('menuitemradio', { name: speed, exact: true }).click()
+  }
+
+  test('the menu lists the speeds and marks the current one; the choice stands out and is remembered', async ({ page }) => {
+    await expect(speedButton(page)).toHaveAttribute('title', 'Playback speed: 1x')
+    await expect(speedButton(page).locator('svg')).toBeVisible()
+    await expect(speedButton(page)).not.toHaveClass(/is-active/)
+
+    await speedButton(page).click()
+    const items = page.getByRole('menu', { name: 'Playback speed' }).getByRole('menuitemradio')
+    await expect(items).toHaveText(['0.5x', '0.75x', '1x', '1.25x', '1.5x', '2x'])
+    await expect(page.getByRole('menuitemradio', { name: '1x', exact: true })).toHaveAttribute('aria-checked', 'true')
+    await expect(items.locator('svg')).toHaveCount(1)
+    await expect(page.getByRole('menuitemradio', { name: '1x', exact: true }).locator('svg')).toBeVisible()
+
+    await page.getByRole('menuitemradio', { name: '1.5x' }).click()
+    await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeHidden()
+    await expect(speedButton(page)).toHaveAttribute('title', 'Playback speed: 1.5x')
+    await expect(speedButton(page)).toHaveClass(/is-active/)
+    expect((await rates(page)).rate).toBe(1.5)
+
+    await expect.poll(() => savedSetting(page, 'playbackRate')).toBe(1.5)
+    await page.reload()
+    await expect(speedButton(page)).toHaveAttribute('title', 'Playback speed: 1.5x')
+    await expect.poll(async () => (await rates(page)).rate).toBe(1.5)
+
+    await chooseSpeed(page, '1x')
+    await expect(speedButton(page)).not.toHaveClass(/is-active/)
+    expect((await rates(page)).rate).toBe(1)
+  })
+
+  test('a playing song keeps playing from its position, with the same pitch', async ({ page }) => {
+    await slowDown(page)
+    await page.getByRole('button', { name: 'Play Sunrise' }).click()
+    await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible()
+    const before = await rates(page)
+
+    await chooseSpeed(page, '0.5x')
+    const after = await rates(page)
+    expect(after).toMatchObject({ rate: 0.5, preservesPitch: true, paused: false, src: before.src })
+    expect(after.time).toBeGreaterThanOrEqual(before.time)
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+  })
+
+  test('a paused song stays paused at its position, and seeking still moves in song time', async ({ page }) => {
+    await slowDown(page)
+    await page.getByRole('button', { name: 'Play Sunrise' }).click()
+    await player(page).getByRole('button', { name: 'Pause' }).click()
+    await seekBar(page).fill('0.5')
+    const duration = await page.getByTestId('duration').textContent()
+
+    await chooseSpeed(page, '2x')
+    expect(await rates(page)).toMatchObject({ rate: 2, paused: true })
+    await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+    await expect(seekBar(page)).toHaveValue('0.5')
+    await expect(page.getByTestId('duration')).toHaveText(duration!)
+
+    await page.keyboard.press('ArrowLeft')
+    await expect(seekBar(page)).toHaveValue('0')
+    expect((await rates(page)).rate).toBe(2)
+  })
+
+  test('a speed chosen with no song loaded stays for every song', async ({ page }) => {
+    await chooseSpeed(page, '1.5x')
+    await page.evaluate(() => {
+      const audio = document.querySelector('audio')!
+      const played = ((window as unknown as { played: [string, number][] }).played = [])
+      audio.addEventListener('playing', () => void (played as [string, number][]).push([audio.src, audio.playbackRate]))
+    })
+    await page.getByRole('button', { name: 'Play Dusk' }).click()
+
+    // Fixture songs are ~1 s long, so auto-advance soon moves on to the next one.
+    await expect
+      .poll(() => page.evaluate(() => new Set((window as unknown as { played: [string, number][] }).played.map(([src]) => src)).size), { timeout: 10_000 })
+      .toBeGreaterThanOrEqual(2)
+    const played = await page.evaluate(() => (window as unknown as { played: [string, number][] }).played)
+    expect(played.every(([, rate]) => rate === 1.5)).toBe(true)
+  })
+})
+
 test.describe('REQ-PLAY-009: resume the previous listening session', () => {
-  const queue = (page: Page) => page.getByRole('complementary', { name: 'Queue' })
+  const queue =(page: Page) => page.getByRole('complementary', { name: 'Queue' })
   const seekBar = (page: Page) => player(page).getByRole('slider', { name: 'Seek' })
 
   /** Plays Sunrise, leaves it paused at 0.5 s and waits for that to be saved. */

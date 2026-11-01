@@ -8,23 +8,24 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { CloseIcon, DragIcon, LoopIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, VolumeIcon } from '../../ui/icons'
+import { CheckIcon, CloseIcon, DragIcon, LoopIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, SpeedIcon, VolumeIcon } from '../../ui/icons'
+import { PopupMenu } from '../../ui/Menu'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { libraryStore } from '../library/store'
 import { handlePlayerKey } from './keyboard'
 import { currentSongDuration, playerStore, useCurrentSong, usePlayer } from './player'
-import type { LoopMode } from './store'
+import { PLAYBACK_SPEEDS, type LoopMode } from './store'
 
 const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: list', one: 'Loop: one song' }
 
 /**
  * Always-visible player: now playing (with its favorite toggle), transport controls (with shuffle and loop),
- * seek bar, queue, volume.
+ * seek bar, speed, queue, volume.
  *
  * @requirement REQ-PLAY-001
  * @requirement REQ-PLAY-002
@@ -32,6 +33,7 @@ const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: li
  * @requirement REQ-PLAY-004
  * @requirement REQ-PLAY-010
  * @requirement REQ-PLAY-011
+ * @requirement REQ-PLAY-012
  * @requirement REQ-FAV-001
  * @see docs/srs/03-playback.md
  */
@@ -150,6 +152,7 @@ export function PlayerBar() {
       </div>
 
       <div className="player-extras">
+        <SpeedControl />
         <button
           type="button"
           className="icon-button"
@@ -174,6 +177,54 @@ export function PlayerBar() {
 
       <QueuePanel open={queueOpen} />
     </footer>
+  )
+}
+
+/**
+ * Meter button, with the current speed in its tooltip and a menu of the speeds to choose from.
+ *
+ * @requirement REQ-PLAY-012
+ * @see docs/srs/03-playback.md
+ */
+function SpeedControl() {
+  const speed = usePlayer((s) => s.speed)
+  const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={speed === 1 ? 'icon-button' : 'icon-button is-active'}
+        aria-label={`Playback speed: ${speed}x`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={`Playback speed: ${speed}x`}
+        onClick={() => setOpen(!open)}
+      >
+        <SpeedIcon />
+      </button>
+      {open && (
+        <PopupMenu anchor={buttonRef} label="Playback speed" onClose={() => setOpen(false)}>
+          {PLAYBACK_SPEEDS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="menuitemradio"
+              aria-checked={option === speed}
+              onClick={() => {
+                setOpen(false)
+                playerStore.getState().setSpeed(option)
+              }}
+            >
+              <span>{option}x</span>
+              {option === speed && <CheckIcon size={16} />}
+            </button>
+          ))}
+        </PopupMenu>
+      )}
+    </>
   )
 }
 

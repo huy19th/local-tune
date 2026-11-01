@@ -16,7 +16,7 @@ export function PopupMenu({
   /** Accessible name of the menu. */
   label: string
   onClose: () => void
-  /** The items: elements with `role="menuitem"`. */
+  /** The items: elements with `role="menuitem"` or `role="menuitemradio"`. */
   children: ReactNode
 }) {
   const menuRef = useRef<HTMLDivElement>(null)

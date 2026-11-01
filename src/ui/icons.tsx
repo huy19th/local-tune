@@ -72,6 +72,14 @@ export const VolumeIcon = (p: IconProps) => (
   </Svg>
 )
 
+export const SpeedIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 18.5a9 9 0 1 1 14 0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <path d="M12 14l4-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <circle cx="12" cy="14" r="2" />
+  </Svg>
+)
+
 export const QueueIcon = (p: IconProps) => (
   <Svg {...p}>
     <rect x="3" y="5" width="13" height="2" rx="1" />

@@ -7,6 +7,8 @@ export interface AudioLike {
   currentTime: number
   readonly duration: number
   volume: number
+  playbackRate: number
+  defaultPlaybackRate: number
   readonly paused: boolean
   play(): Promise<void>
   pause(): void
@@ -19,6 +21,9 @@ export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused'
 export type LoopMode = 'off' | 'all' | 'one'
 
 const LOOP_MODES: readonly LoopMode[] = ['off', 'all', 'one']
+
+/** The speeds the user can choose from (REQ-PLAY-012). */
+export const PLAYBACK_SPEEDS: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
 export interface PlayerState {
   /** Song IDs in play order. */
@@ -34,9 +39,10 @@ export interface PlayerState {
   /** When on, `queue` holds the list in a random order (REQ-PLAY-003). */
   shuffle: boolean
   loop: LoopMode
+  speed: number
 
   /**
-   * Restores the saved volume, shuffle, loop and listening session, and starts listening to the audio element.
+   * Restores the saved volume, shuffle, loop, speed and listening session, and starts listening to the audio element.
    * Call once.
    */
   init(): Promise<void>
@@ -76,6 +82,8 @@ export interface PlayerState {
   toggleShuffle(): void
   /** Cycles off → loop list → loop one song → off. */
   cycleLoop(): void
+  /** Applies at once and stays for every song (REQ-PLAY-012). */
+  setSpeed(speed: number): void
   /**
    * Opens the song's file again if it is the current one, keeping the position and play state — after its
    * file was rewritten (REQ-TAG-001), the loaded copy can't be read any more.
@@ -133,6 +141,7 @@ function shuffledOrder(length: number, first: number, random: () => number): num
  * @requirement REQ-PLAY-006
  * @requirement REQ-PLAY-009
  * @requirement REQ-PLAY-010
+ * @requirement REQ-PLAY-012
  * @requirement REQ-TAG-001
  * @see docs/srs/03-playback.md
  */
@@ -160,6 +169,12 @@ export function createPlayerStore(deps: PlayerDeps) {
       if (get().index < 0) return
       lastSavedTime = get().currentTime
       void deps.settings.set('sessionTime', lastSavedTime)
+    }
+
+    // Loading a file resets the rate to the default rate, so the default keeps the speed for the next song.
+    const applySpeed = (speed: number) => {
+      audio.defaultPlaybackRate = speed
+      audio.playbackRate = speed
     }
 
     const saveQueue = () => {
@@ -248,16 +263,20 @@ export function createPlayerStore(deps: PlayerDeps) {
       queueOpen: false,
       shuffle: false,
       loop: 'off',
+      speed: 1,
 
       async init() {
-        const [saved, savedShuffle, savedLoop, savedSession, savedTime] = await Promise.all(
-          ['volume', 'shuffle', 'loop', 'session', 'sessionTime'].map((key) => deps.settings.get(key)),
+        const [saved, savedShuffle, savedLoop, savedSpeed, savedSession, savedTime] = await Promise.all(
+          ['volume', 'shuffle', 'loop', 'playbackRate', 'session', 'sessionTime'].map((key) => deps.settings.get(key)),
         )
         const volume = typeof saved === 'number' && saved >= 0 && saved <= 1 ? saved : DEFAULT_VOLUME
         audio.volume = volume
         // REQ-PLAY-003, REQ-PLAY-004: shuffle and loop are remembered between sessions
         const loop = LOOP_MODES.find((mode) => mode === savedLoop) ?? 'off'
-        set({ volume, shuffle: savedShuffle === true, loop })
+        // REQ-PLAY-012: the speed too; the audio element already starts at 1x.
+        const speed = PLAYBACK_SPEEDS.find((s) => s === savedSpeed) ?? 1
+        if (speed !== 1) applySpeed(speed)
+        set({ volume, shuffle: savedShuffle === true, loop, speed })
 
         // REQ-PLAY-009: the song comes back paused; its file is only opened when Play asks for its folder's access.
         const parsed = parseSession(savedSession)
@@ -496,6 +515,12 @@ export function createPlayerStore(deps: PlayerDeps) {
         const loop = LOOP_MODES[(LOOP_MODES.indexOf(get().loop) + 1) % LOOP_MODES.length]!
         set({ loop })
         void deps.settings.set('loop', loop)
+      },
+
+      setSpeed(speed) {
+        applySpeed(speed)
+        set({ speed })
+        void deps.settings.set('playbackRate', speed)
       },
 
       async reloadSong(songId) {

@@ -124,7 +124,7 @@ test.describe('REQ-LIB-007: library search', () => {
     // Opening an album keeps the text, and Back returns to the filtered grid.
     await albumGrid(page).getByRole('button', { name: /Tuyển tập/ }).click()
     await expect(searchBox(page)).toHaveValue('tuyen')
-    await page.getByRole('button', { name: 'Back' }).click()
+    await page.getByRole('button', { name: '← Back' }).click()
     await expect(albumGrid(page).getByRole('button')).toHaveText([/Tuyển tập/])
   })
 
