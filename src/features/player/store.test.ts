@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPlayerStore, type AudioLike, type PlayerDeps } from './store'
 
 function fakeAudio() {
@@ -53,7 +53,7 @@ interface FakeSong {
 function setup(songs: Record<string, FakeSong>, saved: Record<string, unknown> = {}, random?: () => number) {
   const audio = fakeAudio()
   const settings = new Map(Object.entries(saved))
-  const log = { created: [] as string[], revoked: [] as string[], accessRequests: [] as string[], grantOnRequest: true }
+  const log = { created: [] as string[], revoked: [] as string[], accessRequests: [] as string[], messages: [] as string[], grantOnRequest: true }
   let urlCount = 0
   const pageHide: (() => void)[] = []
   const deps: PlayerDeps = {
@@ -81,6 +81,7 @@ function setup(songs: Record<string, FakeSong>, saved: Record<string, unknown> =
     settings: { get: async (k) => settings.get(k), set: async (k, v) => void settings.set(k, v) },
     songsInLibrary: async (ids) => new Set(ids.filter((id) => id in songs)),
     onPageHide: (listener) => void pageHide.push(listener),
+    notify: (message) => void log.messages.push(message),
     random,
   }
   const store = createPlayerStore(deps)
@@ -743,6 +744,281 @@ describe('REQ-PLAY-010: end a paused song', () => {
     await store.getState().init()
     store.getState().endSong()
     expect(store.getState()).toMatchObject({ status: 'idle', index: -1 })
+  })
+})
+
+describe('REQ-PLAY-013: sleep timer', () => {
+  const MESSAGE = 'Paused by the sleep timer'
+  const minutes = (n: number) => n * 60_000
+
+  beforeEach(() => {
+    // Only the clock and the interval: `flush()` needs a real setTimeout.
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  describe('timed', () => {
+    it('counts down, then pauses a playing song at its position and says so', async () => {
+      const { store, audio, log } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      audio.currentTime = 12
+      store.getState().setSleepTimer(15)
+      expect(store.getState()).toMatchObject({ sleepTimer: 15, sleepSecondsLeft: 900 })
+
+      vi.advanceTimersByTime(minutes(1))
+      expect(store.getState().sleepSecondsLeft).toBe(840)
+      expect(audio.paused).toBe(false)
+
+      vi.advanceTimersByTime(minutes(14))
+      expect(audio.paused).toBe(true)
+      expect(audio.currentTime).toBe(12)
+      expect(store.getState()).toMatchObject({ status: 'paused', index: 0, sleepTimer: null, sleepSecondsLeft: 0 })
+      expect(log.messages).toEqual([MESSAGE])
+    })
+
+    it('Play continues after it ran out, and it stays off', async () => {
+      const { store, audio, log } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      const { src } = audio
+      store.getState().setSleepTimer(15)
+      vi.advanceTimersByTime(minutes(15))
+
+      store.getState().togglePlay()
+      await flush()
+      expect(audio.src).toBe(src)
+      expect(store.getState().status).toBe('playing')
+      vi.advanceTimersByTime(minutes(100))
+      expect(audio.paused).toBe(false)
+      expect(log.messages).toEqual([MESSAGE])
+    })
+
+    it("doesn't start a song that is loading when it runs out; Play loads it", async () => {
+      const { store, audio, deps, log } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      store.getState().setSleepTimer(15)
+      const { loadFile } = deps
+      let finishLoad = () => {}
+      deps.loadFile = async (id) => {
+        await new Promise<void>((resolve) => (finishLoad = resolve))
+        return loadFile(id)
+      }
+      void store.getState().next()
+      await flush()
+      expect(store.getState()).toMatchObject({ status: 'loading', index: 1 })
+
+      vi.advanceTimersByTime(minutes(15))
+      finishLoad()
+      await flush()
+      expect(store.getState()).toMatchObject({ status: 'paused', index: 1 })
+      expect(audio.src).toBe('blob:1:a.mp3')
+      expect(audio.paused).toBe(true)
+      expect(log.messages).toEqual([MESSAGE])
+
+      deps.loadFile = loadFile
+      store.getState().togglePlay()
+      await flush()
+      expect(audio.src).toBe('blob:2:b.mp3')
+      expect(store.getState().status).toBe('playing')
+    })
+
+    it('keeps counting while paused, and turns off with no message if nothing is playing', async () => {
+      const { store, audio, log } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      store.getState().setSleepTimer(15)
+      store.getState().togglePlay()
+      vi.advanceTimersByTime(minutes(10))
+      expect(store.getState().sleepSecondsLeft).toBe(300)
+
+      vi.advanceTimersByTime(minutes(5))
+      expect(store.getState()).toMatchObject({ status: 'paused', sleepTimer: null })
+      expect(audio.paused).toBe(true)
+      expect(log.messages).toEqual([])
+    })
+
+    it("isn't changed by moving to another song or by the speed", async () => {
+      const { store, audio } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      store.getState().setSleepTimer(15)
+      store.getState().setSpeed(2)
+      vi.advanceTimersByTime(minutes(10))
+      await store.getState().next()
+      expect(store.getState().sleepSecondsLeft).toBe(300)
+
+      vi.advanceTimersByTime(minutes(5))
+      expect(audio.paused).toBe(true)
+    })
+
+    it('choosing another time replaces it and counts from its full time', async () => {
+      const { store } = setup(songs())
+      await store.getState().init()
+      store.getState().setSleepTimer(15)
+      vi.advanceTimersByTime(minutes(10))
+      store.getState().setSleepTimer(30)
+      expect(store.getState()).toMatchObject({ sleepTimer: 30, sleepSecondsLeft: 1800 })
+
+      vi.advanceTimersByTime(minutes(5))
+      expect(store.getState()).toMatchObject({ sleepTimer: 30, sleepSecondsLeft: 1500 })
+    })
+
+    it('turning it off lets playback carry on', async () => {
+      const { store, audio, log } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      store.getState().setSleepTimer(15)
+      store.getState().setSleepTimer(null)
+      expect(store.getState()).toMatchObject({ sleepTimer: null, sleepSecondsLeft: 0 })
+
+      vi.advanceTimersByTime(minutes(30))
+      expect(audio.paused).toBe(false)
+      expect(log.messages).toEqual([])
+    })
+
+    it('pauses as soon as the app runs again after the computer slept past the end', async () => {
+      const { store, audio } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      store.getState().setSleepTimer(15)
+      vi.advanceTimersByTime(minutes(1))
+
+      // The clock jumps with no timers run in between, unlike advanceTimersByTime.
+      vi.setSystemTime(Date.now() + minutes(60))
+      expect(audio.paused).toBe(false)
+      vi.advanceTimersByTime(1000)
+      expect(audio.paused).toBe(true)
+    })
+
+    it('never starts playback, and works with no song loaded', async () => {
+      const { store, audio, log } = setup(songs())
+      await store.getState().init()
+      store.getState().setSleepTimer(15)
+      expect(audio.paused).toBe(true)
+      expect(store.getState().status).toBe('idle')
+
+      vi.advanceTimersByTime(minutes(15))
+      expect(store.getState()).toMatchObject({ status: 'idle', sleepTimer: null })
+      expect(log.messages).toEqual([])
+    })
+  })
+
+  describe('after this song', () => {
+    it('makes the next song current, paused at 0:00, and turns off', async () => {
+      const { store, audio, log } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b', 'c'], 0)
+      store.getState().setSleepTimer('song')
+      expect(store.getState()).toMatchObject({ sleepTimer: 'song' })
+      audio.paused = true
+      audio.emit('ended')
+      await flush()
+
+      expect(store.getState()).toMatchObject({ index: 1, status: 'paused', currentTime: 0, sleepTimer: null })
+      expect(audio.src).toBe('blob:1:a.mp3')
+      expect(log.messages).toEqual([MESSAGE])
+
+      store.getState().togglePlay()
+      await flush()
+      expect(audio.src).toBe('blob:2:b.mp3')
+      expect(store.getState()).toMatchObject({ status: 'playing', index: 1 })
+    })
+
+    it('the next song can be seeked before Play, without touching the file still loaded', async () => {
+      const { store, audio } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      store.getState().setSleepTimer('song')
+      audio.currentTime = 100
+      audio.emit('ended')
+
+      store.getState().seek(30)
+      expect(audio.currentTime).toBe(100)
+      expect(store.getState().currentTime).toBe(30)
+    })
+
+    it('stops as usual after the last song', async () => {
+      const { store, audio, log } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 1)
+      store.getState().setSleepTimer('song')
+      audio.currentTime = 100
+      audio.emit('ended')
+
+      expect(store.getState()).toMatchObject({ index: 1, status: 'paused', currentTime: 0, sleepTimer: null })
+      expect(audio.currentTime).toBe(0)
+      expect(log.messages).toEqual([MESSAGE])
+    })
+
+    it("doesn't play the song again with loop one song", async () => {
+      const { store, audio } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      store.getState().cycleLoop()
+      store.getState().cycleLoop()
+      store.getState().setSleepTimer('song')
+      audio.paused = true
+      audio.currentTime = 100
+      audio.emit('ended')
+      await flush()
+
+      expect(store.getState()).toMatchObject({ index: 0, status: 'paused', currentTime: 0, sleepTimer: null })
+      expect(audio.paused).toBe(true)
+      expect(audio.currentTime).toBe(0)
+    })
+
+    it('leads from the last song to the first, paused, with loop list', async () => {
+      const { store, audio } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 1)
+      store.getState().cycleLoop()
+      store.getState().setSleepTimer('song')
+      audio.emit('ended')
+      await flush()
+
+      expect(store.getState()).toMatchObject({ index: 0, status: 'paused', sleepTimer: null })
+    })
+
+    it('applies to the song that is current when it ends', async () => {
+      const { store, audio } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b', 'c'], 0)
+      store.getState().setSleepTimer('song')
+      await store.getState().next()
+      expect(store.getState()).toMatchObject({ index: 1, status: 'playing', sleepTimer: 'song' })
+
+      audio.emit('ended')
+      expect(store.getState()).toMatchObject({ index: 2, status: 'paused', sleepTimer: null })
+    })
+
+    it('a paused song ended from the keyboard counts as ending', async () => {
+      const { store, audio } = setup(songs())
+      await store.getState().init()
+      await store.getState().playList(['a', 'b'], 0)
+      store.getState().togglePlay()
+      store.getState().setSleepTimer('song')
+      store.getState().endSong()
+      await flush()
+
+      expect(store.getState()).toMatchObject({ index: 1, status: 'paused', sleepTimer: null })
+      expect(audio.src).toBe('blob:1:a.mp3')
+    })
+  })
+
+  it("isn't remembered between sessions", async () => {
+    const { store, settings } = setup(songs())
+    await store.getState().init()
+    store.getState().setSleepTimer(15)
+    await flush()
+    expect([...settings.keys()].filter((key) => /sleep/i.test(key))).toEqual([])
+
+    const reopened = createPlayerStore(setup(songs(), Object.fromEntries(settings)).deps)
+    await reopened.getState().init()
+    expect(reopened.getState().sleepTimer).toBeNull()
   })
 })
 

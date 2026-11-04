@@ -298,3 +298,31 @@ position. The list order is saved too, because the shuffled queue alone can't br
 - [x] The saved position (`REQ-PLAY-009`) is the position in the song, whatever the speed.
 
 **Notes:** Requested by the user on 2026-10-31; the requirement and its proposed defaults were approved on 2026-11-01: the fixed list of speeds, one speed for all songs rather than one per song, and no keyboard shortcut, as other shortcuts stay removed at the user's request (`REQ-PLAY-010`). *Changed 2026-11-01 at the user's request:* the button shows a meter icon instead of the speed as text, which was too small to read in a button the size of the other icon buttons. Pitch is kept by the browser (`preservesPitch`, on by default), so this adds no audio processing of our own and doesn't conflict with "audio effects" being Out of Scope in the overview. Loading a new file resets an audio element's `playbackRate` to its `defaultPlaybackRate`, so both are set. The speed is stored in the `settings` table under `playbackRate`. The e2e `slowDown()` helpers force the rate to 0.1 on `loadstart`, so the test of the speed staying across songs doesn't use them.
+
+---
+
+### REQ-PLAY-013: Sleep timer
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → SLEEP_MINUTES, setSleepTimer(), seek(), endSong()`, `src/features/player/player.ts → notify`, `src/features/player/PlayerBar.tsx → SleepTimerControl`, `src/ui/icons.tsx → MoonIcon`
+**Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
+
+**As a** listener
+**I want** playback to stop by itself after a time I choose or after the current song
+**So that** I can fall asleep to music without it playing all night
+
+**Acceptance Criteria:**
+- [x] The player bar has a sleep timer button with a moon icon, next to the speed button. It opens a menu with 15, 30, 45, 60 and 90 minutes and "After this song", with a check mark at the right end of the current choice.
+- [x] Choosing an option starts the timer at once and closes the menu. Choosing another option replaces the running timer and starts counting again from its full time.
+- [x] While the timer is on, the button stands out, as Shuffle and Loop do when they are on, and its tooltip shows the time left (such as `Sleep timer: 12:34 left`) or `Sleep timer: after this song`. With the timer off, the tooltip says `Sleep timer: off`.
+- [x] While the timer is on, the menu has a "Turn off timer" item that cancels it; playback carries on. There is no such item while the timer is off.
+- [x] When a timed timer runs out, a playing song pauses at once and keeps its position, and a message says that the sleep timer paused playback. The timer turns off. The player's Play button continues from that position, as after any pause.
+- [x] If a song is loading when a timed timer runs out, it doesn't start: it ends up paused.
+- [x] A timed timer counts real time from the moment it was chosen: pausing doesn't stop the count, and neither do seeking, moving to another song or the playback speed (`REQ-PLAY-012`). If nothing is playing when it runs out, it just turns off, with no message.
+- [x] If the computer was asleep past the end of a timed timer, playback pauses as soon as the app is running again.
+- [x] "After this song": when the current song ends, the next song in the queue becomes current, paused at 0:00, and doesn't start; a message says so and the timer turns off. After the last song, playback stops as usual (`REQ-PLAY-002`). With loop one song on, the song doesn't play again; it stops at 0:00. With loop list on, the last song leads to the first one, paused.
+- [x] "After this song" follows the song that is current when it ends: if the user moves to another song with "Next", "Previous", the queue panel or a song list, the timer stays on and applies to that song. Seeking forward past the end from the keyboard counts as the song ending (`REQ-PLAY-010`).
+- [x] The timer can be set with or without a song loaded, and whether a song is playing or paused. Setting it never starts playback.
+- [x] The timer isn't remembered between sessions: after a reload or reopening the app it is off, and the menu starts with no choice checked. The saved position (`REQ-PLAY-009`) is the one the pause left.
+
+**Notes:** Requested by the user on 2026-11-01; the requirement and its proposed defaults were approved the same day: no fade-out before pausing (it would need volume changes of our own, and "audio effects" are Out of Scope in the overview), no custom duration, no keyboard shortcut (other shortcuts stay removed at the user's request, `REQ-PLAY-010`), and the count not stopping during a pause. "Turn off" means pausing: a web page can't shut down the computer or the browser. FolderPlay offers 5, 10, 15, 30, 45 and 60 minutes and "end of track", and also pauses without fading; the short times are dropped here and 90 is added, on the assumption that this app is for music rather than audiobooks. The time left isn't shown on the button itself because text was too small to read in a button of that size (`REQ-PLAY-012`). The store keeps the end time and compares the clock with it every second, rather than counting ticks, because timers stop while the computer sleeps. A background tab that is playing audio isn't held back by the browser's heavier timer throttling, and a silent one has nothing to pause. After "After this song", the loaded file is still the song that ended, so `seek()` only moves the position of the next song, which Play then starts from. With the app open in two tabs, each tab has its own timer.

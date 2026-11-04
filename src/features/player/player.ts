@@ -1,6 +1,7 @@
 import { useStore } from 'zustand'
 import { db, type SongRecord } from '../../db/schema'
 import { getFileAt } from '../../platform/fs'
+import { showToast } from '../../ui/toastStore'
 import { libraryStore } from '../library/store'
 import { sourcesStore } from '../sources/store'
 import { queueSkippingUnavailable } from './queue'
@@ -65,6 +66,8 @@ export const playerStore = createPlayerStore({
   onPageHide(listener) {
     window.addEventListener('pagehide', listener)
   },
+
+  notify: showToast,
 })
 
 export function usePlayer<T>(selector: (state: PlayerState) => T): T {

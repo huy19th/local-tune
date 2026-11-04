@@ -25,6 +25,12 @@ const LOOP_MODES: readonly LoopMode[] = ['off', 'all', 'one']
 /** The speeds the user can choose from (REQ-PLAY-012). */
 export const PLAYBACK_SPEEDS: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
+/** Minutes until playback pauses, or `song` to stop when the current song ends (REQ-PLAY-013). */
+export type SleepChoice = number | 'song'
+
+/** The times the user can choose from (REQ-PLAY-013). */
+export const SLEEP_MINUTES: readonly number[] = [15, 30, 45, 60, 90]
+
 export interface PlayerState {
   /** Song IDs in play order. */
   queue: string[]
@@ -40,6 +46,10 @@ export interface PlayerState {
   shuffle: boolean
   loop: LoopMode
   speed: number
+  /** What the sleep timer was set to; null when it is off. */
+  sleepTimer: SleepChoice | null
+  /** Time left on a timed sleep timer. */
+  sleepSecondsLeft: number
 
   /**
    * Restores the saved volume, shuffle, loop, speed and listening session, and starts listening to the audio element.
@@ -84,6 +94,8 @@ export interface PlayerState {
   cycleLoop(): void
   /** Applies at once and stays for every song (REQ-PLAY-012). */
   setSpeed(speed: number): void
+  /** Starts the sleep timer, replacing a running one, or turns it off with null (REQ-PLAY-013). */
+  setSleepTimer(choice: SleepChoice | null): void
   /**
    * Opens the song's file again if it is the current one, keeping the position and play state — after its
    * file was rewritten (REQ-TAG-001), the loaded copy can't be read any more.
@@ -105,6 +117,8 @@ export interface PlayerDeps {
   songsInLibrary(songIds: readonly string[]): Promise<ReadonlySet<string>>
   /** Calls `listener` when the page is being closed or reloaded. */
   onPageHide(listener: () => void): void
+  /** Shows a short message to the user. */
+  notify(message: string): void
   /** Random number in [0, 1) for shuffling; defaults to Math.random. */
   random?: () => number
 }
@@ -112,6 +126,7 @@ export interface PlayerDeps {
 const DEFAULT_VOLUME = 0.8
 /** How far the song may play on before the saved position is updated (REQ-PLAY-009). */
 const POSITION_SAVE_SECONDS = 5
+const SLEEP_MESSAGE = 'Paused by the sleep timer'
 
 function reasonOf(err: unknown): string {
   if (err instanceof DOMException) {
@@ -142,6 +157,7 @@ function shuffledOrder(length: number, first: number, random: () => number): num
  * @requirement REQ-PLAY-009
  * @requirement REQ-PLAY-010
  * @requirement REQ-PLAY-012
+ * @requirement REQ-PLAY-013
  * @requirement REQ-TAG-001
  * @see docs/srs/03-playback.md
  */
@@ -163,6 +179,9 @@ export function createPlayerStore(deps: PlayerDeps) {
     /** Where the song being loaded starts, applied once its duration is known; null to start at 0:00. */
     let pendingStart: number | null = null
     let lastSavedTime = 0
+    /** When a timed sleep timer runs out, by the clock: timers stop while the computer sleeps. */
+    let sleepEndsAt = 0
+    let sleepTick: ReturnType<typeof setInterval> | undefined
 
     // With nothing queued this writes nothing, so a session that wasn't resumed stays saved (REQ-PLAY-009).
     const savePosition = () => {
@@ -204,7 +223,43 @@ export function createPlayerStore(deps: PlayerDeps) {
       savePosition()
     }
 
-    const fail = (index: number, token: number, err: unknown) => {
+    const clearSleepTimer = () => {
+      clearInterval(sleepTick)
+      set({ sleepTimer: null, sleepSecondsLeft: 0 })
+    }
+
+    // A timed sleep timer ran out. A song being loaded doesn't start, and Play loads it again.
+    const pauseForSleep = () => {
+      const { status } = get()
+      clearSleepTimer()
+      if (status !== 'playing' && status !== 'loading') return
+      if (status === 'loading') {
+        loadToken++
+        stale = true
+      }
+      audio.pause()
+      set({ status: 'paused' })
+      deps.notify(SLEEP_MESSAGE)
+    }
+
+    const tickSleepTimer = () => {
+      const left = Math.ceil((sleepEndsAt - Date.now()) / 1000)
+      if (left > 0) set({ sleepSecondsLeft: left })
+      else pauseForSleep()
+    }
+
+    // "After this song": the song at `index` ended, so the next one is chosen but doesn't start.
+    const stopAfterSong = (index: number) => {
+      clearSleepTimer()
+      deps.notify(SLEEP_MESSAGE)
+      const nextIndex = get().loop === 'one' ? -1 : after(index)
+      if (nextIndex < 0) return stop()
+      audio.pause()
+      stale = true
+      set({ index: nextIndex, status: 'paused', currentTime: 0, duration: 0 })
+    }
+
+    const fail =(index: number, token: number, err: unknown) => {
       if (token !== loadToken) return
       const { queue } = get()
       failuresInARow++
@@ -264,6 +319,8 @@ export function createPlayerStore(deps: PlayerDeps) {
       shuffle: false,
       loop: 'off',
       speed: 1,
+      sleepTimer: null,
+      sleepSecondsLeft: 0,
 
       async init() {
         const [saved, savedShuffle, savedLoop, savedSpeed, savedSession, savedTime] = await Promise.all(
@@ -321,6 +378,7 @@ export function createPlayerStore(deps: PlayerDeps) {
           const { index, loop, status } = get()
           // The previous song ending while another one loads: the user already chose what plays next.
           if (status === 'loading') return
+          if (get().sleepTimer === 'song') return stopAfterSong(index)
           if (loop === 'one') {
             // REQ-PLAY-004: play the same song again, from the file already loaded
             audio.currentTime = 0
@@ -468,7 +526,8 @@ export function createPlayerStore(deps: PlayerDeps) {
       },
 
       seek(seconds) {
-        audio.currentTime = seconds
+        // The loaded file is another song's: Play starts the current song from `currentTime`.
+        if (!stale) audio.currentTime = seconds
         if (pendingStart !== null) pendingStart = seconds
         set({ currentTime: seconds })
         savePosition() // REQ-PLAY-009
@@ -477,6 +536,7 @@ export function createPlayerStore(deps: PlayerDeps) {
       endSong() {
         const { index, loop } = get()
         if (index < 0) return
+        if (get().sleepTimer === 'song') return stopAfterSong(index)
         if (loop === 'one') {
           get().seek(0)
           get().togglePlay()
@@ -521,6 +581,18 @@ export function createPlayerStore(deps: PlayerDeps) {
         applySpeed(speed)
         set({ speed })
         void deps.settings.set('playbackRate', speed)
+      },
+
+      setSleepTimer(choice) {
+        clearSleepTimer()
+        if (choice === null) return
+        if (choice === 'song') {
+          set({ sleepTimer: choice })
+          return
+        }
+        sleepEndsAt = Date.now() + choice * 60_000
+        set({ sleepTimer: choice, sleepSecondsLeft: choice * 60 })
+        sleepTick = setInterval(tickSleepTimer, 1000)
       },
 
       async reloadSong(songId) {

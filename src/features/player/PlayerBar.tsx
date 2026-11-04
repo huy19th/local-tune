@@ -13,19 +13,19 @@ import { useStore } from 'zustand'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { CheckIcon, CloseIcon, DragIcon, LoopIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, SpeedIcon, VolumeIcon } from '../../ui/icons'
+import { CheckIcon, CloseIcon, DragIcon, LoopIcon, MoonIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, SpeedIcon, VolumeIcon } from '../../ui/icons'
 import { PopupMenu } from '../../ui/Menu'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { libraryStore } from '../library/store'
 import { handlePlayerKey } from './keyboard'
 import { currentSongDuration, playerStore, useCurrentSong, usePlayer } from './player'
-import { PLAYBACK_SPEEDS, type LoopMode } from './store'
+import { PLAYBACK_SPEEDS, SLEEP_MINUTES, type LoopMode, type SleepChoice } from './store'
 
 const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: list', one: 'Loop: one song' }
 
 /**
  * Always-visible player: now playing (with its favorite toggle), transport controls (with shuffle and loop),
- * seek bar, speed, queue, volume.
+ * seek bar, speed, sleep timer, queue, volume.
  *
  * @requirement REQ-PLAY-001
  * @requirement REQ-PLAY-002
@@ -34,6 +34,7 @@ const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: li
  * @requirement REQ-PLAY-010
  * @requirement REQ-PLAY-011
  * @requirement REQ-PLAY-012
+ * @requirement REQ-PLAY-013
  * @requirement REQ-FAV-001
  * @see docs/srs/03-playback.md
  */
@@ -153,6 +154,7 @@ export function PlayerBar() {
 
       <div className="player-extras">
         <SpeedControl />
+        <SleepTimerControl />
         <button
           type="button"
           className="icon-button"
@@ -222,6 +224,66 @@ function SpeedControl() {
               {option === speed && <CheckIcon size={16} />}
             </button>
           ))}
+        </PopupMenu>
+      )}
+    </>
+  )
+}
+
+/**
+ * Moon button, with the time left in its tooltip and a menu of the times to choose from.
+ *
+ * @requirement REQ-PLAY-013
+ * @see docs/srs/03-playback.md
+ */
+function SleepTimerControl() {
+  const sleepTimer = usePlayer((s) => s.sleepTimer)
+  const secondsLeft = usePlayer((s) => s.sleepSecondsLeft)
+  const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+
+  const choose = (choice: SleepChoice | null) => {
+    setOpen(false)
+    playerStore.getState().setSleepTimer(choice)
+  }
+  let label = 'Sleep timer: off'
+  if (sleepTimer === 'song') label = 'Sleep timer: after this song'
+  else if (sleepTimer !== null) label = `Sleep timer: ${formatDuration(secondsLeft)} left`
+  const options: { choice: SleepChoice; text: string }[] = [
+    ...SLEEP_MINUTES.map((minutes) => ({ choice: minutes, text: `${minutes} minutes` })),
+    { choice: 'song', text: 'After this song' },
+  ]
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={sleepTimer === null ? 'icon-button' : 'icon-button is-active'}
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={label}
+        onClick={() => setOpen(!open)}
+      >
+        <MoonIcon />
+      </button>
+      {open && (
+        <PopupMenu anchor={buttonRef} label="Sleep timer" onClose={() => setOpen(false)}>
+          {options.map(({ choice, text }) => (
+            <button key={choice} type="button" role="menuitemradio" aria-checked={choice === sleepTimer} onClick={() => choose(choice)}>
+              <span>{text}</span>
+              {choice === sleepTimer && <CheckIcon size={16} />}
+            </button>
+          ))}
+          {sleepTimer !== null && (
+            <>
+              <div className="menu-separator" role="separator" />
+              <button type="button" role="menuitem" className="menu-centered" onClick={() => choose(null)}>
+                Turn off timer
+              </button>
+            </>
+          )}
         </PopupMenu>
       )}
     </>

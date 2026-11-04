@@ -459,6 +459,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .menu [role='menuitemradio'][aria-checked='true'] { color: var(--accent); font-weight: 600; }
 .menu [role='menuitem'] svg { flex: none; }
 .menu .menu-new { color: var(--accent); font-weight: 600; }
+.menu .menu-centered { justify-content: center; }
 .menu-separator { height: 1px; margin: 4px 0; background: var(--border); }
 
 .dialog {

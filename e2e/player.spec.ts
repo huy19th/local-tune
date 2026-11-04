@@ -662,6 +662,83 @@ test.describe('REQ-PLAY-012: playback speed', () => {
   })
 })
 
+test.describe('REQ-PLAY-013: sleep timer', () => {
+  const sleepButton = (page: Page) => player(page).getByRole('button', { name: /^Sleep timer/ })
+  const sleepMenu = (page: Page) => page.getByRole('menu', { name: 'Sleep timer' })
+  async function chooseSleep(page: Page, option: string) {
+    await sleepButton(page).click()
+    await sleepMenu(page).getByRole('menuitemradio', { name: option, exact: true }).click()
+  }
+
+  test('the menu lists the times and marks the current one; it can be turned off, and a reload turns it off', async ({ page }) => {
+    await expect(sleepButton(page)).toHaveAttribute('title', 'Sleep timer: off')
+    await expect(sleepButton(page)).not.toHaveClass(/is-active/)
+
+    await sleepButton(page).click()
+    await expect(sleepMenu(page).getByRole('menuitemradio')).toHaveText(['15 minutes', '30 minutes', '45 minutes', '60 minutes', '90 minutes', 'After this song'])
+    await expect(sleepMenu(page).locator('[aria-checked="true"]')).toHaveCount(0)
+    await expect(sleepMenu(page).getByRole('menuitem', { name: 'Turn off timer' })).toHaveCount(0)
+    await sleepMenu(page).getByRole('menuitemradio', { name: '15 minutes' }).click()
+
+    await expect(sleepMenu(page)).toBeHidden()
+    await expect(sleepButton(page)).toHaveAttribute('title', /^Sleep timer: 1[45]:\d\d left$/)
+    await expect(sleepButton(page)).toHaveClass(/is-active/)
+
+    await chooseSleep(page, 'After this song')
+    await expect(sleepButton(page)).toHaveAttribute('title', 'Sleep timer: after this song')
+    await sleepButton(page).click()
+    await expect(sleepMenu(page).getByRole('menuitemradio', { name: 'After this song' })).toHaveAttribute('aria-checked', 'true')
+    await expect(sleepMenu(page).locator('[aria-checked="true"] svg')).toBeVisible()
+    await sleepMenu(page).getByRole('menuitem', { name: 'Turn off timer' }).click()
+    await expect(sleepButton(page)).toHaveAttribute('title', 'Sleep timer: off')
+    await expect(sleepButton(page)).not.toHaveClass(/is-active/)
+
+    await chooseSleep(page, '30 minutes')
+    await page.reload()
+    await expect(sleepButton(page)).toHaveAttribute('title', 'Sleep timer: off')
+  })
+
+  test('when the time is up, the song pauses at its position and Play continues', async ({ page }) => {
+    await page.clock.install()
+    await page.reload()
+    await nav(page).getByRole('button', { name: 'Songs' }).click()
+    await slowDown(page)
+    await page.getByRole('button', { name: 'Play Sunrise' }).click()
+    await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible()
+    await chooseSleep(page, '15 minutes')
+
+    await page.clock.fastForward('15:01')
+    await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+    expect((await audioState(page)).paused).toBe(true)
+    await expect(page.getByText('Paused by the sleep timer')).toBeVisible()
+    await expect(sleepButton(page)).toHaveAttribute('title', 'Sleep timer: off')
+    await expect(nowPlaying(page)).toHaveText('Sunrise')
+    const position = await page.evaluate(() => document.querySelector('audio')!.currentTime)
+
+    await player(page).getByRole('button', { name: 'Play', exact: true }).click()
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false)
+    expect(await page.evaluate(() => document.querySelector('audio')!.currentTime)).toBeGreaterThanOrEqual(position)
+  })
+
+  test('after this song, the next song is current, paused at 0:00, and Play starts it', async ({ page }) => {
+    await chooseSleep(page, 'After this song')
+    // Fixture songs are ~1 s long, so Dusk soon ends by itself.
+    await page.getByRole('button', { name: 'Play Dusk' }).click()
+
+    await expect(page.getByText('Paused by the sleep timer')).toBeVisible({ timeout: 10_000 })
+    await expect(nowPlaying(page)).toHaveText('Morning')
+    await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+    expect((await audioState(page)).paused).toBe(true)
+    await expect(page.getByTestId('elapsed')).toHaveText('0:00')
+    await expect(sleepButton(page)).toHaveAttribute('title', 'Sleep timer: off')
+
+    await slowDown(page)
+    await player(page).getByRole('button', { name: 'Play', exact: true }).click()
+    await expect.poll(async () => (await audioState(page)).paused).toBe(false)
+    await expect(nowPlaying(page)).toHaveText('Morning')
+  })
+})
+
 test.describe('REQ-PLAY-009: resume the previous listening session', () => {
   const queue =(page: Page) => page.getByRole('complementary', { name: 'Queue' })
   const seekBar = (page: Page) => player(page).getByRole('slider', { name: 'Seek' })
