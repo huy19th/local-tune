@@ -3,6 +3,7 @@ import { ThemeOption } from './options/ThemeOption'
 import { DensityOption } from './options/DensityOption'
 import { TextSizeOption } from './options/TextSizeOption'
 import { AccentFromCoverOption } from './options/AccentFromCoverOption'
+import { SkinOption } from './options/SkinOption'
 
 /**
  * The groups of the Settings page and the options in each, in display order. To add an option, write it as its
@@ -30,6 +31,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       TextSizeOption, // REQ-UI-006
       DensityOption, // REQ-UI-006
       AccentFromCoverOption, // REQ-UI-007
+      SkinOption, // REQ-UI-008
     ],
   },
 ]

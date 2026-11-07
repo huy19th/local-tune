@@ -1,0 +1,122 @@
+/*
+ * App skins (REQ-UI-008, docs/srs/07-ui.md). `data-skin` on <html> (src/features/skin/skin.ts) picks one; Plain
+ * is today's look and has no rules here. A skin only overrides the color and surface tokens of src/ui/styles.css
+ * (plus the backdrop layer behind the app), never the layout or the size of anything.
+ *
+ * Every value is derived from the theme's own tokens, so a skin works with any theme (REQ-UI-005) and accent
+ * color (REQ-UI-007). A token can't be defined from itself on the same element, so the theme's values are kept
+ * on <html> as --plain-* and the skins redefine the tokens on <body>, which everything visible is inside.
+ *
+ * Contrast (WCAG AA, checked for the light and dark themes with the default accent): the tints stay light enough
+ * for text, muted text and accent-colored text to keep 4.5:1 on every surface; --muted is moved a quarter of the
+ * way to --text in every skin to keep that margin. Over a cover, the scrim lets at most 10% of the
+ * (contrast-reduced) cover through, which keeps 4.5:1 over any picture, black or white.
+ */
+
+:root {
+  --plain-bg: var(--bg);
+  --plain-surface: var(--surface);
+  --plain-border: var(--border);
+  --plain-muted: var(--muted);
+}
+
+:root:is([data-skin='tinted'], [data-skin='glass'], [data-skin='cover']) body {
+  --muted: color-mix(in srgb, var(--plain-muted) 75%, var(--text));
+}
+
+/* Tinted: the page, sidebar, player bar, menus and dialogs take a little of the accent color. */
+:root[data-skin='tinted'] body {
+  --bg: color-mix(in srgb, var(--accent) 5%, var(--plain-bg));
+  --surface: color-mix(in srgb, var(--accent) 8%, var(--plain-surface));
+  --border: color-mix(in srgb, var(--accent) 16%, var(--plain-border));
+}
+
+/* Glass and Cover: see-through surfaces over the backdrop layer. */
+:root:is([data-skin='glass'], [data-skin='cover']) body {
+  --bg: color-mix(in srgb, var(--plain-bg) 50%, transparent);
+  --surface: color-mix(in srgb, var(--plain-surface) 60%, transparent);
+  --border: color-mix(in srgb, var(--plain-border) 85%, transparent);
+}
+/* Surfaces that float over the page show whatever is under them, not just the backdrop: nearly opaque, over a
+   blur. Each is a single element (song lists don't scroll under the search bar, REQ-UI-003). A dialog's blur goes
+   on its ::backdrop instead: a backdrop-filter on the dialog would make it the containing block of the fixed menus
+   opened inside it (REQ-UI-012's player sheet) and misplace them. */
+:root:is([data-skin='glass'], [data-skin='cover']) :is(.menu, .dialog, .queue-panel, .search-bar, .player-error) {
+  --bg: color-mix(in srgb, var(--plain-bg) 94%, transparent);
+}
+:root:is([data-skin='glass'], [data-skin='cover']) :is(.menu, .queue-panel, .search-bar, .player-error),
+:root:is([data-skin='glass'], [data-skin='cover']) .dialog::backdrop {
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+/* The search bar sits on the page itself: barely tinted, so it doesn't show as a band, but blurred. */
+:root:is([data-skin='glass'], [data-skin='cover']) .search-bar {
+  --bg: color-mix(in srgb, var(--plain-bg) 30%, transparent);
+}
+/* Where the page color is used for text or icons on a --text background, or a row being dragged over others. */
+:root:is([data-skin='glass'], [data-skin='cover']) :is(.play-button, .toast, .nav-label, .dragging) {
+  --bg: var(--plain-bg);
+}
+
+/* The backdrop: fixed behind the whole app and drawn once, so scrolling never re-blurs anything. */
+.skin-backdrop {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--plain-bg);
+}
+/* Glass: soft blobs of the accent color, blurred by their own gradients. */
+.skin-backdrop-glass {
+  background:
+    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 42%),
+    radial-gradient(circle at 88% 30%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 45%),
+    radial-gradient(circle at 55% 95%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 50%),
+    var(--plain-bg);
+}
+/* Cover: the cover art blurred and toned down, under a scrim of the page color. A new cover fades in over the
+   previous one. */
+.skin-cover {
+  position: absolute; inset: -80px; background: center / cover no-repeat;
+  filter: blur(48px) contrast(0.5) saturate(1.3);
+  animation: skin-cover-in 0.6s ease both;
+}
+.skin-backdrop-cover::after {
+  content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--plain-bg) 90%, transparent);
+}
+@keyframes skin-cover-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .skin-cover { animation: none; }
+}
+/* The app picks Plain then (skin.ts); this is a second guard. */
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  .skin-backdrop { display: none; }
+}
+
+/* Previews on the Settings page: each draws its own skin from the theme's tokens, whatever skin is in use. */
+.skin-preview {
+  --p-bg: var(--plain-bg); --p-surface: var(--plain-surface);
+  position: relative; display: grid; grid-template-columns: 1.375rem 1fr; grid-template-rows: 1fr 0.75rem;
+  width: 5.25rem; height: 3.5rem; overflow: hidden; border: 1px solid var(--plain-border); border-radius: 6px;
+  background: var(--p-bg);
+}
+.skin-preview-nav { grid-row: 1; background: var(--p-surface); }
+.skin-preview-page { display: flex; flex-direction: column; gap: 5px; padding: 7px 6px; }
+.skin-preview-page span { height: 4px; border-radius: 2px; background: var(--plain-border); }
+.skin-preview-page span:first-child { width: 70%; background: var(--accent); }
+.skin-preview-bar { grid-column: 1 / -1; background: var(--p-surface); }
+.skin-preview-tinted {
+  --p-bg: color-mix(in srgb, var(--accent) 8%, var(--plain-bg));
+  --p-surface: color-mix(in srgb, var(--accent) 18%, var(--plain-surface));
+}
+.skin-preview-glass {
+  --p-surface: color-mix(in srgb, var(--plain-surface) 55%, transparent);
+  background:
+    radial-gradient(circle at 15% 20%, color-mix(in srgb, var(--accent) 35%, transparent), transparent 55%),
+    radial-gradient(circle at 85% 90%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 55%),
+    var(--plain-bg);
+}
+.skin-preview-cover {
+  --p-surface: color-mix(in srgb, var(--plain-surface) 55%, transparent);
+  background:
+    linear-gradient(color-mix(in srgb, var(--plain-bg) 55%, transparent), color-mix(in srgb, var(--plain-bg) 55%, transparent)),
+    linear-gradient(135deg, #e8590c, #d6336c 45%, #7950f2);
+}
+@media (forced-colors: active) {
+  .skin-preview { forced-color-adjust: none; }
+}

@@ -10,6 +10,7 @@ import './ui/styles.css'
 import './ui/display.css' // REQ-UI-006, after styles.css so it overrides it
 import './features/accent/coverAccent.css'
 import { startCoverAccent } from './features/accent/coverAccent'
+import './features/skin/skins.css' // REQ-UI-008
 import './ui/mobile.css' // REQ-UI-012, last: phone layout overrides
 
 void playerStore.getState().init()
