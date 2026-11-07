@@ -4,6 +4,7 @@ import { getFileAt } from '../../platform/fs'
 import { showToast } from '../../ui/toastStore'
 import { libraryStore } from '../library/store'
 import { sourcesStore } from '../sources/store'
+import { connectMediaSession } from './mediaSession'
 import { queueSkippingUnavailable } from './queue'
 import { createPlayerStore, type PlayerState } from './store'
 
@@ -69,6 +70,28 @@ export const playerStore = createPlayerStore({
 
   notify: showToast,
 })
+
+/**
+ * OS media keys and controls, where the browser has the Media Session API.
+ *
+ * @requirement REQ-PLAY-014
+ * @see docs/srs/03-playback.md
+ */
+if ('mediaSession' in navigator && typeof MediaMetadata === 'function') {
+  connectMediaSession(playerStore, {
+    session: navigator.mediaSession,
+    createMetadata: (init) => new MediaMetadata(init),
+    song: (songId) => libraryStore.getState().songById.get(songId),
+    onSongsChange: (listener) =>
+      libraryStore.subscribe((state, previous) => {
+        if (state.songById !== previous.songById) listener()
+      }),
+    loadCover: async (coverId) => (await db.covers.get(coverId))?.blob,
+    urls: { create: (blob) => URL.createObjectURL(blob), revoke: (url) => URL.revokeObjectURL(url) },
+    appIcon: { src: new URL(`${import.meta.env.BASE_URL}favicon.svg`, location.href).href, type: 'image/svg+xml', sizes: 'any' },
+    duration: currentSongDuration,
+  })
+}
 
 export function usePlayer<T>(selector: (state: PlayerState) => T): T {
   return useStore(playerStore, selector)

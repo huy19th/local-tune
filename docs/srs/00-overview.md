@@ -49,7 +49,7 @@ before writing code.
 * [x] Keyboard control for the volume (`ArrowUp`, `ArrowDown`) — `REQ-PLAY-011`
 * [x] Playback speed — `REQ-PLAY-012`
 * [x] Sleep timer — `REQ-PLAY-013`
-* [ ] OS media keys / Media Session integration — `REQ-PLAY-014`
+* [x] OS media keys / Media Session integration — `REQ-PLAY-014`
 
 ### Favorites
 * [x] Mark / unmark a song as favorite — `REQ-FAV-001`

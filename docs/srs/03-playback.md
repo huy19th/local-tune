@@ -331,22 +331,24 @@ position. The list order is saved too, because the shuffled queue alone can't br
 
 ### REQ-PLAY-014: OS media keys and Media Session
 
-**Status:** Approved
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/player/mediaSession.ts → connectMediaSession()`, `src/features/player/player.ts → Media Session wiring`
+**Tests:** `src/features/player/mediaSession.test.ts`, `e2e/media-session.spec.ts`
 
 **As a** listener
 **I want** the keyboard's media keys, headset buttons and the operating system's media controls to drive the player
 **So that** I can control playback without switching to the browser tab
 
 **Acceptance Criteria:**
-- [ ] While a song is loaded, the operating system's media controls (such as the Windows media flyout and the browser's media hub) show its title, artist, album and cover art. A song without cover art shows the app icon.
-- [ ] They update as soon as another song becomes current, and are cleared when the queue is emptied.
-- [ ] Play/pause media keys play and pause the player, as the Play/Pause button does (`REQ-PLAY-001`), including asking for folder access when needed (`REQ-SRC-003`).
-- [ ] "Next track" and "Previous track" keys do what the player's Next and Previous buttons do (`REQ-PLAY-002`), following shuffle and loop (`REQ-PLAY-003`, `REQ-PLAY-004`).
-- [ ] Seeking from the operating system's controls (where it offers a seek bar) moves the song's position, as the player's seek bar does.
-- [ ] The operating system's controls show the song's position and duration, kept in step with the playback speed (`REQ-PLAY-012`), and whether it is playing or paused.
-- [ ] The keys work while the browser tab is in the background or the window is minimized.
-- [ ] A pause from the sleep timer (`REQ-PLAY-013`) shows as paused in the operating system's controls.
+- [x] While a song is loaded, the operating system's media controls (such as the Windows media flyout and the browser's media hub) show its title, artist, album and cover art. A song without cover art shows the app icon.
+- [x] They update as soon as another song becomes current, and are cleared when the queue is emptied.
+- [x] Play/pause media keys play and pause the player, as the Play/Pause button does (`REQ-PLAY-001`), including asking for folder access when needed (`REQ-SRC-003`).
+- [x] "Next track" and "Previous track" keys do what the player's Next and Previous buttons do (`REQ-PLAY-002`), following shuffle and loop (`REQ-PLAY-003`, `REQ-PLAY-004`).
+- [x] Seeking from the operating system's controls (where it offers a seek bar) moves the song's position, as the player's seek bar does.
+- [x] The operating system's controls show the song's position and duration, kept in step with the playback speed (`REQ-PLAY-012`), and whether it is playing or paused.
+- [x] The keys work while the browser tab is in the background or the window is minimized.
+- [x] A pause from the sleep timer (`REQ-PLAY-013`) shows as paused in the operating system's controls.
 
 **Notes:** Requested 2026-11-05 (tracker item without a Req ID). Uses the browser's Media Session API (`navigator.mediaSession`: `metadata`, `playbackState`, `setPositionState()` and the `play`, `pause`, `previoustrack`, `nexttrack`, `seekto` action handlers). Cover art is passed as an object URL of the cached cover blob, revoked when the song changes. *Defaults:* no `seekbackward` / `seekforward` handlers (no 10-second skip buttons in the OS controls), as the app has no such buttons either; "Previous track" on the first song restarts it, as the button does. **Approved 2026-11-07 (user)** with the proposed defaults.
+
+Implementation decisions (2026-11-07): the media keys go through the player's own actions (`togglePlay`, `next`, `previous`, `seek`), so they behave exactly as the buttons — "Next track" on the last song without loop does nothing, as the disabled Next button; Play/Pause during a load does nothing, as the button (disabled then). A song being loaded shows as playing. The position is reported on every change other than normal playback (seek, pause/play, another song, a new duration or speed), and again if a playing song drifts more than 0.5 s from where the OS expects it; it is cleared with the queue. The title shows at once and the cover once read from the cache; a cover that loads after the song changed is dropped. The app icon is `public/favicon.svg`. Browsers without the Media Session API just go without this feature. Checked by hand only: real media keys, the Windows media flyout, a background tab and a minimized window (automated tests call the same Media Session handlers the browser calls). A restored session (`REQ-PLAY-009`) that has not played yet may not receive media keys until its first play, as browsers only route them to a page that has played audio.
