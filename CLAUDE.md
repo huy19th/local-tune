@@ -12,7 +12,8 @@ Implementation plan and phase results: [`docs/implementation-plan.md`](docs/impl
   Brave projects are added automatically when Brave is installed (path override: `BRAVE_PATH`).
   Port 4173 by default; in a git worktree, set a unique `E2E_PORT` so parallel runs don't share a dev server.
   The service worker / offline tests (`e2e/pwa.spec.ts`, project `chromium-build`) run against a fresh production
-  build served on `E2E_PORT + 1000` (`scripts/e2e-preview-server.mjs`), since the dev server has no service worker
+  build served on `E2E_PORT + 1000` (`scripts/e2e-preview-server.mjs`), since the dev server has no service worker.
+  Project `chromium-visualizer` re-runs the player and Media Session specs with the visualizer on (REQ-UI-009)
 - `npm run icons` — regenerate the app icons in `public/icons/` from `public/favicon.svg` (committed)
 - `npm run fixtures` — regenerate `tests/fixtures/` (committed; only needed when the fixture set changes)
 
