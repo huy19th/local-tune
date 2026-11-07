@@ -10,6 +10,7 @@ import { playSkippingUnavailable } from '../player/player'
 import { fileNameOf, useIsIdUnavailable } from '../song-list/availability'
 import { albumColumn, isPlaceholder, type ListSong } from '../song-list/songColumns'
 import { SongList } from '../song-list/SongList'
+import { exportPlaylist } from './m3uFiles'
 import { playlistCoverIds, playlistsStore, playlistSummary, usePlaylists } from './store'
 
 const COLUMNS = [albumColumn]
@@ -21,6 +22,7 @@ const COLUMNS = [albumColumn]
  * @requirement REQ-PL-001
  * @requirement REQ-PL-002
  * @requirement REQ-PL-003
+ * @requirement REQ-PL-004
  * @requirement REQ-UI-003
  * @see docs/srs/05-playlists.md
  * @see docs/srs/07-ui.md
@@ -77,6 +79,9 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
             </button>
             <button type="button" onClick={() => setDialog('rename')}>
               Rename
+            </button>
+            <button type="button" onClick={() => void exportPlaylist(playlist)}>
+              Export
             </button>
             <button type="button" onClick={() => setDialog('delete')}>
               Delete

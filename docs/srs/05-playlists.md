@@ -69,23 +69,23 @@ Prefix ID: `REQ-PL-*`
 
 ### REQ-PL-004: Export a playlist to an m3u file
 
-**Status:** Approved
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/playlists/m3u.ts → playlistToM3u(), exportFileName()`, `src/features/playlists/m3uFiles.ts → exportPlaylist()`, `src/features/playlists/PlaylistPage.tsx → PlaylistPage`
+**Tests:** `src/features/playlists/m3u.test.ts`, `e2e/playlists-m3u.spec.ts`
 
 **As a** listener
 **I want** to save a playlist as an `.m3u8` file
 **So that** I can keep a copy of it or open it in another music player
 
 **Acceptance Criteria:**
-- [ ] The playlist page has an "Export" action. It opens the browser's save dialog with the file name `{playlist name}.m3u8`; cancelling the dialog does nothing.
-- [ ] The file is UTF-8 text in extended m3u format: a first line `#EXTM3U`, then for each song, in playlist order, a line `#EXTINF:{seconds},{artist} - {title}` and a line with the song's path.
-- [ ] The path is the song's path inside the music folder, with `/` separators (such as `Album/01 Song.mp3`), so other players find the songs when the file is saved in the root of the music folder. The save dialog starts in the music folder when the browser allows it.
-- [ ] Songs that are no longer in the library are still exported with their last known path; their `#EXTINF` line uses `-1` seconds and the file name as the title.
-- [ ] An empty playlist exports a file with only `#EXTM3U`.
-- [ ] A message confirms the export, or says why it failed (such as a write error).
+- [x] The playlist page has an "Export" action. It opens the browser's save dialog with the file name `{playlist name}.m3u8`; cancelling the dialog does nothing.
+- [x] The file is UTF-8 text in extended m3u format: a first line `#EXTM3U`, then for each song, in playlist order, a line `#EXTINF:{seconds},{artist} - {title}` and a line with the song's path.
+- [x] The path is the song's path inside the music folder, with `/` separators (such as `Album/01 Song.mp3`), so other players find the songs when the file is saved in the root of the music folder. The save dialog starts in the music folder when the browser allows it.
+- [x] Songs that are no longer in the library are still exported with their last known path; their `#EXTINF` line uses `-1` seconds and the file name as the title.
+- [x] An empty playlist exports a file with only `#EXTM3U`.
+- [x] A message confirms the export, or says why it failed (such as a write error).
 
-**Notes:** Requested 2026-11-05 (tracker item "Import / export playlists (m3u)"). A web page can't know the full path of a file on disk, so the paths are relative to the music folder. **Decided 2026-11-07 (user):** the app keeps a single music folder (`REQ-SRC-007`), so every song of a playlist shares one root. Uses `showSaveFilePicker()` (Chromium, `REQ-NFR-001`). **Approved 2026-11-07 (user)** with the proposed defaults.
+**Notes:** Requested 2026-11-05 (tracker item "Import / export playlists (m3u)"). A web page can't know the full path of a file on disk, so the paths are relative to the music folder. **Decided 2026-11-07 (user):** the app keeps a single music folder (`REQ-SRC-007`), so every song of a playlist shares one root. Uses `showSaveFilePicker()` (Chromium, `REQ-NFR-001`). **Approved 2026-11-07 (user)** with the proposed defaults. *Implementation choices (2026-11-07, change if needed):* "Export" sits beside "Rename" and "Delete" on the playlist page. `{seconds}` is the duration rounded to whole seconds (`-1` when unknown). The "file name" of a song no longer in the library is shown without its extension, as in the playlist (`REQ-PL-003`). Characters file names can't hold (`\ / : * ? " < > |`) become `_` in the suggested name. Lines end with LF; a line break inside a tag becomes a space. The save dialog starts in the first folder of the Sources list (the only one once `REQ-SRC-007` is in place); if the browser refuses, it opens where the browser chooses. Messages: "Exported “Road trip” to Road trip.m3u8." / "Couldn't export “Road trip”: {reason}".
 
 ---
 
