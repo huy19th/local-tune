@@ -9,7 +9,8 @@ Implementation plan and phase results: [`docs/implementation-plan.md`](docs/impl
 - `npm run lint`, `npm run typecheck`
 - `npm test` — unit tests (Vitest, jsdom, fake-indexeddb)
 - `npm run test:e2e` — Playwright: Chromium runs everything, Firefox/WebKit only the unsupported-browser test;
-  Brave projects are added automatically when Brave is installed (path override: `BRAVE_PATH`)
+  Brave projects are added automatically when Brave is installed (path override: `BRAVE_PATH`).
+  Port 4173 by default; in a git worktree, set a unique `E2E_PORT` so parallel runs don't share a dev server
 - `npm run fixtures` — regenerate `tests/fixtures/` (committed; only needed when the fixture set changes)
 
 E2E tests can't drive the native folder picker: use `copyFolderToOpfs()` from `e2e/helpers/opfs.ts` to get

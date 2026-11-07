@@ -1,7 +1,9 @@
 import { existsSync } from 'node:fs'
 import { defineConfig, devices, type Project } from '@playwright/test'
 
-const PORT = 4173
+// Set E2E_PORT when several worktrees run e2e at once: with reuseExistingServer, one worktree's tests
+// would otherwise run against another worktree's dev server.
+const PORT = Number(process.env.E2E_PORT ?? 4173)
 
 // Brave runs locally when installed (not in CI): default Brave must show the "enable the flag" screen,
 // and Brave with the File System Access API enabled must run the app.
