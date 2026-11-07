@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { navigationStore } from '../../app/navigation'
 import { ViewHeading } from '../../app/ViewHeading'
 import { Card, CardGrid } from '../../ui/CardGrid'
@@ -9,6 +9,7 @@ import { useAlbumByKey, useLibrary } from '../library/store'
 import { playlistFields } from '../search/match'
 import { NoResults } from '../search/NoResults'
 import { useSearch, useSearchResults } from '../search/store'
+import { importPlaylistFile } from './m3uFiles'
 import { playlistCoverIds, playlistsStore, playlistSummary, usePlaylists } from './store'
 
 /** "New playlist" button and its name dialog; opens the new playlist once created. */
@@ -36,6 +37,35 @@ export function NewPlaylistButton({ className }: { className?: string }) {
   )
 }
 
+/**
+ * "Import" button: picks an `.m3u` / `.m3u8` file and turns it into a new playlist.
+ *
+ * @requirement REQ-PL-005
+ * @see docs/srs/05-playlists.md
+ */
+function ImportPlaylistButton() {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <button type="button" onClick={() => input.current?.click()}>
+        Import
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept=".m3u,.m3u8"
+        hidden
+        aria-label="Playlist file to import"
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0]
+          e.currentTarget.value = '' // so picking the same file again still fires
+          if (file) void importPlaylistFile(file)
+        }}
+      />
+    </>
+  )
+}
+
 /** Scroll position, kept while the user visits a playlist and comes back. */
 const scroll: { offset: number; filter?: string } = { offset: 0 }
 
@@ -43,6 +73,7 @@ const scroll: { offset: number; filter?: string } = { offset: 0 }
  * Grid of every playlist with its albums' covers, song count and length, filtered by name by the search bar.
  *
  * @requirement REQ-PL-001
+ * @requirement REQ-PL-005
  * @requirement REQ-LIB-007
  * @see docs/srs/05-playlists.md
  */
@@ -57,7 +88,10 @@ export function PlaylistsView() {
     <section className="library-view" aria-labelledby="playlists-heading">
       <header className="view-header">
         <ViewHeading view="Playlists" id="playlists-heading" />
-        <NewPlaylistButton className="primary new-playlist" />
+        <div className="view-actions">
+          <ImportPlaylistButton />
+          <NewPlaylistButton className="primary new-playlist" />
+        </div>
       </header>
 
       {allPlaylists.length === 0 ? (

@@ -59,9 +59,9 @@ before writing code.
 * [x] Create, rename, delete playlists — `REQ-PL-001`
 * [x] Add, remove, reorder songs in a playlist — `REQ-PL-002`
 * [x] Play a playlist — `REQ-PL-003`
-* [ ] Import / export playlists (m3u)
+* [x] Import / export playlists (m3u)
   * [x] Export a playlist to an m3u file — `REQ-PL-004`
-  * [ ] Import a playlist from an m3u file — `REQ-PL-005`
+  * [x] Import a playlist from an m3u file — `REQ-PL-005`
 
 ### Tag editing
 * [x] Edit a song's tags — `REQ-TAG-001`

@@ -91,25 +91,25 @@ Prefix ID: `REQ-PL-*`
 
 ### REQ-PL-005: Import a playlist from an m3u file
 
-**Status:** Approved
-**Implementation:** _(none yet)_
-**Tests:** _(none yet)_
+**Status:** Tested
+**Implementation:** `src/features/playlists/m3u.ts → decodeM3u(), m3uEntries(), entryPathParts(), createSongMatcher(), matchM3u(), playlistNameFromFile(), uniquePlaylistName(), importedMessage()`, `src/features/playlists/m3uFiles.ts → importPlaylistFile()`, `src/features/playlists/PlaylistsView.tsx → ImportPlaylistButton, PlaylistsView`
+**Tests:** `src/features/playlists/m3u.test.ts`, `e2e/playlists-m3u.spec.ts`
 
 **As a** listener
 **I want** to turn an `.m3u` or `.m3u8` file into a playlist
 **So that** I can reuse playlists made in another player or exported earlier (`REQ-PL-004`)
 
 **Acceptance Criteria:**
-- [ ] The Playlists page has an "Import" action that opens a file picker for `.m3u` and `.m3u8` files.
-- [ ] Importing creates a new playlist named after the file (without its extension). If that name is taken, a number is added, such as `Road trip (2)`; existing playlists are never changed.
-- [ ] Each path line is matched with a song in the library; lines starting with `#` and empty lines are ignored. Paths may be relative or absolute, use `/` or `\`, start with `./`, or be `file:///` URLs with escaped characters.
-- [ ] An entry matches the library song whose path ends with the most of the entry's trailing path parts, with at least the file name matching (compared without case). On a tie, the song whose path comes first in alphabetical order wins.
-- [ ] Entries that match no song are left out. A message says how many songs were imported and how many weren't found (such as "Imported 18 of 20 songs"); when none were found, no playlist is created and the message says so.
-- [ ] The songs keep the file's order; the same song can appear more than once, as in any playlist (`REQ-PL-002`).
-- [ ] `.m3u8` files are read as UTF-8. `.m3u` files are read as UTF-8, and as Windows-1252 when they aren't valid UTF-8.
-- [ ] Web URLs (`http://`, `https://`) are not supported and count as not found.
-- [ ] After the import, the new playlist's page opens.
+- [x] The Playlists page has an "Import" action that opens a file picker for `.m3u` and `.m3u8` files.
+- [x] Importing creates a new playlist named after the file (without its extension). If that name is taken, a number is added, such as `Road trip (2)`; existing playlists are never changed.
+- [x] Each path line is matched with a song in the library; lines starting with `#` and empty lines are ignored. Paths may be relative or absolute, use `/` or `\`, start with `./`, or be `file:///` URLs with escaped characters.
+- [x] An entry matches the library song whose path ends with the most of the entry's trailing path parts, with at least the file name matching (compared without case). On a tie, the song whose path comes first in alphabetical order wins.
+- [x] Entries that match no song are left out. A message says how many songs were imported and how many weren't found (such as "Imported 18 of 20 songs"); when none were found, no playlist is created and the message says so.
+- [x] The songs keep the file's order; a song listed more than once is added once, at its first place, since a song appears in a playlist at most once (`REQ-PL-002`).
+- [x] `.m3u8` files are read as UTF-8. `.m3u` files are read as UTF-8, and as Windows-1252 when they aren't valid UTF-8.
+- [x] Web URLs (`http://`, `https://`) are not supported and count as not found.
+- [x] After the import, the new playlist's page opens.
 
-**Notes:** Requested 2026-11-05 (tracker item "Import / export playlists (m3u)"). Matching by trailing path parts means the folder layout above the music folder doesn't matter, so files from other players and other computers work as long as the songs sit in the same subfolders. *Defaults:* one file per import; songs that weren't found are not listed by name; no matching by tags (title/artist) as a fallback. **Approved 2026-11-07 (user)** with the proposed defaults.
+**Notes:** Requested 2026-11-05 (tracker item "Import / export playlists (m3u)"). Matching by trailing path parts means the folder layout above the music folder doesn't matter, so files from other players and other computers work as long as the songs sit in the same subfolders. *Defaults:* one file per import; songs that weren't found are not listed by name; no matching by tags (title/artist) as a fallback. **Approved 2026-11-07 (user)** with the proposed defaults. *Changed 2026-11-07 during implementation (confirm):* the approved text said "the same song can appear more than once, as in any playlist (`REQ-PL-002`)", but `REQ-PL-002` decided that a song appears in a playlist at most once (the playlist page and drag-to-reorder rely on it), so repeats are added once and the message says so: "Imported 4 of 5 songs into “Mix”. 1 song was listed more than once and added once." The "Imported N of M" count includes such repeats. *Implementation choices (2026-11-07, change if needed):* the picker is an `<input type="file">` (works in every browser and tests can drive it). Matching also treats composed and decomposed Unicode names (as macOS writes them) as equal; `..` parts remove the part before them; any other URL with `://` (such as `ftp://`) counts as not found too. When two music folders hold the same path, the tie goes to the smaller song ID, so the result is always the same. A file named only `.m3u` becomes "Imported playlist". Messages when nothing is created: "None of the 3 songs in “Mix.m3u” were found in your library. No playlist was created." (one song: "The song in “Mix.m3u” wasn't found…"; no path lines: "“Mix.m3u” lists no songs. No playlist was created.").
 
 ---

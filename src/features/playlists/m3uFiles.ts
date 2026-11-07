@@ -1,8 +1,10 @@
+import { navigationStore } from '../../app/navigation'
 import type { PlaylistRecord } from '../../db/schema'
 import { showToast } from '../../ui/toastStore'
 import { libraryStore } from '../library/store'
 import { sourcesStore } from '../sources/store'
-import { exportFileName, playlistToM3u } from './m3u'
+import { decodeM3u, exportFileName, importedMessage, matchM3u, playlistNameFromFile, playlistToM3u, uniquePlaylistName } from './m3u'
+import { playlistsStore } from './store'
 
 // `showSaveFilePicker()` isn't in TypeScript's DOM lib yet (Chromium only, REQ-NFR-001).
 interface SaveFilePickerOptions {
@@ -63,4 +65,42 @@ export async function exportPlaylist(playlist: PlaylistRecord): Promise<void> {
     return
   }
   showToast(`Exported “${playlist.name}” to ${handle.name}.`)
+}
+
+/**
+ * Turns an `.m3u` / `.m3u8` file into a new playlist of the library songs it lists, then opens it. Says how
+ * many songs were found; creates nothing when none were.
+ *
+ * @requirement REQ-PL-005
+ * @see docs/srs/05-playlists.md
+ */
+export async function importPlaylistFile(file: File): Promise<void> {
+  let text: string
+  try {
+    text = decodeM3u(await file.arrayBuffer(), file.name)
+  } catch (err) {
+    showToast(`Couldn't read “${file.name}”: ${reason(err)}`)
+    return
+  }
+  const result = matchM3u(text, libraryStore.getState().songs)
+  if (result.found === 0) {
+    showToast(importedMessage(result, '', file.name))
+    return
+  }
+  const playlists = playlistsStore.getState()
+  // Always a new playlist: existing ones are never changed.
+  const name = uniquePlaylistName(playlistNameFromFile(file.name), playlists.playlists)
+  let created
+  try {
+    created = await playlists.create(name)
+    if (created.ok) await playlists.addSongs(created.id, result.songIds)
+  } catch (err) {
+    created = { ok: false as const, error: reason(err) }
+  }
+  if (!created.ok) {
+    showToast(`Couldn't import “${file.name}”: ${created.error}`)
+    return
+  }
+  navigationStore.getState().show({ view: 'Playlists', playlistId: created.id })
+  showToast(importedMessage(result, name, file.name))
 }
