@@ -36,6 +36,8 @@ test.describe('REQ-UI-001: collapsible sidebar', () => {
     // Keyboard: focusing shows the tooltip, Enter navigates.
     await expand.focus()
     await page.keyboard.press('Shift+Tab')
+    await expect(nav(page).getByRole('button', { name: 'Settings' })).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
     const sources = nav(page).getByRole('button', { name: 'Sources' })
     await expect(sources).toBeFocused()
     await expect(sources.locator('.nav-label')).toHaveCSS('opacity', '1')

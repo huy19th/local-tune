@@ -12,13 +12,14 @@ import { PlaylistPage } from '../features/playlists/PlaylistPage'
 import { PlaylistsView } from '../features/playlists/PlaylistsView'
 import { playlistsStore } from '../features/playlists/store'
 import { SearchBar } from '../features/search/SearchBar'
+import { SettingsView } from '../features/settings/SettingsView'
 import { AccessBanner, NoticeBar } from '../features/sources/AccessBanner'
 import { SourcesView } from '../features/sources/SourcesView'
 import { sourcesStore, useSources } from '../features/sources/store'
 import { TagEditor } from '../features/tags/TagEditor'
 import { SidebarIcon } from '../ui/icons'
 import { Toast } from '../ui/Toast'
-import { navigationStore, useNavigation, VIEWS, type Route } from './navigation'
+import { navigationStore, SETTINGS_VIEW, useNavigation, VIEWS, type Route, type View } from './navigation'
 import { useSidebarCollapsed } from './sidebar'
 import { VIEW_ICONS } from './viewIcons'
 
@@ -60,28 +61,20 @@ export function Shell() {
           <span className="brand-name">Local Tune</span>
         </div>
         <ul id="nav-views">
-          {VIEWS.map((v) => {
-            const Icon = VIEW_ICONS[v]
-            return (
-              <li key={v}>
-                <button
-                  type="button"
-                  aria-current={v === route?.view ? 'page' : undefined}
-                  onClick={() => navigationStore.getState().show(v)}
-                >
-                  <Icon size={26} />
-                  <span className="nav-label">{v}</span>
-                </button>
-              </li>
-            )
-          })}
+          {VIEWS.map((v) => (
+            <NavItem key={v} view={v} current={v === route?.view} />
+          ))}
+        </ul>
+        {/* REQ-UI-004: below the views, set apart from them. */}
+        <ul id="nav-settings" className="nav-settings">
+          <NavItem view={SETTINGS_VIEW} current={route?.view === SETTINGS_VIEW} />
         </ul>
         {/* REQ-UI-001 */}
         <button
           type="button"
           className="nav-toggle"
           aria-expanded={!sidebarCollapsed}
-          aria-controls="nav-views"
+          aria-controls="nav-views nav-settings"
           onClick={toggleSidebar}
         >
           <SidebarIcon size={26} />
@@ -89,8 +82,8 @@ export function Shell() {
         </button>
       </nav>
       <main className="main" ref={mainRef}>
-        {/* REQ-LIB-007: not on Sources, which lists only a few folders. */}
-        {route && route.view !== 'Sources' && <SearchBar route={route} />}
+        {/* REQ-LIB-007: not on Sources, which lists only a few folders, nor on Settings (REQ-UI-004). */}
+        {route && route.view !== 'Sources' && route.view !== SETTINGS_VIEW && <SearchBar route={route} />}
         <AccessBanner />
         <NoticeBar />
         {route && <Page route={route} />}
@@ -99,6 +92,22 @@ export function Shell() {
       <TagEditor />
       <PlayerBar />
     </div>
+  )
+}
+
+function NavItem({ view, current }: { view: View; current: boolean }) {
+  const Icon = VIEW_ICONS[view]
+  return (
+    <li>
+      <button
+        type="button"
+        aria-current={current ? 'page' : undefined}
+        onClick={() => navigationStore.getState().show(view)}
+      >
+        <Icon size={26} />
+        <span className="nav-label">{view}</span>
+      </button>
+    </li>
   )
 }
 
@@ -119,5 +128,7 @@ function Page({ route }: { route: Route }) {
       return <FavoritesView />
     case 'Playlists':
       return <PlaylistsView />
+    case 'Settings':
+      return <SettingsView />
   }
 }

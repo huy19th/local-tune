@@ -10,6 +10,7 @@ const PLACEHOLDERS: Record<View, string> = {
   Favorites: 'Search favorites',
   Playlists: 'Search playlists',
   Sources: 'Search',
+  Settings: 'Search',
 }
 
 /**

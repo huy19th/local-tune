@@ -2,7 +2,9 @@ import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 
 export const VIEWS = ['Songs', 'Albums', 'Artists', 'Favorites', 'Playlists', 'Sources'] as const
-export type View = (typeof VIEWS)[number]
+/** Shown in the sidebar below `VIEWS`, set apart from them (REQ-UI-004). */
+export const SETTINGS_VIEW = 'Settings'
+export type View = (typeof VIEWS)[number] | typeof SETTINGS_VIEW
 
 /** A top-level view, or an album / artist / playlist page (shown under its view in the nav). */
 export type Route =

@@ -1,0 +1,83 @@
+import { expect, test, type Page } from '@playwright/test'
+import { installFsStubs } from './helpers/fs-stubs'
+
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
+const settingsButton = (page: Page) => nav(page).getByRole('button', { name: 'Settings', exact: true })
+const heading = (page: Page) => page.getByRole('heading', { name: 'Settings', exact: true, level: 1 })
+
+test.beforeEach(async ({ page }) => {
+  await installFsStubs(page)
+})
+
+test.describe('REQ-UI-004: settings page', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await expect(nav(page).getByRole('button', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  test('opens from a gear item below the other views, with the same icon in its heading and no search bar', async ({
+    page,
+  }) => {
+    // Below Sources (the last view) and set apart from it.
+    const [sources, settings] = await Promise.all([
+      nav(page).getByRole('button', { name: 'Sources' }).boundingBox(),
+      settingsButton(page).boundingBox(),
+    ])
+    expect(settings!.y).toBeGreaterThan(sources!.y + sources!.height + 16)
+
+    await settingsButton(page).click()
+    await expect(settingsButton(page)).toHaveAttribute('aria-current', 'page')
+    await expect(heading(page)).toBeVisible()
+    await expect(heading(page).locator('svg')).toHaveCount(1)
+    expect(await heading(page).locator('svg').innerHTML()).toBe(await settingsButton(page).locator('svg').innerHTML())
+
+    await expect(page.getByRole('search')).toHaveCount(0)
+    const appearance = page.getByRole('region', { name: 'Appearance' })
+    await expect(appearance.getByRole('heading', { name: 'Appearance', level: 2 })).toBeVisible()
+    // No option exists yet (they come with REQ-UI-005 to REQ-UI-009), and there is nothing to save.
+    await expect(appearance).toContainText('No options here yet.')
+    await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0)
+
+    // Other views still have their search bar.
+    await nav(page).getByRole('button', { name: 'Songs' }).click()
+    await expect(page.getByRole('search')).toBeVisible()
+  })
+
+  test('works from the collapsed sidebar and with the keyboard', async ({ page }) => {
+    await nav(page).getByRole('button', { name: 'Collapse sidebar' }).click()
+    const label = settingsButton(page).locator('.nav-label')
+    await expect(label).toHaveCSS('opacity', '0')
+
+    await nav(page).getByRole('button', { name: 'Expand sidebar' }).focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(settingsButton(page)).toBeFocused()
+    await expect(label).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Enter')
+    await expect(heading(page)).toBeVisible()
+    await expect(settingsButton(page)).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+test.describe('REQ-UI-004: preferences without storage', () => {
+  test('a preference works for the session and is back to its default after a reload', async ({ page }) => {
+    // Storage that refuses every access, as with blocked site data.
+    await page.addInitScript(() => {
+      const blocked = () => {
+        throw new DOMException('blocked', 'SecurityError')
+      }
+      Object.defineProperty(window, 'localStorage', { get: blocked, configurable: true })
+    })
+    await page.goto('/')
+    await expect(nav(page).getByRole('button', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
+
+    // The sidebar choice goes through the same preferences helper as the Settings options.
+    await nav(page).getByRole('button', { name: 'Collapse sidebar' }).click()
+    await expect(nav(page).getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
+    await settingsButton(page).click()
+    await expect(heading(page)).toBeVisible()
+    await expect(nav(page).getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
+
+    await page.reload()
+    await expect(nav(page).getByRole('button', { name: 'Collapse sidebar' })).toBeVisible()
+  })
+})
