@@ -31,6 +31,18 @@ describe('REQ-SRC-002: source repo (IndexedDB)', () => {
   })
 })
 
+describe('REQ-SRC-007: change the music folder in IndexedDB', () => {
+  it('swaps the handle and name, keeps the ID and the rest, and clears the last scan', async () => {
+    db = createDb('repo-test-change')
+    const repo = dexieSourceRepo(db)
+    await repo.add({ ...record('a', 0), lastScanAt: 5 })
+    await repo.changeFolder('a', handle('Other'))
+    const [stored, ...rest] = await repo.list()
+    expect(rest).toEqual([])
+    expect(stored).toEqual({ id: 'a', name: 'Other', handle: handle('Other'), order: 0, addedAt: 1 })
+  })
+})
+
 describe('REQ-SRC-004: remove a source from IndexedDB', () => {
   const song = (sourceId: string, relPath: string, coverId?: string): SongRecord => ({
     id: `${sourceId}:${relPath}`,

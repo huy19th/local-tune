@@ -24,7 +24,7 @@ before writing code.
 * [x] Remove a music source — `REQ-SRC-004`
 * [x] Rescan a music source — `REQ-SRC-005`
 * [x] Welcome screen when there are no music sources — `REQ-SRC-006`
-* [ ] Only one music folder, which can be changed — `REQ-SRC-007`
+* [x] Only one music folder, which can be changed — `REQ-SRC-007`
 
 ### Library
 * [x] Supported formats: mp3, m4a, wav, flac — `REQ-LIB-001`

@@ -18,34 +18,28 @@ const ACCESS_LABEL: Record<AccessState, string> = {
  * @requirement REQ-SRC-003
  * @requirement REQ-SRC-004
  * @requirement REQ-SRC-005
+ * @requirement REQ-SRC-007
  * @see docs/srs/01-source.md
  */
 export function SourcesView() {
   const status = useSources((s) => s.status)
   const sources = useSources((s) => s.sources)
+  const pendingFolder = useSources((s) => s.pendingFolder)
   const library = useLibrary((s) => s.bySource)
-  const { addFolder, restoreAccess } = sourcesStore.getState()
+  const { chooseFolder, restoreAccess } = sourcesStore.getState()
   const [removing, setRemoving] = useState<Source | null>(null)
 
-  if (status === 'ready' && sources.length === 0) return <Welcome onChooseFolder={() => void addFolder()} />
+  if (status === 'ready' && sources.length === 0) return <Welcome onChooseFolder={() => void chooseFolder()} />
 
-  const anyScanning = sources.some((s) => library[s.id]?.scanning)
-  const anyAvailable = sources.some((s) => s.access === 'granted')
+  const current = sources[0]
 
   return (
     <section aria-labelledby="sources-heading">
       <header className="view-header">
         <ViewHeading view="Sources" id="sources-heading" />
         <div className="view-actions">
-          <button
-            type="button"
-            disabled={!anyAvailable || anyScanning}
-            onClick={() => void libraryStore.getState().rescanAll(sourcesStore.getState().sources)}
-          >
-            Rescan all
-          </button>
-          <button type="button" className="primary" onClick={() => void addFolder()}>
-            Add folder
+          <button type="button" className="primary" onClick={() => void chooseFolder()}>
+            Change folder
           </button>
         </div>
       </header>
@@ -90,7 +84,27 @@ export function SourcesView() {
           onClose={() => setRemoving(null)}
         />
       )}
+
+      {pendingFolder && current && (
+        <ConfirmDialog
+          title={`Change the music folder to “${pendingFolder.name}”?`}
+          message={changeMessage(current.name, pendingFolder.name)}
+          confirmLabel="Change folder"
+          onConfirm={async () => {
+            if (await sourcesStore.getState().confirmChangeFolder()) showToast(`Music folder changed to “${pendingFolder.name}”.`)
+          }}
+          onClose={() => sourcesStore.getState().cancelChangeFolder()}
+        />
+      )}
     </section>
+  )
+}
+
+function changeMessage(from: string, to: string): string {
+  return (
+    `Songs at the same place inside “${to}” keep their favorites and playlist entries. ` +
+    `The other songs of “${from}” leave your library; their favorites and playlist entries are kept. ` +
+    'The files on your computer are not changed.'
   )
 }
 

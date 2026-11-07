@@ -25,12 +25,25 @@ export interface Notice {
 
 export interface SourcesState {
   status: 'loading' | 'ready'
+  /** At most one music folder (REQ-SRC-007); a list, because the stored data is one. */
   sources: Source[]
   notice: Notice | null
+  /** A different folder picked by `chooseFolder()`, waiting for `confirmChangeFolder()` (REQ-SRC-007). */
+  pendingFolder: FileSystemDirectoryHandle | null
   /** Loads stored sources and checks their permission (REQ-SRC-002, REQ-SRC-003). */
   load(): Promise<void>
-  /** Opens the folder picker and adds the picked folder (REQ-SRC-001). */
-  addFolder(): Promise<void>
+  /**
+   * Opens the folder picker. With no folder yet, adds the picked one (REQ-SRC-001). With a folder, picking
+   * it again restores its access when needed (REQ-SRC-003); picking another sets `pendingFolder`, for the
+   * user to confirm the change (REQ-SRC-007).
+   */
+  chooseFolder(): Promise<void>
+  /**
+   * Replaces the music folder with `pendingFolder`, keeping the source ID, then rescans (REQ-SRC-007).
+   * Resolves to false (with an error notice) if it couldn't be changed.
+   */
+  confirmChangeFolder(): Promise<boolean>
+  cancelChangeFolder(): void
   /** Asks for access to the given sources, or to every source that lacks it (REQ-SRC-003). Call from a click. */
   restoreAccess(ids?: string[]): Promise<void>
   /**
@@ -50,6 +63,10 @@ export interface SourcesDeps {
   now: () => number
   /** Called after a new folder is added — starts its scan (REQ-LIB-001). */
   onSourceAdded?: (source: Source) => void
+  /** Called before the folder is changed — stops its scan, so nothing is written for the old folder (REQ-SRC-007). */
+  onChangingFolder?: (source: Source) => void
+  /** Called after the folder was changed — rescans it (REQ-SRC-007). */
+  onFolderChanged?: (source: Source) => void
   /** Called before a source is deleted — stops its scan, so nothing is written for it afterwards. */
   onRemoving?: (source: Source) => void
   /** Called after a source and its data were deleted — refreshes the other stores (REQ-SRC-004). */
@@ -61,6 +78,7 @@ export interface SourcesDeps {
  * @requirement REQ-SRC-002
  * @requirement REQ-SRC-003
  * @requirement REQ-SRC-004
+ * @requirement REQ-SRC-007
  * @see docs/srs/01-source.md
  */
 export function createSourcesStore(deps: SourcesDeps) {
@@ -72,6 +90,7 @@ export function createSourcesStore(deps: SourcesDeps) {
       status: 'loading',
       sources: [],
       notice: null,
+      pendingFolder: null,
 
       async load() {
         let records
@@ -96,7 +115,7 @@ export function createSourcesStore(deps: SourcesDeps) {
         set({ status: 'ready', sources })
       },
 
-      async addFolder() {
+      async chooseFolder() {
         let handle: FileSystemDirectoryHandle | null
         try {
           handle = await deps.pickDirectory()
@@ -106,29 +125,61 @@ export function createSourcesStore(deps: SourcesDeps) {
         }
         if (!handle) return // Cancelled: change nothing, say nothing.
 
-        for (const existing of get().sources) {
-          if (!(await existing.handle.isSameEntry(handle))) continue
-          if (existing.access === 'granted') {
-            set({ notice: { kind: 'info', text: `“${existing.name}” is already in your music sources.` } })
-            return
-          }
-          // Picking an existing folder again grants access to it — use that to restore access.
-          await deps.repo.replaceHandle(existing.id, handle)
+        const existing = get().sources[0]
+        if (!existing) {
+          const record = { id: deps.newId(), name: handle.name, handle, order: 0, addedAt: deps.now() }
+          await deps.repo.add(record)
           const access = await deps.queryAccess(handle)
-          set({
-            sources: get().sources.map((s) => (s.id === existing.id ? { ...s, handle, access } : s)),
-            notice: { kind: 'info', text: `Access to “${existing.name}” restored.` },
-          })
+          const source = { ...record, access }
+          set({ sources: [source], notice: null })
+          deps.onSourceAdded?.(source)
           return
         }
 
-        const order = Math.max(0, ...get().sources.map((s) => s.order + 1))
-        const record = { id: deps.newId(), name: handle.name, handle, order, addedAt: deps.now() }
-        await deps.repo.add(record)
+        if (!(await existing.handle.isSameEntry(handle))) {
+          set({ pendingFolder: handle }) // Another folder: the user confirms first.
+          return
+        }
+        if (existing.access === 'granted') {
+          set({ notice: { kind: 'info', text: `“${existing.name}” is already your music folder.` } })
+          return
+        }
+        // Picking the folder again grants access to it — use that to restore access.
+        await deps.repo.replaceHandle(existing.id, handle)
         const access = await deps.queryAccess(handle)
-        const source = { ...record, access }
-        set({ sources: [...get().sources, source], notice: null })
-        deps.onSourceAdded?.(source)
+        set({
+          sources: get().sources.map((s) => (s.id === existing.id ? { ...s, handle, access } : s)),
+          notice: { kind: 'info', text: `Access to “${existing.name}” restored.` },
+        })
+      },
+
+      async confirmChangeFolder() {
+        const handle = get().pendingFolder
+        const source = get().sources[0]
+        set({ pendingFolder: null })
+        if (!handle || !source) return true
+        deps.onChangingFolder?.(source)
+        try {
+          await deps.repo.changeFolder(source.id, handle)
+        } catch (err) {
+          set({ notice: { kind: 'error', text: `Couldn't change the music folder: ${(err as Error).message}` } })
+          return false
+        }
+        // Same ID, so songs at the same path keep their favorites and playlist entries.
+        const changed: Source = {
+          id: source.id,
+          name: handle.name,
+          handle,
+          order: source.order,
+          access: await deps.queryAccess(handle),
+        }
+        set({ sources: get().sources.map((s) => (s.id === source.id ? changed : s)), notice: null })
+        deps.onFolderChanged?.(changed)
+        return true
+      },
+
+      cancelChangeFolder() {
+        set({ pendingFolder: null })
       },
 
       async restoreAccess(ids) {
@@ -192,6 +243,8 @@ export const sourcesStore = createSourcesStore({
   newId: () => crypto.randomUUID(),
   now: () => Date.now(),
   onSourceAdded: (source) => void libraryStore.getState().scanSource(source.id, source.handle),
+  onChangingFolder: (source) => libraryStore.getState().stopScan(source.id),
+  onFolderChanged: (source) => void libraryStore.getState().scanSource(source.id, source.handle),
   onRemoving: (source) => libraryStore.getState().stopScan(source.id),
   onSourceRemoved: async (source) => {
     await Promise.all([

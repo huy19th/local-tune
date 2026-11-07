@@ -35,18 +35,13 @@ export interface LibraryState {
    * interrupted by closing the page. Each is tried at most once per session (REQ-LIB-003).
    */
   scanUnscanned(sources: readonly UnscannedCandidate[]): void
-  /** Rescans every source that has access, one after another (REQ-SRC-005). */
-  rescanAll(sources: readonly ScanCandidate[]): Promise<void>
-  /** Stops a running scan of the source, if any — e.g. before the source is removed (REQ-SRC-004). */
+  /**
+   * Stops a running scan of the source, if any, so a new one can start — e.g. before the source is removed
+   * (REQ-SRC-004) or its folder is changed (REQ-SRC-007).
+   */
   stopScan(sourceId: string): void
   /** Drops a removed source's state and reloads the song list (REQ-SRC-004). */
   forgetSource(sourceId: string): Promise<void>
-}
-
-export interface ScanCandidate {
-  id: string
-  handle: FileSystemDirectoryHandle
-  access: PermissionState
 }
 
 export interface UnscannedCandidate {
@@ -76,6 +71,7 @@ export interface LibraryDeps {
  * @requirement REQ-LIB-003
  * @requirement REQ-SRC-004
  * @requirement REQ-SRC-005
+ * @requirement REQ-SRC-007
  * @requirement REQ-TAG-001
  * @see docs/srs/02-library.md
  * @see docs/srs/01-source.md
@@ -177,15 +173,12 @@ export function createLibraryStore(deps: LibraryDeps) {
         })
       },
 
-      async rescanAll(sources) {
-        for (const source of sources) {
-          if (source.access === 'granted') await get().scanSource(source.id, source.handle)
-        }
-      },
-
       stopScan(sourceId) {
-        stoppers.get(sourceId)?.()
+        const stop = stoppers.get(sourceId)
+        if (!stop) return
+        stop()
         stoppers.delete(sourceId)
+        update(sourceId, { scanning: undefined })
       },
 
       async forgetSource(sourceId) {

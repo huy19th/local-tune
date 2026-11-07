@@ -7,6 +7,7 @@ import { deleteSongs, songIdPrefix } from '../library/cleanup'
  *
  * @requirement REQ-SRC-002
  * @requirement REQ-SRC-004
+ * @requirement REQ-SRC-007
  * @see docs/srs/01-source.md
  */
 export interface SourceRepo {
@@ -14,6 +15,11 @@ export interface SourceRepo {
   list(): Promise<SourceRecord[]>
   add(record: SourceRecord): Promise<void>
   replaceHandle(id: string, handle: FileSystemDirectoryHandle): Promise<void>
+  /**
+   * Points the source at another folder: swaps its handle and name but keeps its ID, so song IDs still
+   * match for the same paths (REQ-SRC-007). The source counts as not fully scanned until its next scan.
+   */
+  changeFolder(id: string, handle: FileSystemDirectoryHandle): Promise<void>
   /**
    * Deletes the source's handle, its songs, covers only they used, and its favorites and playlist
    * entries — all or nothing. Never touches files on disk.
@@ -29,6 +35,10 @@ export function dexieSourceRepo(db: LocalTuneDb): SourceRepo {
     },
     replaceHandle: async (id, handle) => {
       await db.sources.update(id, { handle })
+    },
+    changeFolder: async (id, handle) => {
+      // Dexie deletes properties set to undefined.
+      await db.sources.update(id, { handle, name: handle.name, lastScanAt: undefined })
     },
     remove: (id) =>
       db.transaction('rw', [db.sources, db.songs, db.covers, db.favorites, db.playlists], async () => {

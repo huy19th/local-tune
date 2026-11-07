@@ -113,7 +113,7 @@ test('REQ-LIB-003: a folder that never finished a scan is scanned on startup', a
   await expect(sourceItem(page, 'My Music')).not.toContainText("couldn't be read") // shown only after a scan
 })
 
-test('REQ-LIB-001: each added folder is scanned separately', async ({ page }) => {
+test('REQ-LIB-001: a new music folder is scanned in place of the old one (REQ-SRC-007)', async ({ page }) => {
   await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory()
     await root.getDirectoryHandle('Empty', { create: true })
@@ -123,7 +123,9 @@ test('REQ-LIB-001: each added folder is scanned separately', async ({ page }) =>
   await expect(sourceItem(page, 'My Music')).toContainText('9 songs', { timeout: 20_000 })
 
   await pickFolder(page, 'Empty')
-  await page.getByRole('button', { name: 'Add folder' }).click()
-  await expect(sourceItem(page, 'Empty')).toContainText('0 songs')
-  await expect(sourceItem(page, 'My Music')).toContainText('9 songs')
+  await page.getByRole('button', { name: 'Change folder' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Change folder' }).click()
+  await expect(sourceItem(page, 'Empty')).toContainText('0 songs · rescanned: 9 removed', { timeout: 20_000 })
+  await expect(sourceItem(page, 'My Music')).toHaveCount(0)
+  expect(await readTable(page, 'songs')).toHaveLength(0)
 })

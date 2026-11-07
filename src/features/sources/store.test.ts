@@ -26,6 +26,11 @@ function memoryRepo(initial: SourceRecord[] = []): SourceRepo & { records: Sourc
       const r = records.find((x) => x.id === id)!
       r.handle = handle
     },
+    changeFolder: async (id, handle) => {
+      const r = records.find((x) => x.id === id)!
+      Object.assign(r, { handle, name: handle.name })
+      delete r.lastScanAt
+    },
     remove: async (id) => {
       records.splice(records.findIndex((x) => x.id === id), 1)
     },
@@ -91,58 +96,110 @@ describe('REQ-SRC-001: add a folder as music source', () => {
 
   it('adds the picked folder with its name, and stores it', async () => {
     ctx.picks.push(folder('/music/Jazz'))
-    await ctx.store.getState().addFolder()
+    await ctx.store.getState().chooseFolder()
     expect(ctx.store.getState().sources).toMatchObject([{ name: 'Jazz', access: 'granted', order: 0 }])
     expect(ctx.repo.records).toHaveLength(1)
   })
 
-  it('can add more than one folder, in order', async () => {
-    ctx.picks.push(folder('/music/Jazz'), folder('/music/Rock'))
-    await ctx.store.getState().addFolder()
-    await ctx.store.getState().addFolder()
-    expect(ctx.store.getState().sources.map((s) => [s.name, s.order])).toEqual([
-      ['Jazz', 0],
-      ['Rock', 1],
-    ])
-  })
-
   it('does not add the same folder twice, and says so', async () => {
     ctx.picks.push(folder('/music/Jazz'), folder('/music/Jazz'))
-    await ctx.store.getState().addFolder()
-    await ctx.store.getState().addFolder()
+    await ctx.store.getState().chooseFolder()
+    await ctx.store.getState().chooseFolder()
     expect(ctx.store.getState().sources).toHaveLength(1)
     expect(ctx.repo.records).toHaveLength(1)
-    expect(ctx.store.getState().notice).toEqual({ kind: 'info', text: '“Jazz” is already in your music sources.' })
+    expect(ctx.store.getState().notice).toEqual({ kind: 'info', text: '“Jazz” is already your music folder.' })
+    expect(ctx.store.getState().pendingFolder).toBeNull()
   })
 
-  it('treats a folder with the same name but a different path as a new source', async () => {
-    ctx.picks.push(folder('/a/Music'), folder('/b/Music'))
-    await ctx.store.getState().addFolder()
-    await ctx.store.getState().addFolder()
-    expect(ctx.store.getState().sources).toHaveLength(2)
-  })
-
-  it('starts a scan of a newly added folder, but not of a duplicate (REQ-LIB-001)', async () => {
+  it('starts a scan of a newly added folder, but not of the same folder picked again (REQ-LIB-001)', async () => {
     const added: string[] = []
     const { store, picks } = setup([], { onSourceAdded: (s) => added.push(s.name) })
     await store.getState().load()
     picks.push(folder('/music/Jazz'), folder('/music/Jazz'))
-    await store.getState().addFolder()
-    await store.getState().addFolder()
+    await store.getState().chooseFolder()
+    await store.getState().chooseFolder()
     expect(added).toEqual(['Jazz'])
   })
 
   it('changes nothing and shows nothing when the picker is cancelled', async () => {
     ctx.picks.push(null)
-    await ctx.store.getState().addFolder()
+    await ctx.store.getState().chooseFolder()
     expect(ctx.store.getState().sources).toEqual([])
     expect(ctx.store.getState().notice).toBeNull()
   })
 
   it('shows an error when the picker fails for another reason', async () => {
     ctx.picks.push(new Error('blocked'))
-    await ctx.store.getState().addFolder()
+    await ctx.store.getState().chooseFolder()
     expect(ctx.store.getState().notice).toEqual({ kind: 'error', text: "Couldn't open the folder picker: blocked" })
+  })
+})
+
+describe('REQ-SRC-007: only one music folder', () => {
+  const stored = (): SourceRecord => ({ ...record('/m/Old', 0), lastScanAt: 5 })
+
+  it('never adds a second folder: picking another one waits for confirmation', async () => {
+    const added = vi.fn()
+    const { store, picks, repo } = setup([stored()], { onSourceAdded: added })
+    await store.getState().load()
+    const other = folder('/m/New')
+    picks.push(other)
+    await store.getState().chooseFolder()
+    expect(store.getState().pendingFolder).toBe(other)
+    expect(store.getState().sources.map((s) => s.name)).toEqual(['Old'])
+    expect(repo.records).toHaveLength(1)
+    expect(repo.records[0]!.handle.name).toBe('Old')
+    expect(added).not.toHaveBeenCalled()
+  })
+
+  it('cancelling the picker or the confirmation changes nothing', async () => {
+    const { store, picks, repo } = setup([stored()])
+    await store.getState().load()
+    picks.push(null)
+    await store.getState().chooseFolder()
+    expect(store.getState().pendingFolder).toBeNull()
+
+    picks.push(folder('/m/New'))
+    await store.getState().chooseFolder()
+    store.getState().cancelChangeFolder()
+    expect(store.getState().pendingFolder).toBeNull()
+    expect(store.getState().sources.map((s) => s.name)).toEqual(['Old'])
+    expect(repo.records[0]).toMatchObject({ name: 'Old', lastScanAt: 5 })
+  })
+
+  it('on confirmation, stops the scan, keeps the source ID, swaps the folder, then rescans', async () => {
+    const calls: string[] = []
+    const { store, picks, repo } = setup([stored()], {
+      onChangingFolder: (s) => calls.push(`stop ${s.id} ${s.name} (stored: ${repo.records[0]!.name})`),
+      onFolderChanged: (s) => calls.push(`scan ${s.id} ${s.name} (stored: ${repo.records[0]!.name})`),
+    })
+    await store.getState().load()
+    const other = folder('/m/New')
+    picks.push(other)
+    await store.getState().chooseFolder()
+    expect(await store.getState().confirmChangeFolder()).toBe(true)
+
+    expect(store.getState().pendingFolder).toBeNull()
+    expect(store.getState().sources).toMatchObject([{ id: 'stored-0', name: 'New', handle: other, access: 'granted' }])
+    expect(repo.records).toHaveLength(1)
+    expect(repo.records[0]).toMatchObject({ id: 'stored-0', name: 'New', handle: other })
+    expect(repo.records[0]!.lastScanAt).toBeUndefined() // not fully scanned yet: resumed on startup if interrupted
+    expect(calls).toEqual(['stop stored-0 Old (stored: Old)', 'scan stored-0 New (stored: New)'])
+  })
+
+  it('keeps the old folder and shows an error when the change cannot be stored', async () => {
+    const changed = vi.fn()
+    const { store, picks, repo } = setup([stored()], { onFolderChanged: changed })
+    repo.changeFolder = async () => {
+      throw new Error('disk full')
+    }
+    await store.getState().load()
+    picks.push(folder('/m/New'))
+    await store.getState().chooseFolder()
+    expect(await store.getState().confirmChangeFolder()).toBe(false)
+    expect(store.getState().sources.map((s) => s.name)).toEqual(['Old'])
+    expect(store.getState().notice).toEqual({ kind: 'error', text: "Couldn't change the music folder: disk full" })
+    expect(changed).not.toHaveBeenCalled()
   })
 })
 
@@ -164,14 +221,6 @@ describe('REQ-SRC-002: remember the list of added folders', () => {
     expect(store.getState()).toMatchObject({ status: 'ready', sources: [] })
     expect(warn).toHaveBeenCalled()
     warn.mockRestore()
-  })
-
-  it('adds new folders after the highest stored order', async () => {
-    const { store, picks } = setup([record('/m/A', 0), record('/m/B', 5)])
-    await store.getState().load()
-    picks.push(folder('/m/C'))
-    await store.getState().addFolder()
-    expect(store.getState().sources.at(-1)).toMatchObject({ name: 'C', order: 6 })
   })
 })
 
@@ -244,7 +293,7 @@ describe('REQ-SRC-003: restore folder permission', () => {
     perms.state.set('/m/A', 'granted') // the picker grants read access
     const picked = folder('/m/A')
     picks.push(picked)
-    await store.getState().addFolder()
+    await store.getState().chooseFolder()
     expect(store.getState().sources).toHaveLength(1)
     expect(store.getState().sources[0]).toMatchObject({ access: 'granted', handle: picked })
     expect(repo.records[0]!.handle).toBe(picked)

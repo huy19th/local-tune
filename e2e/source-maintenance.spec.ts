@@ -62,21 +62,15 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('REQ-SRC-004: remove a music source', () => {
   test('asks first, then removes its songs, covers, favorites and playlist entries — not its files', async ({ page }) => {
-    await copyFolderToOpfs(page, FIXTURE_LIBRARY, 'Other Music')
-    await pickFolder(page, 'Other Music')
-    await page.getByRole('button', { name: 'Add folder' }).click()
-    await expect(sourceItem(page, 'Other Music')).toContainText('9 songs', { timeout: 20_000 })
-
     const mine = await sourceIdOf(page, 'My Music')
-    const other = await sourceIdOf(page, 'Other Music')
     await putRecord(page, 'favorites', { songId: `${mine}:${NOON}`, addedAt: 1 })
-    await putRecord(page, 'favorites', { songId: `${other}:${SUNRISE}`, addedAt: 2 })
+    await putRecord(page, 'favorites', { songId: 'elsewhere:x.mp3', addedAt: 2 }) // not from this folder
     await putRecord(page, 'playlists', {
       id: 'p1',
       name: 'Mix',
       createdAt: 1,
       updatedAt: 1,
-      songIds: [`${mine}:${SUNRISE}`, `${other}:${NOON}`, `${mine}:${NOON}`],
+      songIds: [`${mine}:${SUNRISE}`, 'elsewhere:x.mp3', `${mine}:${NOON}`],
     })
     await page.reload()
     await openSources(page)
@@ -92,23 +86,19 @@ test.describe('REQ-SRC-004: remove a music source', () => {
     await sourceItem(page, 'My Music').getByRole('button', { name: 'Remove My Music' }).click()
     await dialog.getByRole('button', { name: 'Remove' }).click()
     await expect(page.getByText('Removed “My Music”.')).toBeVisible()
-    await expect(sourceItem(page, 'My Music')).toHaveCount(0)
-    await expect(sourceItem(page, 'Other Music')).toContainText('9 songs')
+    // Back to the welcome screen (REQ-SRC-007).
+    await expect(page.getByRole('button', { name: 'Choose music folder' })).toBeVisible()
 
-    const songs = await readTable<{ sourceId: string }>(page, 'songs')
-    expect(songs).toHaveLength(9)
-    expect(songs.every((s) => s.sourceId === other)).toBe(true)
-    expect(await readTable(page, 'covers')).toHaveLength(1) // still used by the other folder's songs
-    expect((await readTable<{ songId: string }>(page, 'favorites')).map((f) => f.songId)).toEqual([`${other}:${SUNRISE}`])
-    expect((await readTable<{ songIds: string[] }>(page, 'playlists'))[0]!.songIds).toEqual([`${other}:${NOON}`])
-    expect((await readTable(page, 'sources')).length).toBe(1)
+    expect(await readTable(page, 'songs')).toHaveLength(0)
+    expect(await readTable(page, 'covers')).toHaveLength(0)
+    expect((await readTable<{ songId: string }>(page, 'favorites')).map((f) => f.songId)).toEqual(['elsewhere:x.mp3'])
+    expect((await readTable<{ songIds: string[] }>(page, 'playlists'))[0]!.songIds).toEqual(['elsewhere:x.mp3'])
+    expect(await readTable(page, 'sources')).toHaveLength(0)
 
     // The views follow at once, without a reload.
     await nav(page).getByRole('button', { name: 'Songs' }).click()
-    await expect(songList(page).getByRole('listitem')).toHaveCount(9)
-    await nav(page).getByRole('button', { name: 'Favorites' }).click()
-    await expect(page.getByRole('list', { name: 'Favorite songs' }).getByRole('listitem')).toHaveText([/Sunrise/])
-    await expect(page.getByText(/no longer in your library/)).toHaveCount(0)
+    await expect(songList(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Choose music folder' })).toBeVisible()
 
     // Files on disk are untouched.
     expect(await opfsFileCount(page, 'My Music')).toBe(11)
@@ -170,16 +160,49 @@ test.describe('REQ-SRC-005: rescan a music source', () => {
     await expect(songList(page).getByRole('button', { name: 'Favorite Sunrise' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('"Rescan all" rescans every folder that has access', async ({ page }) => {
-    await copyFolderToOpfs(page, FIXTURE_LIBRARY, 'Other Music')
-    await pickFolder(page, 'Other Music')
-    await page.getByRole('button', { name: 'Add folder' }).click()
-    await expect(sourceItem(page, 'Other Music')).toContainText('9 songs', { timeout: 20_000 })
-    await editFolder(page, 'Other Music', { delete: [SUNRISE] })
+  test('there is no "Rescan all" (REQ-SRC-007)', async ({ page }) => {
+    await expect(sourceItem(page, 'My Music').getByRole('button', { name: 'Rescan My Music' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Rescan all' })).toHaveCount(0)
+  })
+})
 
-    await page.getByRole('button', { name: 'Rescan all' }).click()
-    await expect(sourceItem(page, 'My Music')).toContainText('rescanned: no changes', { timeout: 20_000 })
-    await expect(sourceItem(page, 'Other Music')).toContainText('8 songs', { timeout: 20_000 })
-    await expect(sourceItem(page, 'Other Music')).toContainText('rescanned: 1 removed')
+test.describe('REQ-SRC-007: change the music folder', () => {
+  test('keeps the source ID, so songs at the same path keep favorites and playlist entries; others show as missing', async ({ page }) => {
+    const mine = await sourceIdOf(page, 'My Music')
+    await putRecord(page, 'favorites', { songId: `${mine}:${NOON}`, addedAt: 1 })
+    await putRecord(page, 'favorites', { songId: `${mine}:${SUNRISE}`, addedAt: 2 })
+    const playlist = { id: 'p1', name: 'Mix', createdAt: 1, updatedAt: 1, songIds: [`${mine}:${SUNRISE}`, `${mine}:${NOON}`] }
+    await putRecord(page, 'playlists', playlist)
+
+    // The new folder: the same music, minus Sunrise, plus one new song.
+    await copyFolderToOpfs(page, FIXTURE_LIBRARY, 'Other Music')
+    await editFolder(page, 'Other Music', { copy: [['LOUD.MP3', 'New/loud copy.mp3']], delete: [SUNRISE] })
+    await page.reload()
+    await openSources(page)
+
+    await pickFolder(page, 'Other Music')
+    await page.getByRole('button', { name: 'Change folder' }).click()
+    await page.getByRole('dialog', { name: 'Change the music folder to “Other Music”?' }).getByRole('button', { name: 'Change folder' }).click()
+    await expect(sourceItem(page, 'Other Music')).toContainText(/9 songs · .*rescanned: 1 new, .*1 removed/, { timeout: 20_000 })
+    await expect(sourceItem(page, 'My Music')).toHaveCount(0)
+
+    const sources = await readTable<{ id: string; name: string }>(page, 'sources')
+    expect(sources.map((s) => [s.id, s.name])).toEqual([[mine, 'Other Music']])
+    const songs = await readTable<{ id: string; relPath: string }>(page, 'songs')
+    expect(songs).toHaveLength(9)
+    expect(songs.every((s) => s.id === `${mine}:${s.relPath}`)).toBe(true)
+    expect(songs.map((s) => s.relPath)).toContain('New/loud copy.mp3')
+    expect(songs.map((s) => s.relPath)).not.toContain(SUNRISE)
+    // Nothing is taken out of favorites or playlists.
+    expect(await readTable(page, 'favorites')).toHaveLength(2)
+    expect((await readTable<{ songIds: string[] }>(page, 'playlists'))[0]!.songIds).toEqual(playlist.songIds)
+
+    await nav(page).getByRole('button', { name: 'Favorites' }).click()
+    await expect(page.getByRole('list', { name: 'Favorite songs' }).getByRole('listitem').filter({ hasText: 'Noon' })).toHaveCount(1)
+    await expect(page.getByText(/1 favorite is no longer in your library/)).toBeVisible()
+
+    // Files on disk are untouched.
+    expect(await opfsFileCount(page, 'My Music')).toBe(11)
+    expect(await opfsFileCount(page, 'Other Music')).toBe(11)
   })
 })

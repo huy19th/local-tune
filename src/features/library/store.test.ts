@@ -145,26 +145,28 @@ describe('REQ-LIB-001: scanning a source in a worker', () => {
   })
 })
 
-describe('REQ-SRC-005: rescan sources', () => {
-  it('"Rescan all" scans the sources that have access, one after another', async () => {
-    db = createDb('library-store-rescan-all')
+describe('REQ-SRC-007: rescan after the music folder changed', () => {
+  it('a stopped scan can be followed at once by a scan of the new folder', async () => {
+    db = createDb('library-store-restart')
     const workers: ReturnType<typeof fakeWorker>[] = []
     const store = createLibraryStore({ db, createWorker: () => (workers.push(fakeWorker()), workers.at(-1)!) })
-    const handle = {} as FileSystemDirectoryHandle
-    const done = store.getState().rescanAll([
-      { id: 'a', handle, access: 'granted' },
-      { id: 'no-access', handle, access: 'prompt' },
-      { id: 'b', handle, access: 'granted' },
-    ])
-    const result = { filesSeen: 0, songsFound: 0, skipped: 0, added: 0, updated: 0, removed: 0, rescan: true }
+    const oldFolder = { name: 'old' } as FileSystemDirectoryHandle
+    const newFolder = { name: 'new' } as FileSystemDirectoryHandle
+    const first = store.getState().scanSource('a', oldFolder)
 
-    expect(workers.map((w) => w.requests[0]?.sourceId)).toEqual(['a'])
-    workers[0]!.send({ type: 'done', ...result })
-    await vi.waitFor(() => expect(workers).toHaveLength(2))
-    expect(workers[1]!.requests[0]?.sourceId).toBe('b')
-    workers[1]!.send({ type: 'done', ...result, removed: 2 })
-    await done
-    expect(store.getState().bySource.b?.lastScan).toEqual({ ...result, removed: 2 })
+    store.getState().stopScan('a')
+    await first
+    expect(workers[0]!.terminated).toBe(true)
+    expect(store.getState().bySource.a?.scanning).toBeUndefined()
+
+    const second = store.getState().scanSource('a', newFolder)
+    expect(workers).toHaveLength(2)
+    expect(workers[1]!.requests[0]?.handle).toBe(newFolder)
+    expect(store.getState().bySource.a?.scanning).toEqual({ filesSeen: 0, songsFound: 0, skipped: 0 })
+    const result = { filesSeen: 0, songsFound: 0, skipped: 0, added: 1, updated: 0, removed: 2, rescan: true }
+    workers[1]!.send({ type: 'done', ...result })
+    await second
+    expect(store.getState().bySource.a?.lastScan).toEqual(result)
   })
 })
 
