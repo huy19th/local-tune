@@ -74,7 +74,7 @@ before writing code.
 * [x] View icon in page headings — `REQ-UI-002`
 * [x] Song lists scroll inside the page — `REQ-UI-003`
 * [x] Settings page — `REQ-UI-004`
-* [ ] Choose light, dark or system theme — `REQ-UI-005`
+* [x] Choose light, dark or system theme — `REQ-UI-005`
 * [ ] Text size and list density — `REQ-UI-006`
 * [ ] Accent color from the cover art — `REQ-UI-007`
 * [ ] App skin — `REQ-UI-008`

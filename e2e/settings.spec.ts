@@ -34,8 +34,8 @@ test.describe('REQ-UI-004: settings page', () => {
     await expect(page.getByRole('search')).toHaveCount(0)
     const appearance = page.getByRole('region', { name: 'Appearance' })
     await expect(appearance.getByRole('heading', { name: 'Appearance', level: 2 })).toBeVisible()
-    // No option exists yet (they come with REQ-UI-005 to REQ-UI-009), and there is nothing to save.
-    await expect(appearance).toContainText('No options here yet.')
+    // Its options come with REQ-UI-005 to REQ-UI-009, and there is nothing to save.
+    await expect(appearance.getByRole('radiogroup', { name: 'Theme' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0)
 
     // Other views still have their search bar.

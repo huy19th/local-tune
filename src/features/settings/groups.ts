@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { ThemeOption } from './options/ThemeOption'
 
 /**
  * The groups of the Settings page and the options in each, in display order. To add an option, write it as its
@@ -22,6 +23,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Appearance',
     options: [
       // REQ-UI-005 to REQ-UI-009, in requirement order.
+      ThemeOption, // REQ-UI-005
     ],
   },
 ]

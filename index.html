@@ -5,10 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Title bar of the installed app (REQ-UI-011): the page background (--bg) of each theme in
-         src/ui/styles.css. REQ-UI-005 (theme choice) hook: when the user picks Light or Dark, set both tags'
-         content to that theme's color (or drop the media attributes) so the title bar follows the choice. -->
+         src/ui/styles.css. With the System theme each tag keeps its scheme's color; with Light or Dark (REQ-UI-005)
+         both show the chosen theme's color (src/app/theme.ts, and the script below before the first paint). -->
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#121216" media="(prefers-color-scheme: dark)" />
+    <!-- REQ-UI-005: apply the saved theme before the first paint, so there is no flash of the other one.
+         Same logic as applyTheme() in src/app/theme.ts (keep in sync); unreadable storage means System. -->
+    <script>
+      try {
+        var theme = localStorage.getItem('local-tune:theme')
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', theme)
+          var color = theme === 'dark' ? '#121216' : '#ffffff'
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+            meta.setAttribute('content', color)
+          })
+        }
+      } catch (e) {}
+    </script>
     <title>Local Tune</title>
   </head>
   <body>
