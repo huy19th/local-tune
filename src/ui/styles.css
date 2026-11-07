@@ -45,16 +45,16 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 
 .shell {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 15rem 1fr;
   grid-template-rows: 1fr auto;
   height: 100vh;
   /* Shared by the nav and the page so the brand lines up with the page title, and the nav items with the
      page content below it. */
-  --page-top: 24px;
-  --header-height: 64px;
-  --header-gap: 16px;
+  --page-top: 1.5rem;
+  --header-height: 4rem;
+  --header-gap: 1rem;
   --page-x: 32px;
-  --player-height: 80px;
+  --player-height: 5rem;
 }
 .nav {
   grid-row: 1; overflow: auto; background: var(--surface); border-right: 1px solid var(--border);
@@ -77,7 +77,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 
 /* Collapsible sidebar (REQ-UI-001): collapsed, it is an icon strip and each label becomes a tooltip. */
 .shell { transition: grid-template-columns 0.2s ease; }
-.shell.sidebar-collapsed { grid-template-columns: 80px 1fr; }
+.shell.sidebar-collapsed { grid-template-columns: 5rem 1fr; }
 .nav { position: relative; z-index: 2; display: flex; flex-direction: column; overflow-x: hidden; }
 .nav button { position: relative; white-space: nowrap; }
 .nav .nav-toggle { margin-top: auto; color: var(--muted); }
@@ -126,13 +126,13 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 input[type='range'] { accent-color: var(--accent); }
 
 .icon-button {
-  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; width: 2.125rem; height: 2.125rem; padding: 0;
   border: 0; border-radius: 50%; background: transparent; color: var(--text);
 }
 .icon-button:hover:not(:disabled) { background: var(--border); }
 .icon-button:disabled { opacity: 0.35; cursor: default; }
 .icon-button:is([aria-pressed='true'], .is-active) { color: var(--accent); }
-.play-button { width: 40px; height: 40px; background: var(--text); color: var(--bg); }
+.play-button { width: 2.5rem; height: 2.5rem; background: var(--text); color: var(--bg); }
 .play-button:hover:not(:disabled) { background: var(--text); transform: scale(1.05); }
 
 .player-error {
@@ -297,7 +297,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-row.current { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .song-row.current .song-title { color: var(--accent); font-weight: 600; }
 .song-row.unavailable { opacity: 0.55; }
-.song-header { height: 36px; margin-top: 12px; border-bottom: 1px solid var(--border); border-radius: 0; }
+.song-header { height: 2.25rem; margin-top: 12px; border-bottom: 1px solid var(--border); border-radius: 0; }
 .song-header button {
   border: 0; background: transparent; padding: 0; text-align: left; font-size: 0.8rem; font-weight: 600;
   color: var(--muted);
@@ -319,7 +319,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-row:hover .song-link, .song-link:hover { color: var(--text); }
 .song-link:hover { text-decoration: underline; }
 .col-duration { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.song-play .icon-button { width: 30px; height: 30px; }
+.song-play .icon-button { width: 1.875rem; height: 1.875rem; }
 .empty-view { max-width: 480px; }
 
 /* Albums, Artists and Playlists views (REQ-LIB-005, REQ-LIB-006, REQ-PL-001) */
@@ -361,7 +361,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-table .song-row { grid-template-columns: var(--song-cols); }
 .song-table .song-header { margin-top: 0; }
 .track-list { list-style: none; margin: 0; padding: 0; }
-.track-list .song-row { height: 68px; }
 .song-header > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 .song-header .col-lead { text-align: center; }
 /* REQ-UI-003: on album and playlist pages only the song list scrolls, under a fixed header (like the Songs view). */
@@ -421,7 +420,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 
 /* Favorites and playlists (REQ-FAV-*, REQ-PL-*) */
 .song-actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
-.song-actions .icon-button { width: 32px; height: 32px; color: var(--muted); }
+.song-actions .icon-button { width: 2rem; height: 2rem; color: var(--muted); }
 .song-actions .icon-button:hover:not(:disabled) { color: var(--text); }
 /* Row actions show on hover / keyboard focus (mouse focus left on a button, e.g. the drag handle after a drag,
    doesn't count); a favorite's heart, and the button of an open menu, always show. */
@@ -432,8 +431,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-select { display: flex; align-items: center; justify-content: center; }
 /* Drawn by hand: a native checkbox ignores border-radius. */
 .song-select input {
-  appearance: none; flex: none; width: 20px; height: 20px; margin: 0; cursor: pointer;
-  border: 1.5px solid var(--muted); border-radius: 6px; background: var(--bg) center / 14px no-repeat;
+  appearance: none; flex: none; width: 1.25rem; height: 1.25rem; margin: 0; cursor: pointer;
+  border: 1.5px solid var(--muted); border-radius: 6px; background: var(--bg) center / 0.875rem no-repeat;
 }
 .song-select input:checked {
   border-color: var(--accent); background-color: var(--accent);
@@ -443,7 +442,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-row.selected { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .selection-bar { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 /* Tall enough for the selection toolbar's buttons, so the list doesn't move when a song is selected. */
-.song-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 40px; }
+.song-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 2.5rem; }
 .main .view-header + .song-summary { margin-top: 0; }
 .outline-button {
   display: inline-flex; align-items: center; gap: 10px; padding: 4px 14px 4px 10px; border-radius: 999px;
@@ -455,7 +454,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .add-to-playlist-button { border-radius: 999px; padding: 8px 16px; }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .detail-actions:has(.detail-play) { gap: 16px; }
-.detail-play, .detail-play:hover:not(:disabled) { width: 48px; height: 48px; background: #7950f2; color: #fff; }
+.detail-play, .detail-play:hover:not(:disabled) { width: 3rem; height: 3rem; background: #7950f2; color: #fff; }
 .detail-play:hover:not(:disabled) { filter: brightness(1.08); }
 
 .menu {
@@ -525,7 +524,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 button.danger { background: #e03131; border-color: #e03131; }
 
-.toast-region { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 15; }
+.toast-region { position: fixed; left: 50%; bottom: 6rem; transform: translateX(-50%); z-index: 15; }
 .toast {
   display: flex; align-items: center; gap: 12px; max-width: min(560px, 90vw); padding: 8px 8px 8px 14px;
   border-radius: 8px; background: var(--text); color: var(--bg); box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
@@ -534,7 +533,7 @@ button.danger { background: #e03131; border-color: #e03131; }
 .toast button { border: 0; background: transparent; color: inherit; font-size: 1.2rem; padding: 0 6px; }
 
 /* New version ready (REQ-UI-011): stays until the user acts, beside the toasts rather than over them. */
-.update-region { position: fixed; right: 16px; bottom: 96px; z-index: 15; }
+.update-region { position: fixed; right: 16px; bottom: 6rem; z-index: 15; }
 .update-prompt {
   display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100vw - 32px));
   padding: 8px 8px 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
@@ -549,7 +548,7 @@ button.danger { background: #e03131; border-color: #e03131; }
 
 .reorderable-row { position: relative; background: var(--bg); }
 .reorderable-row.dragging { z-index: 1; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
-.drag-handle { width: 24px; height: 30px; border-radius: 4px; cursor: grab; color: var(--muted); touch-action: none; }
+.drag-handle { width: 1.5rem; height: 1.875rem; border-radius: 4px; cursor: grab; color: var(--muted); touch-action: none; }
 .dragging .drag-handle { cursor: grabbing; }
 
 /* Search bar (REQ-LIB-007): top of the main area, level with the brand, and in view while a page scrolls. It
@@ -560,14 +559,14 @@ button.danger { background: #e03131; border-color: #e03131; }
   margin: calc(-1 * var(--page-top)) 0 var(--header-gap); padding-top: var(--page-top); background: var(--bg);
 }
 .search-field { position: relative; display: flex; align-items: center; width: 100%; max-width: 520px; }
-.search-field > svg { position: absolute; left: 14px; color: var(--muted); pointer-events: none; }
+.search-field > svg { position: absolute; left: 0.875rem; color: var(--muted); pointer-events: none; }
 .search-field input {
-  width: 100%; height: 42px; padding: 0 44px 0 42px; font: inherit; color: inherit;
+  width: 100%; height: 2.625rem; padding: 0 2.75rem 0 2.625rem; font: inherit; color: inherit;
   border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
 }
 .search-field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--bg); }
 .search-field input::-webkit-search-cancel-button { display: none; }
-.search-clear { position: absolute; right: 5px; width: 32px; height: 32px; color: var(--muted); }
+.search-clear { position: absolute; right: 5px; width: 2rem; height: 2rem; color: var(--muted); }
 .no-results p { margin: 0 0 12px; }
 
 /* Settings (REQ-UI-004): its sidebar item sits at the bottom, above the toggle, set apart by a line. */
@@ -600,15 +599,15 @@ fieldset.option .choice-group { margin-top: 10px; }
 .choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .option:disabled .choice { opacity: 0.5; cursor: default; }
 .switch {
-  position: relative; flex: none; width: 44px; height: 24px; padding: 0;
+  position: relative; flex: none; width: 2.75rem; height: 1.5rem; padding: 0;
   border: 0; border-radius: 999px; background: var(--muted);
 }
 .switch-thumb {
-  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.125rem; height: 1.125rem; border-radius: 50%;
   background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); transition: transform 0.15s ease;
 }
 .switch[aria-checked='true'] { background: var(--accent); }
-.switch[aria-checked='true'] .switch-thumb { transform: translateX(20px); }
+.switch[aria-checked='true'] .switch-thumb { transform: translateX(1.25rem); }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .switch:disabled { opacity: 0.5; cursor: default; }
 @media (prefers-reduced-motion: reduce) {

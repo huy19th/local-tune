@@ -2,10 +2,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { App } from './app/App'
+import { startDisplayPreferences } from './app/display'
 import { followThemePreference } from './app/theme'
 import { playerStore } from './features/player/player'
 import { registerServiceWorker } from './platform/serviceWorker'
 import './ui/styles.css'
+import './ui/display.css' // REQ-UI-006, after styles.css so it overrides it
 import './features/accent/coverAccent.css'
 import { startCoverAccent } from './features/accent/coverAccent'
 
@@ -13,6 +15,7 @@ void playerStore.getState().init()
 followThemePreference() // REQ-UI-005; index.html applies it before the first paint
 startCoverAccent() // REQ-UI-007
 registerServiceWorker({ registerSW }) // REQ-UI-011; a no-op on the dev server
+startDisplayPreferences() // REQ-UI-006; before the app renders, see display.ts
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

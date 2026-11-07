@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react'
 import { ThemeOption } from './options/ThemeOption'
+import { DensityOption } from './options/DensityOption'
+import { TextSizeOption } from './options/TextSizeOption'
 import { AccentFromCoverOption } from './options/AccentFromCoverOption'
 
 /**
@@ -25,6 +27,8 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     options: [
       // REQ-UI-005 to REQ-UI-009, in requirement order.
       ThemeOption, // REQ-UI-005
+      TextSizeOption, // REQ-UI-006
+      DensityOption, // REQ-UI-006
       AccentFromCoverOption, // REQ-UI-007
     ],
   },

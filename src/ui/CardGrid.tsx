@@ -1,16 +1,17 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { cardGridMetrics, useDisplayMetrics } from '../app/display'
 import { useScrollbarWidth } from './useScrollbarWidth'
-
-const MIN_CARD_WIDTH = 160
-const GAP = 20
-/** Height of the two text lines under a card's cover. */
-const CARD_TEXT_HEIGHT = 52
 
 /**
  * A grid of square-cover cards that fills the width, virtualised by row (REQ-NFR-003). `scroll` keeps the
  * scroll position while the user visits a detail page and comes back — unless `filter` (the search the
  * items are filtered by, REQ-LIB-007) changed meanwhile; a new filter starts the grid at the top.
+ *
+ * Card sizes and gaps follow the text size and density options.
+ *
+ * @requirement REQ-UI-006
+ * @see docs/srs/07-ui.md
  */
 export function CardGrid<T>({
   items,
@@ -39,9 +40,11 @@ export function CardGrid<T>({
     return () => observer.disconnect()
   }, [])
 
-  const columns = Math.max(1, Math.floor((width + GAP) / (MIN_CARD_WIDTH + GAP)))
-  const cardWidth = Math.max(MIN_CARD_WIDTH, Math.floor((width - GAP * (columns - 1)) / columns))
-  const rowHeight = cardWidth + CARD_TEXT_HEIGHT + GAP
+  const { density, remPx } = useDisplayMetrics()
+  const { minCardWidth, gap, textHeight } = cardGridMetrics(density, remPx)
+  const columns = Math.max(1, Math.floor((width + gap) / (minCardWidth + gap)))
+  const cardWidth = Math.max(minCardWidth, Math.floor((width - gap * (columns - 1)) / columns))
+  const rowHeight = cardWidth + textHeight + gap
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns fresh functions each render
   const virtualizer = useVirtualizer({
@@ -73,7 +76,7 @@ export function CardGrid<T>({
           items.slice(row.index * columns, (row.index + 1) * columns).map((item, column) => (
             <li
               key={getKey(item)}
-              style={{ width: cardWidth, transform: `translate(${column * (cardWidth + GAP)}px, ${row.start}px)` }}
+              style={{ width: cardWidth, transform: `translate(${column * (cardWidth + gap)}px, ${row.start}px)` }}
             >
               {renderCard(item, cardWidth)}
             </li>

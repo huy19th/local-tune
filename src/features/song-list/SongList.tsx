@@ -11,6 +11,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
+import { songRowMetrics, useDisplayMetrics } from '../../app/display'
 import { navigationStore } from '../../app/navigation'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
@@ -32,8 +33,6 @@ export interface SongSort {
   descending: boolean
 }
 
-const ROW_HEIGHT = 68
-
 /** Sorted songs; placeholders, having nothing to sort by, go last. Without a sort, the given order. */
 function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly ListSong[] {
   if (!sort) return songs
@@ -52,6 +51,9 @@ function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly L
  * own (no `defaultSort`) keep it until a header is clicked, and a third click on a header restores it; with
  * `onMove` its rows can then be dragged to reorder them.
  *
+ * Row and cover sizes follow the text size and density options (REQ-UI-006); after a change, a virtual list
+ * keeps the same row at the top.
+ *
  * @requirement REQ-LIB-004
  * @requirement REQ-LIB-005
  * @requirement REQ-LIB-006
@@ -60,6 +62,7 @@ function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly L
  * @requirement REQ-PL-002
  * @requirement REQ-TAG-004
  * @requirement REQ-UI-003
+ * @requirement REQ-UI-006
  * @see docs/srs/02-library.md
  * @see docs/srs/05-playlists.md
  * @see docs/srs/06-tags.md
@@ -153,13 +156,29 @@ export function SongList({
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
+  const virtualListRef = useRef<HTMLUListElement>(null)
+  const { density, remPx } = useDisplayMetrics()
+  const { rowHeight, coverSize } = songRowMetrics(density, remPx)
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns fresh functions each render
   const virtualizer = useVirtualizer({
     count: virtual ? sorted.length : 0,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight,
     overscan: 10,
   })
+  // A new row height (REQ-UI-006): re-measure, and keep the row that was at the top of the list there.
+  const shownRowHeight = useRef(rowHeight)
+  useLayoutEffect(() => {
+    const previous = shownRowHeight.current
+    if (previous === rowHeight) return
+    shownRowHeight.current = rowHeight
+    virtualizer.measure()
+    const scroller = scrollRef.current
+    if (!scroller || !virtualListRef.current) return
+    // The list gets its new height on the next render; set it now so the new offset isn't clamped.
+    virtualListRef.current.style.height = `${virtualizer.getTotalSize()}px`
+    scroller.scrollTop = (scroller.scrollTop / previous) * rowHeight
+  }, [virtualizer, rowHeight])
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [filter])
@@ -185,7 +204,8 @@ export function SongList({
       selection: selecting ? { selected: selected.has(song.id), onToggle: (range) => toggleSelected(index, range) } : undefined,
       onPlay: () => onPlay(sortedIds, index),
       actions: rowActions(song),
-      style,
+      coverSize,
+      style: { ...style, height: rowHeight },
     }
     if (draggable) return <SortableSongRow key={song.id} {...props} />
     return <SongRow key={song.id} {...props} dragHandle={onMove ? null : undefined} />
@@ -193,7 +213,7 @@ export function SongList({
 
   const leadHeader = trackNumbers ? '#' : ''
   const table = (
-    <div className="song-table" style={songTableStyle(onMove ? ['24px', '36px'] : ['36px'], columns)}>
+    <div className="song-table" style={songTableStyle(onMove ? ['1.5rem', '2.25rem'] : ['2.25rem'], columns)}>
       <div className="song-row song-header" role="presentation">
         {onMove && <span />}
         <span className="col-lead">{leadHeader}</span>
@@ -219,10 +239,8 @@ export function SongList({
       </div>
       {virtual ? (
         <div className="song-scroll" ref={scrollRef}>
-          <ul aria-label={label} className="song-list" style={{ height: virtualizer.getTotalSize() }}>
-            {virtualizer
-              .getVirtualItems()
-              .map((item) => renderRow(item.index, { transform: `translateY(${item.start}px)`, height: ROW_HEIGHT }))}
+          <ul aria-label={label} className="song-list" ref={virtualListRef} style={{ height: virtualizer.getTotalSize() }}>
+            {virtualizer.getVirtualItems().map((item) => renderRow(item.index, { transform: `translateY(${item.start}px)` }))}
           </ul>
         </div>
       ) : (
@@ -326,6 +344,8 @@ interface SongRowProps {
   selection?: { selected: boolean; onToggle: (range: boolean) => void }
   onPlay: () => void
   actions: ReactNode
+  /** Cover size in px. */
+  coverSize: number
   style?: CSSProperties
   /** The drag handle cell of a reorderable list: the handle, or null while the list is sorted. */
   dragHandle?: ReactNode
@@ -342,7 +362,7 @@ function SortableSongRow(props: SongRowProps) {
     <SongRow
       {...props}
       rowRef={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      style={{ ...props.style, transform: CSS.Translate.toString(transform), transition }}
       dragging={isDragging}
       dragHandle={
         <button
@@ -369,6 +389,7 @@ function SongRow({
   selection,
   onPlay,
   actions,
+  coverSize,
   style,
   dragHandle,
   rowRef,
@@ -418,7 +439,7 @@ function SongRow({
         </span>
       )}
       <span className="col-title">
-        <Cover coverId={record?.coverId} size={45} />
+        <Cover coverId={record?.coverId} size={coverSize} />
         <span className="song-text">
           <span className="song-title">{title}</span>
           {record ? (

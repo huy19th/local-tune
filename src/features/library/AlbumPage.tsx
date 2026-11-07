@@ -132,4 +132,4 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
   )
 }
 
-const discColumn: TrackColumn = { key: 'disc', label: 'Disc', width: '48px', wide: true, render: (s) => s.disc ?? 1 }
+const discColumn: TrackColumn = { key: 'disc', label: 'Disc', width: '3rem', wide: true, render: (s) => s.disc ?? 1 }

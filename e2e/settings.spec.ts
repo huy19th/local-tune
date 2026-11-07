@@ -36,6 +36,7 @@ test.describe('REQ-UI-004: settings page', () => {
     await expect(appearance.getByRole('heading', { name: 'Appearance', level: 2 })).toBeVisible()
     // Its options come with REQ-UI-005 to REQ-UI-009, and there is nothing to save.
     await expect(appearance.getByRole('radiogroup', { name: 'Theme' })).toBeVisible()
+    await expect(appearance.getByRole('radiogroup', { name: 'Text size' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0)
 
     // Other views still have their search bar.

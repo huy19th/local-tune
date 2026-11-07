@@ -24,6 +24,16 @@
       } catch (e) {}
     </script>
     <title>Local Tune</title>
+    <!-- Text size and density (REQ-UI-006), before the first paint: the same keys and values as
+         src/app/display.ts, which keeps the attributes up to date afterwards. -->
+    <script>
+      try {
+        var size = localStorage.getItem('local-tune:text-size')
+        var density = localStorage.getItem('local-tune:density')
+        document.documentElement.dataset.textSize = size === 'large' || size === 'larger' ? size : 'normal'
+        document.documentElement.dataset.density = density === 'compact' ? density : 'comfortable'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

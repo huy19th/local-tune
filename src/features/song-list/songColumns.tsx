@@ -54,6 +54,6 @@ export const columnClass = (column: TrackColumn) => `col-${column.key}${column.w
  */
 export function songTableStyle(leading: readonly string[], columns: readonly TrackColumn[]): CSSProperties {
   const template = (narrow: boolean) =>
-    [...leading, 'minmax(0, 2.2fr)', ...columns.filter((c) => !(narrow && c.wide)).map((c) => c.width), '56px', '76px'].join(' ')
+    [...leading, 'minmax(0, 2.2fr)', ...columns.filter((c) => !(narrow && c.wide)).map((c) => c.width), '3.5rem', '4.75rem'].join(' ')
   return { '--song-cols': template(false), '--song-cols-narrow': template(true) } as CSSProperties
 }
