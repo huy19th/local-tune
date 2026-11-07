@@ -33,7 +33,7 @@ sends no user data over the network and works offline once loaded.
 **Acceptance Criteria:**
 - [ ] No network request contains file contents, file names, tags or library data (checked in the DevTools network tab over a full session).
 - [ ] No third-party analytics or tracking scripts.
-- [ ] After the first load, the app opens and plays music with the network disconnected (e.g. via a service worker / PWA).
+- [x] After the first load, the app opens and plays music with the network disconnected (e.g. via a service worker / PWA). Done by `REQ-UI-011`; tested in `e2e/pwa.spec.ts`.
 
 **Notes:** Offline support is a proposed target — confirm.
 

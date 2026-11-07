@@ -517,6 +517,15 @@ button.danger { background: #e03131; border-color: #e03131; }
 }
 .toast button { border: 0; background: transparent; color: inherit; font-size: 1.2rem; padding: 0 6px; }
 
+/* New version ready (REQ-UI-011): stays until the user acts, beside the toasts rather than over them. */
+.update-region { position: fixed; right: 16px; bottom: 96px; z-index: 15; }
+.update-prompt {
+  display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100vw - 32px));
+  padding: 8px 8px 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); font-size: 0.9rem;
+}
+.update-prompt .update-dismiss { border: 0; background: transparent; font-size: 1.2rem; padding: 0 6px; }
+
 .songs-view .notice { margin: 12px 0 0; }
 .notice .notice-action { flex: none; border: 1px solid var(--border); font-size: inherit; padding: 6px 12px; }
 

@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Title bar of the installed app (REQ-UI-011): the page background (--bg) of each theme in
+         src/ui/styles.css. REQ-UI-005 (theme choice) hook: when the user picks Light or Dark, set both tags'
+         content to that theme's color (or drop the media attributes) so the title bar follows the choice. -->
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121216" media="(prefers-color-scheme: dark)" />
     <title>Local Tune</title>
   </head>
   <body>
