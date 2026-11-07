@@ -61,6 +61,7 @@ test.describe('REQ-SRC-002: remember the list of added folders', () => {
 test.describe('REQ-SRC-003: restore folder permission', () => {
   test('one "Restore access" click restores the folder', async ({ page }) => {
     await chooseFolder(page, 'Jazz')
+    await expect(sourceItems(page)).toHaveText([/Jazz/]) // saved before the reload
     await setPermission(page, 'Jazz', 'prompt')
 
     await page.reload()
@@ -77,6 +78,7 @@ test.describe('REQ-SRC-003: restore folder permission', () => {
 
   test('a denied folder stays listed as denied and can be retried', async ({ page }) => {
     await chooseFolder(page, 'Jazz')
+    await expect(sourceItems(page)).toHaveText([/Jazz/]) // saved before the reload
     await setPermission(page, 'Jazz', 'prompt')
     await setRequestResult(page, 'denied')
     await page.reload()
@@ -94,6 +96,7 @@ test.describe('REQ-SRC-003: restore folder permission', () => {
 
   test('re-picking the folder with "Change folder" restores its access', async ({ page }) => {
     await chooseFolder(page, 'Jazz')
+    await expect(sourceItems(page)).toHaveText([/Jazz/]) // saved before the reload
     await setPermission(page, 'Jazz', 'prompt')
     await page.reload()
     await openSources(page)
