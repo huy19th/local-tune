@@ -76,7 +76,7 @@ before writing code.
 * [x] Settings page — `REQ-UI-004`
 * [x] Choose light, dark or system theme — `REQ-UI-005`
 * [ ] Text size and list density — `REQ-UI-006`
-* [ ] Accent color from the cover art — `REQ-UI-007`
+* [x] Accent color from the cover art — `REQ-UI-007`
 * [ ] App skin — `REQ-UI-008`
 * [ ] Visualizer — `REQ-UI-009`
 * [x] Install as an app and work offline (PWA) — `REQ-UI-011`
