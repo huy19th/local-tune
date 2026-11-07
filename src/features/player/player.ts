@@ -17,6 +17,9 @@ function createAudioElement(): HTMLAudioElement {
   return audio
 }
 
+/** The player's audio element; the visualizer (REQ-UI-009) reads its sound. */
+export const audioElement = createAudioElement()
+
 const sourceOf = (songId: string) => {
   const song = libraryStore.getState().songById.get(songId)
   const source = song && sourcesStore.getState().sources.find((s) => s.id === song.sourceId)
@@ -29,7 +32,7 @@ const sourceOf = (songId: string) => {
  * @see docs/srs/03-playback.md
  */
 export const playerStore = createPlayerStore({
-  audio: createAudioElement(),
+  audio: audioElement,
 
   async loadFile(songId) {
     const { song, source } = sourceOf(songId)

@@ -18,6 +18,7 @@ import { formatDuration } from '../../ui/format'
 import { CheckIcon, CloseIcon, DragIcon, LoopIcon, MoonIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, SpeedIcon, VolumeIcon } from '../../ui/icons'
 import { PopupMenu } from '../../ui/Menu'
 import { FavoriteButton } from '../favorites/FavoriteButton'
+import { Visualizer } from '../visualizer/Visualizer'
 import { libraryStore } from '../library/store'
 import { handlePlayerKey } from './keyboard'
 import { currentSongDuration, playerStore, useCurrentSong, usePlayer } from './player'
@@ -99,6 +100,8 @@ export function PlayerBar() {
           </div>
 
           <div className="player-extras">
+            {/* REQ-UI-009 */}
+            <Visualizer />
             <SpeedControl />
             <SleepTimerControl />
             <QueueButton />

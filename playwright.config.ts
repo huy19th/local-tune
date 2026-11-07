@@ -51,6 +51,18 @@ export default defineConfig({
   ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /pwa\.spec\.ts/ },
+    // The player's tests again with the visualizer on (REQ-UI-009): its audio graph changes the audio path.
+    {
+      name: 'chromium-visualizer',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: {
+          cookies: [],
+          origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: 'local-tune:visualizer', value: 'bars' }] }],
+        },
+      },
+      testMatch: /(player|media-session)\.spec\.ts/,
+    },
     // Service worker, install and offline tests run against the production build (REQ-UI-011).
     {
       name: 'chromium-build',
