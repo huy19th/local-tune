@@ -20,7 +20,9 @@ import { TagEditor } from '../features/tags/TagEditor'
 import { SidebarIcon } from '../ui/icons'
 import { Toast } from '../ui/Toast'
 import { navigationStore, SETTINGS_VIEW, useNavigation, VIEWS, type Route, type View } from './navigation'
+import { useIsPhone } from './phone'
 import { useSidebarCollapsed } from './sidebar'
+import { TabBar } from './TabBar'
 import { VIEW_ICONS } from './viewIcons'
 
 export function Shell() {
@@ -29,6 +31,7 @@ export function Shell() {
   const hasSources = useSources((s) => s.sources.length > 0)
   const mainRef = useRef<HTMLElement>(null)
   const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed()
+  const phone = useIsPhone()
 
   useEffect(() => {
     void sourcesStore.getState().load()
@@ -91,6 +94,8 @@ export function Shell() {
       <Toast />
       <TagEditor />
       <PlayerBar />
+      {/* REQ-UI-012: on phones, in place of the sidebar (hidden by mobile.css); none on the welcome screen. */}
+      {phone && hasSources && <TabBar />}
     </div>
   )
 }

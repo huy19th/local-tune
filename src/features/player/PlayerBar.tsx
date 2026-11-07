@@ -8,10 +8,12 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useStore } from 'zustand'
+import { useIsPhone } from '../../app/phone'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
+import { Dialog } from '../../ui/Dialog'
 import { formatDuration } from '../../ui/format'
 import { CheckIcon, CloseIcon, DragIcon, LoopIcon, MoonIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, SpeedIcon, VolumeIcon } from '../../ui/icons'
 import { PopupMenu } from '../../ui/Menu'
@@ -27,6 +29,9 @@ const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: li
  * Always-visible player: now playing (with its favorite toggle), transport controls (with shuffle and loop),
  * seek bar, speed, sleep timer, queue, volume.
  *
+ * In phone-sized windows (REQ-UI-012) it is a compact bar — cover, title and artist, Play/Pause — that opens
+ * the same controls in a full-screen sheet.
+ *
  * @requirement REQ-PLAY-001
  * @requirement REQ-PLAY-002
  * @requirement REQ-PLAY-003
@@ -36,24 +41,19 @@ const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: li
  * @requirement REQ-PLAY-012
  * @requirement REQ-PLAY-013
  * @requirement REQ-FAV-001
+ * @requirement REQ-UI-012
  * @see docs/srs/03-playback.md
+ * @see docs/srs/07-ui.md
  */
 export function PlayerBar() {
   const song = useCurrentSong()
-  const status = usePlayer((s) => s.status)
-  const currentTime = usePlayer((s) => s.currentTime)
-  const playerDuration = usePlayer((s) => s.duration)
-  const volume = usePlayer((s) => s.volume)
-  const index = usePlayer((s) => s.index)
-  const queueLength = usePlayer((s) => s.queue.length)
   const queueOpen = usePlayer((s) => s.queueOpen)
   const error = usePlayer((s) => s.error)
-  const shuffle = usePlayer((s) => s.shuffle)
-  const loop = usePlayer((s) => s.loop)
   const player = playerStore.getState()
-
-  const duration = playerDuration || song?.duration || 0
-  const hasSong = index >= 0
+  const phone = useIsPhone()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const sheetShown = phone && sheetOpen
+  useCloseOnBack(sheetShown, () => setSheetOpen(false))
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => handlePlayerKey(e, playerStore.getState(), currentSongDuration())
@@ -62,7 +62,7 @@ export function PlayerBar() {
   }, [])
 
   return (
-    <footer className="player-bar" aria-label="Player">
+    <footer className={phone ? 'player-bar player-compact' : 'player-bar'} aria-label="Player">
       {error && (
         <div className="player-error" role="alert">
           <span>{error}</span>
@@ -72,114 +72,278 @@ export function PlayerBar() {
         </div>
       )}
 
-      <div className="now-playing">
-        {song ? (
-          <>
-            <Cover coverId={song.coverId} size={48} />
-            <span className="now-playing-text">
+      {phone ? (
+        <CompactPlayer song={song} sheetOpen={sheetShown} onOpen={() => setSheetOpen(true)} />
+      ) : (
+        <>
+          <div className="now-playing">
+            {song ? (
+              <>
+                <Cover coverId={song.coverId} size={48} />
+                <span className="now-playing-text">
+                  <span className="now-playing-title" data-testid="now-playing-title">
+                    {song.title}
+                  </span>
+                  <span className="muted">{song.artist}</span>
+                </span>
+                <FavoriteButton songId={song.id} title={song.title} />
+              </>
+            ) : (
+              <span className="muted">Nothing playing</span>
+            )}
+          </div>
+
+          <div className="transport">
+            <TransportButtons />
+            <SeekBar />
+          </div>
+
+          <div className="player-extras">
+            <SpeedControl />
+            <SleepTimerControl />
+            <QueueButton />
+            <VolumeControl />
+          </div>
+        </>
+      )}
+
+      {sheetShown && <PlayerSheet song={song} onClose={() => setSheetOpen(false)} />}
+      <QueuePanel open={queueOpen} />
+    </footer>
+  )
+}
+
+/** Shuffle, Previous, Play/Pause, Next, Loop. */
+function TransportButtons() {
+  const index = usePlayer((s) => s.index)
+  const queueLength = usePlayer((s) => s.queue.length)
+  const shuffle = usePlayer((s) => s.shuffle)
+  const loop = usePlayer((s) => s.loop)
+  const player = playerStore.getState()
+  const hasSong = index >= 0
+
+  return (
+    <div className="transport-buttons">
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Shuffle"
+        title="Shuffle"
+        aria-pressed={shuffle}
+        onClick={() => player.toggleShuffle()}
+      >
+        <ShuffleIcon size={18} />
+      </button>
+      <button type="button" className="icon-button" aria-label="Previous" disabled={!hasSong} onClick={() => void player.previous()}>
+        <PreviousIcon />
+      </button>
+      <PlayPauseButton />
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Next"
+        disabled={!hasSong || (index >= queueLength - 1 && loop !== 'all')}
+        onClick={() => void player.next()}
+      >
+        <NextIcon />
+      </button>
+      <button
+        type="button"
+        className={loop === 'off' ? 'icon-button' : 'icon-button is-active'}
+        aria-label={LOOP_LABELS[loop]}
+        title={LOOP_LABELS[loop]}
+        onClick={() => player.cycleLoop()}
+      >
+        <LoopIcon size={18} one={loop === 'one'} />
+      </button>
+    </div>
+  )
+}
+
+function PlayPauseButton() {
+  const status = usePlayer((s) => s.status)
+  const hasSong = usePlayer((s) => s.index >= 0)
+  return (
+    <button
+      type="button"
+      className="icon-button play-button"
+      aria-label={status === 'playing' ? 'Pause' : 'Play'}
+      disabled={!hasSong || status === 'loading'}
+      onClick={() => playerStore.getState().togglePlay()}
+    >
+      {status === 'playing' ? <PauseIcon size={22} /> : <PlayIcon size={22} />}
+    </button>
+  )
+}
+
+/** Elapsed time, seek slider, duration. */
+function SeekBar() {
+  const song = useCurrentSong()
+  const currentTime = usePlayer((s) => s.currentTime)
+  const playerDuration = usePlayer((s) => s.duration)
+  const hasSong = usePlayer((s) => s.index >= 0)
+  const duration = playerDuration || song?.duration || 0
+
+  return (
+    <div className="seek">
+      <span className="time" data-testid="elapsed">
+        {formatDuration(hasSong ? currentTime : undefined)}
+      </span>
+      <input
+        type="range"
+        aria-label="Seek"
+        min={0}
+        max={duration || 1}
+        step={0.1}
+        value={Math.min(currentTime, duration || 1)}
+        disabled={!hasSong || !duration}
+        onChange={(e) => playerStore.getState().seek(Number(e.currentTarget.value))}
+      />
+      <span className="time" data-testid="duration">
+        {formatDuration(hasSong ? duration : undefined)}
+      </span>
+    </div>
+  )
+}
+
+/** Opens or closes the queue panel; `onToggle` runs after (the phone sheet closes to show the panel). */
+function QueueButton({ onToggle }: { onToggle?: () => void }) {
+  const queueOpen = usePlayer((s) => s.queueOpen)
+  const queueLength = usePlayer((s) => s.queue.length)
+  return (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label="Queue"
+      aria-pressed={queueOpen}
+      disabled={queueLength === 0}
+      onClick={() => {
+        playerStore.getState().toggleQueue()
+        onToggle?.()
+      }}
+    >
+      <QueueIcon />
+    </button>
+  )
+}
+
+function VolumeControl() {
+  const volume = usePlayer((s) => s.volume)
+  return (
+    <>
+      <VolumeIcon />
+      <input
+        type="range"
+        aria-label="Volume"
+        min={0}
+        max={1}
+        step={0.01}
+        value={volume}
+        onChange={(e) => playerStore.getState().setVolume(Number(e.currentTarget.value))}
+      />
+    </>
+  )
+}
+
+/**
+ * The phone player bar: a button with the cover, title and artist that opens the player sheet, Play/Pause,
+ * and a thin progress line.
+ *
+ * @requirement REQ-UI-012
+ * @see docs/srs/07-ui.md
+ */
+function CompactPlayer({ song, sheetOpen, onOpen }: { song?: SongRecord; sheetOpen: boolean; onOpen: () => void }) {
+  const textId = useId()
+  const currentTime = usePlayer((s) => s.currentTime)
+  const duration = usePlayer((s) => s.duration) || song?.duration || 0
+  const progress = song && duration ? Math.min(100, (currentTime / duration) * 100) : 0
+
+  return (
+    <>
+      <button
+        type="button"
+        className="compact-open"
+        aria-label="Open player"
+        aria-describedby={textId}
+        aria-haspopup="dialog"
+        aria-expanded={sheetOpen}
+        onClick={onOpen}
+      >
+        <Cover coverId={song?.coverId} size={44} />
+        <span className="now-playing-text" id={textId}>
+          {song ? (
+            <>
               <span className="now-playing-title" data-testid="now-playing-title">
                 {song.title}
               </span>
               <span className="muted">{song.artist}</span>
-            </span>
-            <FavoriteButton songId={song.id} title={song.title} />
-          </>
-        ) : (
-          <span className="muted">Nothing playing</span>
-        )}
-      </div>
+            </>
+          ) : (
+            <span className="muted">Nothing playing</span>
+          )}
+        </span>
+      </button>
+      <PlayPauseButton />
+      <span className="compact-progress" aria-hidden="true">
+        <span style={{ width: `${progress}%` }} />
+      </span>
+    </>
+  )
+}
 
-      <div className="transport">
-        <div className="transport-buttons">
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Shuffle"
-            title="Shuffle"
-            aria-pressed={shuffle}
-            onClick={() => player.toggleShuffle()}
-          >
-            <ShuffleIcon size={18} />
-          </button>
-          <button type="button" className="icon-button" aria-label="Previous" disabled={!hasSong} onClick={() => void player.previous()}>
-            <PreviousIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-button play-button"
-            aria-label={status === 'playing' ? 'Pause' : 'Play'}
-            disabled={!hasSong || status === 'loading'}
-            onClick={() => player.togglePlay()}
-          >
-            {status === 'playing' ? <PauseIcon size={22} /> : <PlayIcon size={22} />}
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Next"
-            disabled={!hasSong || (index >= queueLength - 1 && loop !== 'all')}
-            onClick={() => void player.next()}
-          >
-            <NextIcon />
-          </button>
-          <button
-            type="button"
-            className={loop === 'off' ? 'icon-button' : 'icon-button is-active'}
-            aria-label={LOOP_LABELS[loop]}
-            title={LOOP_LABELS[loop]}
-            onClick={() => player.cycleLoop()}
-          >
-            <LoopIcon size={18} one={loop === 'one'} />
-          </button>
-        </div>
-        <div className="seek">
-          <span className="time" data-testid="elapsed">
-            {formatDuration(hasSong ? currentTime : undefined)}
-          </span>
-          <input
-            type="range"
-            aria-label="Seek"
-            min={0}
-            max={duration || 1}
-            step={0.1}
-            value={Math.min(currentTime, duration || 1)}
-            disabled={!hasSong || !duration}
-            onChange={(e) => player.seek(Number(e.currentTarget.value))}
-          />
-          <span className="time" data-testid="duration">
-            {formatDuration(hasSong ? duration : undefined)}
-          </span>
-        </div>
+/**
+ * The full player of phone-sized windows, over the whole screen: cover, song with its favorite toggle, seek
+ * bar, transport, speed, sleep timer, queue and volume. Closed by its × button, Escape or the back button.
+ *
+ * @requirement REQ-UI-012
+ * @see docs/srs/07-ui.md
+ */
+function PlayerSheet({ song, onClose }: { song?: SongRecord; onClose: () => void }) {
+  return (
+    <Dialog title="Now playing" className="player-sheet" dismissible onClose={onClose}>
+      <div className="sheet-cover">
+        <Cover coverId={song?.coverId} size={320} />
       </div>
-
-      <div className="player-extras">
+      <div className="sheet-song">
+        <span className="sheet-text">
+          <span className="sheet-title">{song?.title ?? 'Nothing playing'}</span>
+          <span className="muted">{song?.artist}</span>
+        </span>
+        {song && <FavoriteButton songId={song.id} title={song.title} />}
+      </div>
+      <SeekBar />
+      <TransportButtons />
+      <div className="sheet-extras">
         <SpeedControl />
         <SleepTimerControl />
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Queue"
-          aria-pressed={queueOpen}
-          disabled={queueLength === 0}
-          onClick={() => player.toggleQueue()}
-        >
-          <QueueIcon />
-        </button>
-        <VolumeIcon />
-        <input
-          type="range"
-          aria-label="Volume"
-          min={0}
-          max={1}
-          step={0.01}
-          value={volume}
-          onChange={(e) => player.setVolume(Number(e.currentTarget.value))}
-        />
+        <QueueButton onToggle={onClose} />
       </div>
-
-      <QueuePanel open={queueOpen} />
-    </footer>
+      <div className="sheet-volume">
+        <VolumeControl />
+      </div>
+    </Dialog>
   )
+}
+
+/**
+ * While `open`, the browser's back button (an extra history entry) calls `close`; closing otherwise takes
+ * that entry away again.
+ */
+function useCloseOnBack(open: boolean, close: () => void) {
+  const closeRef = useRef(close)
+  useEffect(() => {
+    closeRef.current = close
+  })
+  useEffect(() => {
+    if (!open) return
+    history.pushState({ playerSheet: true }, '')
+    const onPopState = () => closeRef.current()
+    window.addEventListener('popstate', onPopState)
+    return () => {
+      window.removeEventListener('popstate', onPopState)
+      if ((history.state as { playerSheet?: boolean } | null)?.playerSheet) history.back()
+    }
+  }, [open])
 }
 
 /**

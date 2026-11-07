@@ -54,7 +54,7 @@ Always update it together with the matching SRS module file — the two must nev
 | REQ-UI-008 | App skin | | | | Approved |
 | REQ-UI-009 | Visualizer | | | | Approved |
 | REQ-UI-011 | Install as an app and work offline | `vite.config.ts`, `index.html`, `public/icons/`, `src/platform/serviceWorker.ts`, `src/ui/UpdatePrompt.tsx`, `src/main.tsx`, `src/app/App.tsx` | `VitePWA()`, `registerServiceWorker()`, `reloadToUpdate()`, `dismissUpdate()`, `UpdatePrompt` | `src/platform/serviceWorker.test.ts`, `src/ui/UpdatePrompt.test.tsx`, `e2e/pwa.spec.ts`, `e2e/pwa-dev.spec.ts` | Tested |
-| REQ-UI-012 | Mobile layout with a bottom tab bar | | | | Approved |
+| REQ-UI-012 | Mobile layout with a bottom tab bar | `src/app/phone.ts`, `src/app/tabs.ts`, `src/app/TabBar.tsx`, `src/app/Shell.tsx`, `src/features/player/PlayerBar.tsx`, `src/features/song-list/SongList.tsx`, `src/ui/Menu.tsx`, `src/ui/mobile.css`, `src/main.tsx`, `index.html` | `PHONE_QUERY`, `useIsPhone()`, `currentTab()`, `TabBar`, `CompactPlayer`, `PlayerSheet`, `useCloseOnBack()`, `PopupMenu` | `src/app/TabBar.test.tsx`, `e2e/mobile.spec.ts` | Tested |
 | REQ-NFR-001 | Browser compatibility | `src/platform/support.ts`, `src/ui/UnsupportedBrowser.tsx` | `getMissingFeatures()`, `UnsupportedBrowser` | `src/platform/support.test.ts`, `src/app/App.test.tsx`, `e2e/unsupported-browser.spec.ts` | In Progress |
 | REQ-NFR-002 | Fully local and private | `vite.config.ts`, `src/platform/serviceWorker.ts` (offline, via `REQ-UI-011`) | | `e2e/pwa.spec.ts` | Draft |
 | REQ-NFR-003 | Large-library performance | | | | Draft |

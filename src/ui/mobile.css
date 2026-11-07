@@ -1,0 +1,131 @@
+/* Phone layout (REQ-UI-012): at most 640px wide (PHONE_QUERY in src/app/phone.ts). The sidebar gives way to a
+   bottom tab bar, the player bar to a compact one that opens a full-screen sheet, song lists to title, artist
+   and duration; touch targets are at least 44 × 44px and the layout keeps clear of the phone's safe areas
+   (notch, home indicator; `viewport-fit=cover` in index.html). Wider windows are unchanged. */
+
+/* Rendered only in phone-sized windows (TabBar.tsx). */
+.tab-bar {
+  grid-row: 3; grid-column: 1 / -1; border-top: 1px solid var(--border); background: var(--surface);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.tab-bar ul { display: flex; list-style: none; margin: 0; padding: 0; }
+.tab-bar li { flex: 1; min-width: 0; }
+.tab-bar button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 100%; height: var(--tab-bar-height, 56px); padding: 0 2px; border: 0; border-radius: 0;
+  background: transparent; color: var(--muted); font-size: 0.72rem; font-weight: 500;
+}
+.tab-bar button[aria-current='page'] { color: var(--accent); font-weight: 600; }
+.tab-label { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.menu [role='menuitem'][aria-current='page'] { color: var(--accent); font-weight: 600; }
+
+/* Compact player and its sheet (PlayerBar.tsx), also rendered only in phone-sized windows. */
+.player-bar.player-compact {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));
+}
+/* With no tab bar under it (welcome screen), the player bar keeps clear of the home indicator itself. */
+.shell:not(:has(> .tab-bar)) .player-bar.player-compact {
+  height: calc(var(--player-height) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+}
+.compact-open {
+  display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; height: 100%; padding: 0 4px;
+  border: 0; border-radius: 0; background: transparent; text-align: left;
+}
+.compact-open .cover { border-radius: 6px; }
+.player-compact .play-button { flex: none; width: 44px; height: 44px; }
+.compact-progress { position: absolute; top: -1px; left: 0; right: 0; height: 2px; pointer-events: none; }
+.compact-progress > span { display: block; height: 100%; background: var(--accent); }
+
+.dialog.player-sheet {
+  width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0;
+  border: 0; border-radius: 0; box-shadow: none;
+  padding: calc(12px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right))
+    calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+  animation: sheet-up 0.25s ease;
+}
+/* No transform once open: popup menus inside the sheet are placed with position: fixed. */
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .dialog.player-sheet { animation: none; } }
+.player-sheet[open] { display: flex; flex-direction: column; gap: 16px; }
+.player-sheet h2 { margin: 12px 0 0; font-size: 0.95rem; font-weight: 600; text-align: center; color: var(--muted); }
+.player-sheet .dialog-close { top: calc(8px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+.sheet-cover { display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; }
+/* The cover's own size is inline; here it fills the room left, square. */
+.sheet-cover > .cover { width: min(100%, 360px, 40vh) !important; height: auto !important; aspect-ratio: 1; border-radius: 12px; }
+.sheet-song { display: flex; align-items: center; gap: 12px; }
+.sheet-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.sheet-text > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-title { font-size: 1.25rem; font-weight: 700; }
+.sheet-song .favorite-button { flex: none; color: var(--muted); }
+.player-sheet .seek { max-width: none; }
+.player-sheet .transport-buttons { justify-content: space-between; }
+.player-sheet .play-button { width: 64px; height: 64px; }
+.sheet-extras { display: flex; justify-content: space-around; color: var(--muted); }
+.sheet-volume { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.sheet-volume input { flex: 1; }
+
+@media (max-width: 640px) {
+  .shell, .shell.sidebar-collapsed {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto;
+    height: 100vh; height: 100dvh; transition: none;
+    --page-top: calc(12px + env(safe-area-inset-top));
+    --header-height: 52px;
+    --page-x: 16px;
+    --player-height: 64px;
+    --tab-bar-height: 56px;
+  }
+  .shell > .nav { display: none; }
+  .main {
+    padding: var(--page-top) calc(var(--page-x) + env(safe-area-inset-right)) 16px
+      calc(var(--page-x) + env(safe-area-inset-left));
+  }
+  .player-bar { grid-row: 2; }
+  .view-header h1 { font-size: 1.6rem; }
+  .selection-bar { flex-wrap: wrap; margin-left: 0; }
+
+  /* Above the player bar and tab bar. */
+  .toast-region, .update-region { bottom: calc(64px + 56px + env(safe-area-inset-bottom) + 12px); }
+  .update-region { right: 8px; left: 8px; }
+
+  /* Full screen; reordering by drag stays a mouse feature. */
+  .queue-panel {
+    width: 100vw; bottom: 0; z-index: 6; border-left: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .queue-entry .drag-handle { display: none; }
+
+  /* Touch targets: at least 44 × 44px. A switch keeps its look and gets a taller hit area. */
+  button:not(.song-link, .switch), .icon-button { min-width: 44px; min-height: 44px; }
+  .switch::before { content: ''; position: absolute; inset: -10px 0; }
+  .menu :is([role='menuitem'], [role='menuitemradio']) { min-height: 44px; }
+  .choice { min-height: 44px; justify-content: center; }
+  input[type='range'] { min-height: 44px; }
+  .dialog input, .search-field input { min-height: 44px; }
+  .search-clear { right: 0; }
+
+  /* Song lists: title (with cover and artist), duration and the row's actions. The play button covers the whole
+     row, invisible, so tapping a row does what clicking its play button does; the actions stay above it. */
+  .song-table .song-row { grid-template-columns: minmax(0, 1fr) 3.25rem 5.5rem; }
+  .song-table.selecting .song-row { grid-template-columns: 2.75rem minmax(0, 1fr) 3.25rem 5.5rem; }
+  .song-row > .col-drag,
+  .song-row > [class*='col-']:not(.col-title, .col-duration, .col-lead),
+  .song-header > .col-lead { display: none; }
+  .song-table.selecting .song-header > .col-lead { display: block; }
+  /* Over the compact density's shorter header (display.css). */
+  :root .song-table .song-header { height: 44px; }
+  .track-list .song-row { position: relative; }
+  .song-table .song-play { position: absolute; inset: 0; }
+  .song-table .song-row .song-play .icon-button {
+    width: 100%; height: 100%; border-radius: 6px; background: transparent; opacity: 1;
+  }
+  .song-table .song-row .song-play .icon-button :is(svg, .equalizer), .song-table .track-number { display: none; }
+  .song-table .song-actions { position: relative; z-index: 1; }
+  .song-table .song-row:not(.song-header) .song-actions .icon-button { opacity: 1; }
+  /* The selection checkbox: a 20px box in a 44px target. */
+  .song-select input, .song-select input:checked {
+    width: 44px; height: 44px; border: 12px solid transparent; border-radius: 18px; background-clip: padding-box;
+  }
+  .song-select input { box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .song-select input:checked { box-shadow: none; }
+}

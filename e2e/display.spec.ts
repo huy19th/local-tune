@@ -171,7 +171,8 @@ test.describe('REQ-UI-006: text size and list density', () => {
   })
 
   test('nothing overflows the narrowest window at "Larger"', async ({ page }) => {
-    await page.setViewportSize({ width: 640, height: 720 })
+    // The narrowest window with the sidebar layout; at 640px and below the phone layout takes over (REQ-UI-012).
+    await page.setViewportSize({ width: 641, height: 720 })
     await addFixtureLibrary(page)
     await page.evaluate(() => {
       localStorage.setItem('local-tune:text-size', 'larger')

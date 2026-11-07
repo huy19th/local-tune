@@ -80,7 +80,7 @@ before writing code.
 * [ ] App skin — `REQ-UI-008`
 * [ ] Visualizer — `REQ-UI-009`
 * [x] Install as an app and work offline (PWA) — `REQ-UI-011`
-* [ ] Mobile layout with a bottom tab bar — `REQ-UI-012`
+* [x] Mobile layout with a bottom tab bar — `REQ-UI-012`
 
 ### Quality — see [`nfr.md`](./nfr.md)
 * [ ] Browser compatibility & unsupported-browser message — `REQ-NFR-001`

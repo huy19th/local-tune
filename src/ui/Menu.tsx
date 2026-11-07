@@ -55,6 +55,8 @@ export function PopupMenu({
     const closeOnResize = () => close.current()
     const closeOnKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' && e.key !== 'Tab') return
+      // Escape closes only the menu, not a dialog it is in (REQ-UI-012: the phone player sheet).
+      if (e.key === 'Escape') e.preventDefault()
       close.current()
       // Tab isn't prevented, so the browser then moves on from the button: to the element next to it.
       anchor.current?.focus()
@@ -71,10 +73,13 @@ export function PopupMenu({
     }
   }, [anchor])
 
+  // In a modal dialog (REQ-UI-012: the phone player sheet), inside it: the rest of the page is inert under it.
+  // The button is mounted before its menu opens.
+  const container = anchor.current?.closest('dialog') ?? document.body
   return createPortal(
     <div ref={menuRef} className="menu" role="menu" aria-label={label}>
       {children}
     </div>,
-    document.body,
+    container,
   )
 }

@@ -63,6 +63,7 @@ function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly L
  * @requirement REQ-TAG-004
  * @requirement REQ-UI-003
  * @requirement REQ-UI-006
+ * @requirement REQ-UI-012
  * @see docs/srs/02-library.md
  * @see docs/srs/05-playlists.md
  * @see docs/srs/06-tags.md
@@ -213,9 +214,9 @@ export function SongList({
 
   const leadHeader = trackNumbers ? '#' : ''
   const table = (
-    <div className="song-table" style={songTableStyle(onMove ? ['1.5rem', '2.25rem'] : ['2.25rem'], columns)}>
+    <div className={selecting ? 'song-table selecting' : 'song-table'} style={songTableStyle(onMove ? ['1.5rem', '2.25rem'] : ['2.25rem'], columns)}>
       <div className="song-row song-header" role="presentation">
-        {onMove && <span />}
+        {onMove && <span className="col-drag" />}
         <span className="col-lead">{leadHeader}</span>
         <SortButton className="col-title" label="Title" sortKey="title" sort={sort} onSort={toggleSort} />
         {columns.map((c) =>
@@ -413,7 +414,7 @@ function SongRow({
       onDoubleClick={missing ? undefined : onPlay}
       title={missing ? 'No longer in your library' : unavailable ? 'Its folder needs access — play to restore it' : undefined}
     >
-      {dragHandle !== undefined && <span className="song-select">{dragHandle}</span>}
+      {dragHandle !== undefined && <span className="song-select col-drag">{dragHandle}</span>}
       {selection ? (
         <span className="song-select">
           {record && (
