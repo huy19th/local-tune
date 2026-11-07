@@ -66,3 +66,50 @@ Prefix ID: `REQ-PL-*`
 **Notes:** Unavailable means its folder lacks access, or the song is no longer in the library (shown by file name as "Not in your library", and can't be played). They are left out of the queue. Exception: clicking an unavailable song whose folder lacks access plays it and asks for access, as in other lists (`REQ-SRC-003`); and when nothing in the playlist is available, "Play" queues it all so the access prompt appears instead of nothing happening. The song count includes songs no longer in the library; the total duration counts the songs still in it.
 
 ---
+
+### REQ-PL-004: Export a playlist to an m3u file
+
+**Status:** Approved
+**Implementation:** _(none yet)_
+**Tests:** _(none yet)_
+
+**As a** listener
+**I want** to save a playlist as an `.m3u8` file
+**So that** I can keep a copy of it or open it in another music player
+
+**Acceptance Criteria:**
+- [ ] The playlist page has an "Export" action. It opens the browser's save dialog with the file name `{playlist name}.m3u8`; cancelling the dialog does nothing.
+- [ ] The file is UTF-8 text in extended m3u format: a first line `#EXTM3U`, then for each song, in playlist order, a line `#EXTINF:{seconds},{artist} - {title}` and a line with the song's path.
+- [ ] The path is the song's path inside the music folder, with `/` separators (such as `Album/01 Song.mp3`), so other players find the songs when the file is saved in the root of the music folder. The save dialog starts in the music folder when the browser allows it.
+- [ ] Songs that are no longer in the library are still exported with their last known path; their `#EXTINF` line uses `-1` seconds and the file name as the title.
+- [ ] An empty playlist exports a file with only `#EXTM3U`.
+- [ ] A message confirms the export, or says why it failed (such as a write error).
+
+**Notes:** Requested 2026-11-05 (tracker item "Import / export playlists (m3u)"). A web page can't know the full path of a file on disk, so the paths are relative to the music folder. **Decided 2026-11-07 (user):** the app keeps a single music folder (`REQ-SRC-007`), so every song of a playlist shares one root. Uses `showSaveFilePicker()` (Chromium, `REQ-NFR-001`). **Approved 2026-11-07 (user)** with the proposed defaults.
+
+---
+
+### REQ-PL-005: Import a playlist from an m3u file
+
+**Status:** Approved
+**Implementation:** _(none yet)_
+**Tests:** _(none yet)_
+
+**As a** listener
+**I want** to turn an `.m3u` or `.m3u8` file into a playlist
+**So that** I can reuse playlists made in another player or exported earlier (`REQ-PL-004`)
+
+**Acceptance Criteria:**
+- [ ] The Playlists page has an "Import" action that opens a file picker for `.m3u` and `.m3u8` files.
+- [ ] Importing creates a new playlist named after the file (without its extension). If that name is taken, a number is added, such as `Road trip (2)`; existing playlists are never changed.
+- [ ] Each path line is matched with a song in the library; lines starting with `#` and empty lines are ignored. Paths may be relative or absolute, use `/` or `\`, start with `./`, or be `file:///` URLs with escaped characters.
+- [ ] An entry matches the library song whose path ends with the most of the entry's trailing path parts, with at least the file name matching (compared without case). On a tie, the song whose path comes first in alphabetical order wins.
+- [ ] Entries that match no song are left out. A message says how many songs were imported and how many weren't found (such as "Imported 18 of 20 songs"); when none were found, no playlist is created and the message says so.
+- [ ] The songs keep the file's order; the same song can appear more than once, as in any playlist (`REQ-PL-002`).
+- [ ] `.m3u8` files are read as UTF-8. `.m3u` files are read as UTF-8, and as Windows-1252 when they aren't valid UTF-8.
+- [ ] Web URLs (`http://`, `https://`) are not supported and count as not found.
+- [ ] After the import, the new playlist's page opens.
+
+**Notes:** Requested 2026-11-05 (tracker item "Import / export playlists (m3u)"). Matching by trailing path parts means the folder layout above the music folder doesn't matter, so files from other players and other computers work as long as the songs sit in the same subfolders. *Defaults:* one file per import; songs that weren't found are not listed by name; no matching by tags (title/artist) as a fallback. **Approved 2026-11-07 (user)** with the proposed defaults.
+
+---

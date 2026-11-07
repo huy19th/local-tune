@@ -1,13 +1,13 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-11-01
+**Last updated:** 2026-11-07
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
 ## Product Goal
 
 Local Tune is a browser-based audio player for music files stored on the user's own machine. The user
-points it at one or more local folders, and it builds a browsable library (songs, albums, artists) from
+points it at a local folder, and it builds a browsable library (songs, albums, artists) from
 mp3, m4a, wav and flac files. Users can play the music, mark favorites, build playlists and edit song
 tags. Nothing is uploaded; everything stays on the device.
 
@@ -24,6 +24,7 @@ before writing code.
 * [x] Remove a music source — `REQ-SRC-004`
 * [x] Rescan a music source — `REQ-SRC-005`
 * [x] Welcome screen when there are no music sources — `REQ-SRC-006`
+* [ ] Only one music folder, which can be changed — `REQ-SRC-007`
 
 ### Library
 * [x] Supported formats: mp3, m4a, wav, flac — `REQ-LIB-001`
@@ -48,7 +49,7 @@ before writing code.
 * [x] Keyboard control for the volume (`ArrowUp`, `ArrowDown`) — `REQ-PLAY-011`
 * [x] Playback speed — `REQ-PLAY-012`
 * [x] Sleep timer — `REQ-PLAY-013`
-* [ ] OS media keys / Media Session integration
+* [ ] OS media keys / Media Session integration — `REQ-PLAY-014`
 
 ### Favorites
 * [x] Mark / unmark a song as favorite — `REQ-FAV-001`
@@ -59,6 +60,8 @@ before writing code.
 * [x] Add, remove, reorder songs in a playlist — `REQ-PL-002`
 * [x] Play a playlist — `REQ-PL-003`
 * [ ] Import / export playlists (m3u)
+  * [ ] Export a playlist to an m3u file — `REQ-PL-004`
+  * [ ] Import a playlist from an m3u file — `REQ-PL-005`
 
 ### Tag editing
 * [x] Edit a song's tags — `REQ-TAG-001`
@@ -70,6 +73,14 @@ before writing code.
 * [x] Collapsible sidebar — `REQ-UI-001`
 * [x] View icon in page headings — `REQ-UI-002`
 * [x] Song lists scroll inside the page — `REQ-UI-003`
+* [ ] Settings page — `REQ-UI-004`
+* [ ] Choose light, dark or system theme — `REQ-UI-005`
+* [ ] Text size and list density — `REQ-UI-006`
+* [ ] Accent color from the cover art — `REQ-UI-007`
+* [ ] App skin — `REQ-UI-008`
+* [ ] Visualizer — `REQ-UI-009`
+* [ ] Install as an app and work offline (PWA) — `REQ-UI-011`
+* [ ] Mobile layout with a bottom tab bar — `REQ-UI-012`
 
 ### Quality — see [`nfr.md`](./nfr.md)
 * [ ] Browser compatibility & unsupported-browser message — `REQ-NFR-001`
@@ -86,6 +97,8 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
 - Firefox and Safari support (decided 2026-10-11; Chromium-only for now)
 - Audio formats other than mp3, m4a, wav, flac (e.g. ogg, opus, wma)
 - Transcoding, audio effects / equalizer
+- Interface languages other than English (decided 2026-11-07; `REQ-UI-010` was withdrawn and its number is not reused)
+- Drag-and-drop reordering on touch screens (decided 2026-11-07, `REQ-UI-012`)
 
 ## Open Questions
 
@@ -113,6 +126,10 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
 8. ~~**Cover art editing** (`REQ-TAG-003`)~~ **Approved 2026-10-18 (user) with the proposed defaults:** per song only (a whole-album cover goes with
    batch editing); JPEG/PNG up to 5 MB, embedded as-is without resizing; only the front cover is replaced or removed;
    folder images like `cover.jpg` are ignored.
+9. ~~**New Drafts of 2026-11-05**~~ **Approved 2026-11-07 (user)** with their proposed defaults: `REQ-PLAY-014`,
+   `REQ-PL-004`, `REQ-PL-005`, `REQ-UI-004` to `REQ-UI-009`, `REQ-UI-011`, `REQ-UI-012`. Decisions: no interface languages
+   (`REQ-UI-010` withdrawn); skins cover the whole app (`REQ-UI-008`); no touch drag-and-drop (`REQ-UI-012`); the app keeps a
+   single music folder, so m3u paths share one root (`REQ-SRC-007`, `REQ-PL-004`).
 
 ## Modules
 

@@ -325,4 +325,28 @@ position. The list order is saved too, because the shuffled queue alone can't br
 - [x] The timer can be set with or without a song loaded, and whether a song is playing or paused. Setting it never starts playback.
 - [x] The timer isn't remembered between sessions: after a reload or reopening the app it is off, and the menu starts with no choice checked. The saved position (`REQ-PLAY-009`) is the one the pause left.
 
-**Notes:** Requested by the user on 2026-11-01; the requirement and its proposed defaults were approved the same day: no fade-out before pausing (it would need volume changes of our own, and "audio effects" are Out of Scope in the overview), no custom duration, no keyboard shortcut (other shortcuts stay removed at the user's request, `REQ-PLAY-010`), and the count not stopping during a pause. "Turn off" means pausing: a web page can't shut down the computer or the browser. FolderPlay offers 5, 10, 15, 30, 45 and 60 minutes and "end of track", and also pauses without fading; the short times are dropped here and 90 is added, on the assumption that this app is for music rather than audiobooks. The time left isn't shown on the button itself because text was too small to read in a button of that size (`REQ-PLAY-012`). The store keeps the end time and compares the clock with it every second, rather than counting ticks, because timers stop while the computer sleeps. A background tab that is playing audio isn't held back by the browser's heavier timer throttling, and a silent one has nothing to pause. After "After this song", the loaded file is still the song that ended, so `seek()` only moves the position of the next song, which Play then starts from. With the app open in two tabs, each tab has its own timer.
+**Notes:** Requested by the user on 2026-11-01; the requirement and its proposed defaults were approved the same day: no fade-out before pausing (it would need volume changes of our own, and "audio effects" are Out of Scope in the overview), no custom duration, no keyboard shortcut (other shortcuts stay removed at the user's request, `REQ-PLAY-010`), and the count not stopping during a pause. "Turn off" means pausing: a web page can't shut down the computer or the browser. The choices start at 15 minutes and go up to 90, on the assumption that this app is for music rather than audiobooks. The time left isn't shown on the button itself because text was too small to read in a button of that size (`REQ-PLAY-012`). The store keeps the end time and compares the clock with it every second, rather than counting ticks, because timers stop while the computer sleeps. A background tab that is playing audio isn't held back by the browser's heavier timer throttling, and a silent one has nothing to pause. After "After this song", the loaded file is still the song that ended, so `seek()` only moves the position of the next song, which Play then starts from. With the app open in two tabs, each tab has its own timer.
+
+---
+
+### REQ-PLAY-014: OS media keys and Media Session
+
+**Status:** Approved
+**Implementation:** _(none yet)_
+**Tests:** _(none yet)_
+
+**As a** listener
+**I want** the keyboard's media keys, headset buttons and the operating system's media controls to drive the player
+**So that** I can control playback without switching to the browser tab
+
+**Acceptance Criteria:**
+- [ ] While a song is loaded, the operating system's media controls (such as the Windows media flyout and the browser's media hub) show its title, artist, album and cover art. A song without cover art shows the app icon.
+- [ ] They update as soon as another song becomes current, and are cleared when the queue is emptied.
+- [ ] Play/pause media keys play and pause the player, as the Play/Pause button does (`REQ-PLAY-001`), including asking for folder access when needed (`REQ-SRC-003`).
+- [ ] "Next track" and "Previous track" keys do what the player's Next and Previous buttons do (`REQ-PLAY-002`), following shuffle and loop (`REQ-PLAY-003`, `REQ-PLAY-004`).
+- [ ] Seeking from the operating system's controls (where it offers a seek bar) moves the song's position, as the player's seek bar does.
+- [ ] The operating system's controls show the song's position and duration, kept in step with the playback speed (`REQ-PLAY-012`), and whether it is playing or paused.
+- [ ] The keys work while the browser tab is in the background or the window is minimized.
+- [ ] A pause from the sleep timer (`REQ-PLAY-013`) shows as paused in the operating system's controls.
+
+**Notes:** Requested 2026-11-05 (tracker item without a Req ID). Uses the browser's Media Session API (`navigator.mediaSession`: `metadata`, `playbackState`, `setPositionState()` and the `play`, `pause`, `previoustrack`, `nexttrack`, `seekto` action handlers). Cover art is passed as an object URL of the cached cover blob, revoked when the song changes. *Defaults:* no `seekbackward` / `seekforward` handlers (no 10-second skip buttons in the OS controls), as the app has no such buttons either; "Previous track" on the first song restarts it, as the button does. **Approved 2026-11-07 (user)** with the proposed defaults.

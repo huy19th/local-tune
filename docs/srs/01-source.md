@@ -25,7 +25,7 @@ from a music source.
 - [x] Adding a folder that is already a source (same handle, checked with `isSameEntry`) does not create a duplicate; the user is told it is already added.
 - [x] Cancelling the picker changes nothing and shows no error.
 
-**Notes:** Read access is enough here; write access is requested later, only for tag editing (`REQ-TAG-001`). Open question: when one folder is inside another, should the app warn or de-duplicate songs?
+**Notes:** Read access is enough here; write access is requested later, only for tag editing (`REQ-TAG-001`). Open question: when one folder is inside another, should the app warn or de-duplicate songs? **Changed by `REQ-SRC-007` (approved 2026-11-07):** the app will keep a single folder, so "more than one folder" no longer holds once that is implemented, and the nested-folder question goes away.
 
 ---
 
@@ -129,5 +129,28 @@ from a music source.
 - [x] When at least one source exists, the app opens on Songs as before.
 
 **Notes:** Requested 2026-10-12 with a reference screenshot of another app's landing page (layout reference only; no copied text or branding). Trimmed the same day to keep text short, at the user's request. Adding a folder by drag and drop is a possible follow-up, not part of this requirement. Add "Works offline" to the facts once `REQ-NFR-002` is done.
+
+---
+
+### REQ-SRC-007: Only one music folder
+
+**Status:** Approved
+**Implementation:** _(none yet)_
+**Tests:** _(none yet)_
+
+**As a** listener
+**I want** the app to use one music folder, which I can change
+**So that** the library has a single root, and exported playlists (`REQ-PL-004`) work in other players
+
+**Acceptance Criteria:**
+- [ ] The app keeps at most one music source. With none, the welcome screen offers "Choose music folder" as today (`REQ-SRC-006`).
+- [ ] With a folder, the Sources page shows that folder with its access state (`REQ-SRC-003`) and the actions "Change folder", "Rescan" and "Remove". "Add folder" and "Rescan all" are gone.
+- [ ] "Change folder" opens the folder picker. Cancelling it changes nothing. Picking the same folder only restores its access when needed (`REQ-SRC-003`).
+- [ ] Picking another folder asks for confirmation, then replaces the folder and rescans: songs at the same path inside the new folder keep their song ID, favorites and playlist entries; the other songs of the old folder leave the library, while their favorites and playlist entries are kept and shown as "not in your library", as for files deleted on disk (`REQ-SRC-005`).
+- [ ] A scan running when the folder is changed is stopped first; the new folder's scan shows progress as usual.
+- [ ] Removing the folder works as today (`REQ-SRC-004`), and leads back to the welcome screen.
+- [ ] Files on disk are never changed by any of this.
+
+**Notes:** **Decided 2026-11-07 (user)**, so that exported m3u paths share one root (`REQ-PL-004`). Changes `REQ-SRC-001` (no more than one folder) and `REQ-SRC-005` (no "Rescan all"); update both when this is implemented. "Change folder" keeps the source record and its ID and swaps only the stored handle, so song IDs (`${sourceId}:${relPath}`) still match for the same paths; this is what keeps favorites and playlists, unlike removing and adding again (`REQ-SRC-004`). **Decided 2026-11-07 (user):** no migration for data that already holds several folders; the user removes the extra folders before updating, and the app doesn't handle that case.
 
 ---
