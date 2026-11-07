@@ -179,6 +179,8 @@ test.describe('REQ-PLAY-002: play queue', () => {
     await expect(nowPlaying(page)).toHaveText('Noon')
     await player(page).getByRole('button', { name: 'Next' }).click()
     await expect(nowPlaying(page)).toHaveText('Sunrise')
+    // Once Sunrise plays: while it loads, the audio element still holds the previous song's file.
+    await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible()
     // Well into the song: one click still goes back a song.
     await page.evaluate(() => (document.querySelector('audio')!.currentTime = 0.8))
     await player(page).getByRole('button', { name: 'Previous' }).click()

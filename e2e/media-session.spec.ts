@@ -163,6 +163,8 @@ test.describe('REQ-PLAY-014: OS media keys and Media Session', () => {
 
   test('the play key asks for folder access when needed (REQ-SRC-003)', async ({ page }) => {
     await page.getByRole('button', { name: 'Play album' }).click()
+    // Pause only once it plays: like the button, the key does nothing while a song loads (slower with the visualizer).
+    await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible()
     await mediaAction(page, 'pause')
     await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible()
     await setPermission(page, 'My Music', 'prompt')
