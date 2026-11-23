@@ -217,6 +217,28 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       await expect(queue).toBeHidden()
     })
 
+    test('menus opened from the sheet stay on the screen', async ({ page }) => {
+      await tabBar(page).getByRole('button', { name: 'Songs' }).tap()
+      await slowDown(page)
+      await songList(page).getByRole('listitem').filter({ hasText: 'Dusk' }).tap()
+      await openPlayer(page).tap()
+      const dialog = sheet(page)
+      await expect.poll(async () => Math.round((await dialog.boundingBox())!.y)).toBe(0)
+
+      for (const name of ['Playback speed', 'Sleep timer']) {
+        await dialog.getByRole('button', { name: new RegExp(`^${name}`) }).tap()
+        const menu = dialog.getByRole('menu', { name })
+        await expect(menu).toBeVisible()
+        const box = (await menu.boundingBox())!
+        expect(box.x).toBeGreaterThanOrEqual(0)
+        expect(box.y).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width)
+        expect(box.y + box.height).toBeLessThanOrEqual(PHONE.height)
+        await page.keyboard.press('Escape')
+        await expect(menu).toBeHidden()
+      }
+    })
+
     test('buttons and rows are at least 44 × 44px', async ({ page }) => {
       await tabBar(page).getByRole('button', { name: 'Songs' }).tap()
       await expect(songList(page).getByRole('listitem')).toHaveCount(9)

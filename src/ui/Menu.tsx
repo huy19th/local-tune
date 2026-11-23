@@ -34,7 +34,10 @@ export function PopupMenu({
     const rect = anchor.current.getBoundingClientRect()
     anchorAt.current = { top: rect.top, left: rect.left }
     const below = rect.bottom < window.innerHeight * 0.6
-    menu.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`
+    // Lined up with the button's right edge, but kept off the window's left edge: a button near it (REQ-UI-012: the
+    // phone player sheet) would otherwise push a wide menu off the screen.
+    const right = Math.min(window.innerWidth - rect.right, window.innerWidth - menu.offsetWidth - 8)
+    menu.style.right = `${Math.max(8, right)}px`
     if (below) menu.style.top = `${rect.bottom + 4}px`
     else menu.style.bottom = `${window.innerHeight - rect.top + 4}px`
   }, [anchor])
