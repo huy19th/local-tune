@@ -33,8 +33,11 @@ const TEXT_KEYS = ['title', 'artist', 'album', 'albumArtist', 'genre'] as const
 /** Property keys of the number fields; track and disc may hold a total too ("3/12"). */
 const NUMBER_KEYS = { track: 'trackNumber', disc: 'discNumber', year: 'date' } as const
 
-/** The tags a save changes. An empty string or 0 removes the tag. */
-export type TagChanges = Partial<Record<(typeof TEXT_KEYS)[number], string> & Record<keyof typeof NUMBER_KEYS, number>>
+/**
+ * The tags a save changes. An empty string or 0 removes the tag. `lyrics` is written apart from the property map
+ * (REQ-LYR-003).
+ */
+export type TagChanges = Partial<Record<(typeof TEXT_KEYS)[number] | 'lyrics', string> & Record<keyof typeof NUMBER_KEYS, number>>
 
 /**
  * Formats the editor can write. WAV is read-only: taglib also rewrites its RIFF INFO chunk, which garbles
@@ -138,6 +141,7 @@ export interface ReadBack {
   year?: number
   track: { no: number | null }
   disk: { no: number | null }
+  lyrics?: unknown[]
 }
 
 /**
@@ -157,6 +161,8 @@ export function mismatchOf(changes: TagChanges, read: ReadBack): string | null {
     ['track', changes.track, read.track.no],
     ['disc', changes.disc, read.disk.no],
   ]
+  // Lyrics: only whether they are there, as the reader reshapes LRC text.
+  if (changes.lyrics !== undefined && (changes.lyrics === '') !== !read.lyrics?.length) return 'lyrics'
   for (const [name, written, found] of expected) {
     if (written === undefined) continue
     const removed = written === '' || written === 0

@@ -3,6 +3,8 @@ import type { SongRecord } from '../../db/schema'
 import { Dialog } from '../../ui/Dialog'
 import { showToast } from '../../ui/toastStore'
 import { useLibrary } from '../library/store'
+import { LyricsField } from '../lyrics/LyricsField'
+import '../lyrics/lyrics.css'
 import { BatchTagEditorDialog } from './BatchTagEditor'
 import { CoverField, type ShownCover } from './CoverField'
 import { coverImageOf, showCover } from './coverInput'
@@ -28,7 +30,7 @@ export function TagEditor() {
   return <TagEditorDialog key={song.id} song={song} />
 }
 
-type Loaded = { initial: TagValues; cover: ShownCover } | { error: string }
+type Loaded = { initial: TagValues; cover: ShownCover; lyrics: string } | { error: string }
 
 /**
  * Edit-tags form: cover art, title, artist, album, album artist, track, disc, year and genre, read from the
@@ -38,13 +40,16 @@ type Loaded = { initial: TagValues; cover: ShownCover } | { error: string }
  * @requirement REQ-TAG-001
  * @requirement REQ-TAG-002
  * @requirement REQ-TAG-003
+ * @requirement REQ-LYR-003
  * @see docs/srs/06-tags.md
+ * @see docs/srs/08-lyrics.md
  */
 function TagEditorDialog({ song }: { song: SongRecord }) {
   // Kept from the first render: the song record changes when the save updates the library.
   const [original] = useState(song)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [values, setValues] = useState<TagValues | null>(null)
+  const [lyrics, setLyrics] = useState('')
   /** The new cover (null: removed); null itself while the cover is unchanged. */
   const [coverEdit, setCoverEdit] = useState<{ cover: ShownCover } | null>(null)
   const [coverProblem, setCoverProblem] = useState<string | null>(null)
@@ -65,11 +70,12 @@ function TagEditorDialog({ song }: { song: SongRecord }) {
   useEffect(() => {
     let current = true
     loadSongTags(original).then(
-      ({ props, cover }) => {
+      ({ props, cover, lyrics }) => {
         if (!current) return
         const initial = valuesOf(props)
-        setLoaded({ initial, cover: cover && showCover(cover, coverUrls.current) })
+        setLoaded({ initial, cover: cover && showCover(cover, coverUrls.current), lyrics })
         setValues(initial)
+        setLyrics(lyrics)
       },
       (err: unknown) => current && setLoaded({ error: `Couldn't read the tags: ${reasonOf(err)}.` }),
     )
@@ -95,6 +101,8 @@ function TagEditorDialog({ song }: { song: SongRecord }) {
     setProblems(found)
     if (Object.keys(found).length > 0) return
     const changes = changesOf(loaded.initial, values)
+    // REQ-LYR-003: the text as typed or pasted; only trailing whitespace is dropped.
+    if (lyrics.trimEnd() !== loaded.lyrics.trimEnd()) changes.lyrics = lyrics.trim() ? lyrics.trimEnd() : ''
     const cover = coverEdit ? (coverEdit.cover?.image ?? null) : undefined
     if (Object.keys(changes).length === 0 && cover === undefined) return closeTagEditor()
 
@@ -203,6 +211,7 @@ function TagEditorDialog({ song }: { song: SongRecord }) {
                     </div>
                   )
                 })}
+                <LyricsField value={lyrics} onChange={setLyrics} artist={values.artist} title={values.title} />
               </fieldset>
               {saveError && (
                 <p className="field-problem" role="alert">

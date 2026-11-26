@@ -1,7 +1,8 @@
 /**
- * The visualizer's audio path: the player's audio element → `MediaElementAudioSourceNode` → `AnalyserNode` →
- * speakers. The analyser only reads the sound and passes it on unchanged; volume, speed and pitch are applied by
- * the element before it (REQ-PLAY-001, REQ-PLAY-012).
+ * The app's audio path: the player's audio element → `MediaElementAudioSourceNode` → the sound chain (equalizer
+ * and effect, REQ-AUD-001, REQ-AUD-002) → `AnalyserNode` → speakers. The analyser only reads the sound and passes it
+ * on unchanged, so the visualizer shows what is heard; volume, speed and pitch are applied by the element before it
+ * (REQ-PLAY-001, REQ-PLAY-012).
  *
  * An element can be routed through Web Audio only once and never back, and from then on it is only heard while the
  * `AudioContext` runs. So the graph is built lazily, the first time the visualizer is wanted after a user gesture
@@ -10,12 +11,19 @@
  * context, in case the browser suspended it.
  *
  * @requirement REQ-UI-009
+ * @requirement REQ-AUD-001
+ * @requirement REQ-AUD-002
  * @see docs/srs/07-ui.md
+ * @see docs/srs/09-audio.md
  */
+
+import { createSoundChain, type SoundChain } from '../audio/soundChain'
 
 export interface VisualizerGraph {
   readonly context: AudioContext
   readonly analyser: AnalyserNode
+  /** The equalizer and effect, when the graph was built with them. */
+  readonly chain?: SoundChain
 }
 
 export interface AudioGraphDeps {
@@ -24,11 +32,14 @@ export interface AudioGraphDeps {
   hasUserActivation(): boolean
   /** How long to wait for a new context to start before giving up (and leaving the element alone). */
   startTimeoutMs?: number
+  /** Builds the nodes between the source and the analyser; none when left out. */
+  createChain?(context: AudioContext): SoundChain
 }
 
 const defaultDeps: AudioGraphDeps = {
   createContext: () => new AudioContext(),
   hasUserActivation: () => navigator.userActivation?.hasBeenActive ?? true,
+  createChain: createSoundChain,
 }
 
 /** Analyser settings: 2048 samples gives a smooth wave and 1024 frequency bins to group into bars. */
@@ -37,6 +48,15 @@ const SMOOTHING = 0.8
 
 const graphs = new WeakMap<HTMLMediaElement, VisualizerGraph>()
 const pending = new WeakMap<HTMLMediaElement, Promise<VisualizerGraph | null>>()
+
+type GraphListener = (audio: HTMLMediaElement, graph: VisualizerGraph) => void
+const graphListeners = new Set<GraphListener>()
+
+/** Calls `listener` whenever a graph is built (the sound settings apply themselves to it). */
+export function onGraphBuilt(listener: GraphListener): () => void {
+  graphListeners.add(listener)
+  return () => graphListeners.delete(listener)
+}
 
 /** The element's graph, if it has been built. */
 export function graphFor(audio: HTMLMediaElement): VisualizerGraph | undefined {
@@ -87,9 +107,16 @@ export function connectAnalyser(audio: HTMLMediaElement, deps: AudioGraphDeps = 
     const analyser = context.createAnalyser()
     analyser.fftSize = FFT_SIZE
     analyser.smoothingTimeConstant = SMOOTHING
-    source.connect(analyser)
+    const chain = deps.createChain?.(context)
+    if (chain) {
+      source.connect(chain.input)
+      chain.output.connect(analyser)
+    } else {
+      source.connect(analyser)
+    }
     analyser.connect(context.destination)
-    const graph = { context, analyser }
+    const graph = { context, analyser, chain }
+    graphListeners.forEach((listener) => listener(audio, graph))
     graphs.set(audio, graph)
     audio.addEventListener('play', () => resume(context))
     return graph

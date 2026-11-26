@@ -6,6 +6,7 @@ import { ensureWriteAccess } from '../../platform/permissions'
 import { showToast } from '../../ui/toastStore'
 import { replaceSong } from '../library/cleanup'
 import { libraryStore } from '../library/store'
+import { reloadLyrics } from '../lyrics/store'
 import { playerStore } from '../player/player'
 import { sourcesStore } from '../sources/store'
 import { songCount, sharedCoverOf, sharedValuesOf, type BatchResult, type SharedValues } from './batch'
@@ -136,6 +137,7 @@ async function writeAndIndex(song: SongRecord, changes: TagChanges, cover?: Cove
   await replaceSong(db, updated, newCover)
   libraryStore.getState().updateSong(updated)
   await playerStore.getState().reloadSong(song.id)
+  if (changes.lyrics !== undefined) reloadLyrics(song.id) // REQ-LYR-003
   return updated
 }
 

@@ -5,3 +5,10 @@
 @media (max-width: 640px) {
   .visualizer { display: none; }
 }
+
+/* REQ-UI-013: a strip along the bottom of the window, over the player bar (and the phone tab bar), that never takes
+   pointer events. Under the queue and lyrics panels (z-index 4). */
+.mood-visualizer {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; width: 100%; height: calc(var(--player-height) * 3);
+  pointer-events: none;
+}

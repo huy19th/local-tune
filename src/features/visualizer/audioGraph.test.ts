@@ -87,3 +87,19 @@ describe('REQ-UI-009: visualizer audio graph', () => {
     expect(ctx.state).toBe('running')
   })
 })
+
+describe('REQ-AUD-001, REQ-AUD-002: the sound chain in the graph', () => {
+  it('puts the equalizer and effect between the source and the analyser', async () => {
+    const audio = document.createElement('audio')
+    const { connections, asContext } = fakeContext()
+    const chain = { input: { name: 'chainIn' }, output: { name: 'chainOut', connect: vi.fn((to: { name: string }) => connections.push(`chainOut→${to.name}`)) } }
+    const built = vi.fn()
+    const { onGraphBuilt } = await import('./audioGraph')
+    const stop = onGraphBuilt(built)
+    const graph = await connectAnalyser(audio, { ...deps(asContext), createChain: () => chain as never })
+    stop()
+    expect(connections).toEqual(['source→chainIn', 'chainOut→analyser', 'analyser→destination'])
+    expect(graph?.chain).toBe(chain)
+    expect(built).toHaveBeenCalledWith(audio, graph)
+  })
+})

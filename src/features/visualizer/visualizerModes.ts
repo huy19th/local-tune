@@ -4,10 +4,11 @@ import { choicePreference } from '../../app/preferences'
  * The visualizer option and its drawing: frequency bars or a waveform, in one color.
  *
  * @requirement REQ-UI-009
+ * @requirement REQ-UI-013
  * @see docs/srs/07-ui.md
  */
 
-export const VISUALIZER_MODES = ['off', 'bars', 'wave'] as const
+export const VISUALIZER_MODES = ['off', 'bars', 'wave', 'mood'] as const
 export type VisualizerMode = (typeof VISUALIZER_MODES)[number]
 
 export const VISUALIZER = choicePreference('visualizer', VISUALIZER_MODES, 'off')

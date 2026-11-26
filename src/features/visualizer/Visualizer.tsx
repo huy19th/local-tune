@@ -63,7 +63,8 @@ export function Visualizer({ audio = audioElement, graphDeps }: VisualizerProps)
     }
   }, [enabled, audio, graphDeps])
 
-  const shown = enabled && !narrow
+  // Mood (REQ-UI-013) draws its own strip instead.
+  const shown = enabled && !narrow && mode !== 'mood'
   const animating = shown && playing && pageVisible && graph !== undefined
 
   useEffect(() => {

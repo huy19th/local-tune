@@ -28,6 +28,8 @@ export interface FileTags {
   props: PropertyMap
   /** The embedded cover (the front cover, else the first picture); null when there is none. */
   cover: CoverImage | null
+  /** The lyrics tag as written (LRC timestamps kept); '' when there is none (REQ-LYR-003). */
+  lyrics: string
 }
 
 /**
@@ -44,6 +46,7 @@ export function readFileTags(file: File): Promise<FileTags> {
     return {
       props: audioFile.properties(),
       cover: picture ? { mimeType: picture.mimeType, data: picture.data.slice() } : null,
+      lyrics: audioFile.getLyrics().find((l) => l.text.trim())?.text ?? '',
     }
   })
 }
@@ -61,7 +64,9 @@ const DURATION_TOLERANCE = 0.05
  *
  * @requirement REQ-TAG-002
  * @requirement REQ-TAG-003
+ * @requirement REQ-LYR-003
  * @see docs/srs/06-tags.md
+ * @see docs/srs/08-lyrics.md
  */
 export async function writeFileTags(
   handle: FileSystemFileHandle,
@@ -71,6 +76,8 @@ export async function writeFileTags(
 ): Promise<void> {
   const { edited, pictures } = await withAudioFile(file, (audioFile) => {
     audioFile.setProperties(withChanges(audioFile.properties(), changes))
+    // REQ-LYR-003: the text as-is, LRC included; an empty text removes the lyrics.
+    if (changes.lyrics !== undefined) audioFile.setLyrics(changes.lyrics ? [{ text: changes.lyrics }] : [])
     const pictures = cover === undefined ? undefined : withCover(audioFile.getPictures(), cover)
     if (pictures) audioFile.setPictures(pictures as Picture[])
     if (!audioFile.save()) throw new Error("the tags couldn't be written into the file")

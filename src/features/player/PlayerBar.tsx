@@ -18,6 +18,8 @@ import { formatDuration } from '../../ui/format'
 import { CheckIcon, CloseIcon, DragIcon, LoopIcon, MoonIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, SpeedIcon, VolumeIcon } from '../../ui/icons'
 import { PopupMenu } from '../../ui/Menu'
 import { FavoriteButton } from '../favorites/FavoriteButton'
+import { LyricsButton, LyricsPanel } from '../lyrics/LyricsPanel'
+import { MoodVisualizer } from '../visualizer/MoodVisualizer'
 import { Visualizer } from '../visualizer/Visualizer'
 import { libraryStore } from '../library/store'
 import { handlePlayerKey } from './keyboard'
@@ -43,8 +45,11 @@ const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: li
  * @requirement REQ-PLAY-013
  * @requirement REQ-FAV-001
  * @requirement REQ-UI-012
+ * @requirement REQ-LYR-001
+ * @requirement REQ-UI-013
  * @see docs/srs/03-playback.md
  * @see docs/srs/07-ui.md
+ * @see docs/srs/08-lyrics.md
  */
 export function PlayerBar() {
   const song = useCurrentSong()
@@ -104,6 +109,7 @@ export function PlayerBar() {
             <Visualizer />
             <SpeedControl />
             <SleepTimerControl />
+            <LyricsButton />
             <QueueButton />
             <VolumeControl />
           </div>
@@ -112,6 +118,9 @@ export function PlayerBar() {
 
       {sheetShown && <PlayerSheet song={song} onClose={() => setSheetOpen(false)} />}
       <QueuePanel open={queueOpen} />
+      <LyricsPanel />
+      {/* REQ-UI-013 */}
+      <MoodVisualizer />
     </footer>
   )
 }
@@ -319,6 +328,7 @@ function PlayerSheet({ song, onClose }: { song?: SongRecord; onClose: () => void
       <div className="sheet-extras">
         <SpeedControl />
         <SleepTimerControl />
+        <LyricsButton onToggle={onClose} />
         <QueueButton onToggle={onClose} />
       </div>
       <div className="sheet-volume">
@@ -353,23 +363,29 @@ function useCloseOnBack(open: boolean, close: () => void) {
  * Meter button, with the current speed in its tooltip and a menu of the speeds to choose from.
  *
  * @requirement REQ-PLAY-012
+ * @requirement REQ-AUD-002
  * @see docs/srs/03-playback.md
+ * @see docs/srs/09-audio.md
  */
 function SpeedControl() {
   const speed = usePlayer((s) => s.speed)
+  const override = usePlayer((s) => s.speedOverride)
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  // REQ-AUD-002: Slowed + reverb and Nightcore set the speed while they are on.
+  const label = override === null ? `Playback speed: ${speed}x` : `Playback speed: ${override}x, set by the sound effect`
 
   return (
     <>
       <button
         ref={buttonRef}
         type="button"
-        className={speed === 1 ? 'icon-button' : 'icon-button is-active'}
-        aria-label={`Playback speed: ${speed}x`}
+        className={(override ?? speed) === 1 ? 'icon-button' : 'icon-button is-active'}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        title={`Playback speed: ${speed}x`}
+        title={label}
+        disabled={override !== null}
         onClick={() => setOpen(!open)}
       >
         <SpeedIcon />

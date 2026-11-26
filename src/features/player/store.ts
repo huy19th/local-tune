@@ -9,6 +9,8 @@ export interface AudioLike {
   volume: number
   playbackRate: number
   defaultPlaybackRate: number
+  /** Whether a speed change keeps the pitch (REQ-AUD-002 turns it off). */
+  preservesPitch?: boolean
   readonly paused: boolean
   play(): Promise<void>
   pause(): void
@@ -46,6 +48,11 @@ export interface PlayerState {
   shuffle: boolean
   loop: LoopMode
   speed: number
+  /**
+   * The speed a sound effect sets instead of `speed`, with the pitch following it (REQ-AUD-002); null when none does.
+   * The user's own `speed` comes back when it is cleared.
+   */
+  speedOverride: number | null
   /** What the sleep timer was set to; null when it is off. */
   sleepTimer: SleepChoice | null
   /** Time left on a timed sleep timer. */
@@ -94,6 +101,8 @@ export interface PlayerState {
   cycleLoop(): void
   /** Applies at once and stays for every song (REQ-PLAY-012). */
   setSpeed(speed: number): void
+  /** Sets or clears the effect's speed (REQ-AUD-002). Not saved: the effect setting is. */
+  setSpeedOverride(rate: number | null): void
   /** Starts the sleep timer, replacing a running one, or turns it off with null (REQ-PLAY-013). */
   setSleepTimer(choice: SleepChoice | null): void
   /**
@@ -191,9 +200,13 @@ export function createPlayerStore(deps: PlayerDeps) {
     }
 
     // Loading a file resets the rate to the default rate, so the default keeps the speed for the next song.
-    const applySpeed = (speed: number) => {
-      audio.defaultPlaybackRate = speed
-      audio.playbackRate = speed
+    // An effect's speed (REQ-AUD-002) wins over the user's and lets the pitch follow it.
+    const applySpeed = () => {
+      const { speed, speedOverride } = get()
+      const rate = speedOverride ?? speed
+      if ('preservesPitch' in audio) audio.preservesPitch = speedOverride === null
+      audio.defaultPlaybackRate = rate
+      audio.playbackRate = rate
     }
 
     const saveQueue = () => {
@@ -319,6 +332,7 @@ export function createPlayerStore(deps: PlayerDeps) {
       shuffle: false,
       loop: 'off',
       speed: 1,
+      speedOverride: null,
       sleepTimer: null,
       sleepSecondsLeft: 0,
 
@@ -332,8 +346,8 @@ export function createPlayerStore(deps: PlayerDeps) {
         const loop = LOOP_MODES.find((mode) => mode === savedLoop) ?? 'off'
         // REQ-PLAY-012: the speed too; the audio element already starts at 1x.
         const speed = PLAYBACK_SPEEDS.find((s) => s === savedSpeed) ?? 1
-        if (speed !== 1) applySpeed(speed)
         set({ volume, shuffle: savedShuffle === true, loop, speed })
+        if (speed !== 1) applySpeed()
 
         // REQ-PLAY-009: the song comes back paused; its file is only opened when Play asks for its folder's access.
         const parsed = parseSession(savedSession)
@@ -578,9 +592,15 @@ export function createPlayerStore(deps: PlayerDeps) {
       },
 
       setSpeed(speed) {
-        applySpeed(speed)
         set({ speed })
+        applySpeed()
         void deps.settings.set('playbackRate', speed)
+      },
+
+      setSpeedOverride(rate) {
+        if (rate === get().speedOverride) return
+        set({ speedOverride: rate })
+        applySpeed()
       },
 
       setSleepTimer(choice) {

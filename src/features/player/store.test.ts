@@ -18,6 +18,7 @@ function fakeAudio() {
     volume: 1,
     playbackRate: 1,
     defaultPlaybackRate: 1,
+    preservesPitch: true,
     paused: true,
     /** When set, the next play() rejects with it. */
     playError: null as Error | null,
@@ -1381,5 +1382,29 @@ describe('REQ-PLAY-009: resume the previous listening session', () => {
     first.audio.emit('ended')
     const { store } = await reopen(first.settings)
     expect(store.getState()).toMatchObject({ queue: ['a', 'b'], index: 1, status: 'paused', currentTime: 0 })
+  })
+})
+
+describe('REQ-AUD-002: speed set by a sound effect', () => {
+  it("replaces the user's speed, lets the pitch follow it, and gives the user's speed back when cleared", async () => {
+    const { store, audio, settings } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    store.getState().setSpeed(1.5)
+    store.getState().setSpeedOverride(0.8)
+    expect(audio).toMatchObject({ playbackRate: 0.8, defaultPlaybackRate: 0.8, preservesPitch: false })
+    expect(store.getState()).toMatchObject({ speed: 1.5, speedOverride: 0.8 })
+
+    // The user's speed changes underneath, but the effect still sets what is heard; nothing is saved for the effect.
+    store.getState().setSpeed(2)
+    expect(audio.playbackRate).toBe(0.8)
+    expect(settings.get('playbackRate')).toBe(2)
+
+    store.getState().next()
+    await flush()
+    expect(audio.playbackRate).toBe(0.8)
+
+    store.getState().setSpeedOverride(null)
+    expect(audio).toMatchObject({ playbackRate: 2, preservesPitch: true })
   })
 })

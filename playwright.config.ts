@@ -63,6 +63,29 @@ export default defineConfig({
       },
       testMatch: /(player|media-session)\.spec\.ts/,
     },
+    // And with the equalizer, an effect and the Mood strip on (REQ-AUD-001, REQ-AUD-002, REQ-UI-013): the sound
+    // goes through the whole chain, and the strip lies over the player bar the tests click.
+    {
+      name: 'chromium-sound',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: {
+          cookies: [],
+          origins: [
+            {
+              origin: `http://localhost:${PORT}`,
+              localStorage: [
+                { name: 'local-tune:equalizer', value: 'true' },
+                { name: 'local-tune:equalizer-settings', value: '-5,5,4,3,1,-1,-1,1,3,4,5' },
+                { name: 'local-tune:effect', value: 'reverb' },
+                { name: 'local-tune:visualizer', value: 'mood' },
+              ],
+            },
+          ],
+        },
+      },
+      testMatch: /(player|media-session)\.spec\.ts/,
+    },
     // Service worker, install and offline tests run against the production build (REQ-UI-011).
     {
       name: 'chromium-build',

@@ -6,6 +6,8 @@ import { startDisplayPreferences } from './app/display'
 import { followThemePreference } from './app/theme'
 import { playerStore } from './features/player/player'
 import { registerServiceWorker } from './platform/serviceWorker'
+import { startLyrics } from './features/lyrics/store'
+import { startSound } from './features/audio/sound'
 import './ui/styles.css'
 import './ui/display.css' // REQ-UI-006, after styles.css so it overrides it
 import './features/accent/coverAccent.css'
@@ -16,6 +18,8 @@ import './ui/mobile.css' // REQ-UI-012, last: phone layout overrides
 void playerStore.getState().init()
 followThemePreference() // REQ-UI-005; index.html applies it before the first paint
 startCoverAccent() // REQ-UI-007
+startLyrics() // REQ-LYR-001
+startSound() // REQ-AUD-001, REQ-AUD-002
 registerServiceWorker({ registerSW }) // REQ-UI-011; a no-op on the dev server
 startDisplayPreferences() // REQ-UI-006; before the app renders, see display.ts
 
