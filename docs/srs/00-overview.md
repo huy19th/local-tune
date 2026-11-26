@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-11-07
+**Last updated:** 2026-11-26
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -81,6 +81,17 @@ before writing code.
 * [x] Visualizer — `REQ-UI-009`
 * [x] Install as an app and work offline (PWA) — `REQ-UI-011`
 * [x] Mobile layout with a bottom tab bar — `REQ-UI-012`
+* [x] Mood visualizer — `REQ-UI-013`
+
+### Lyrics
+* [x] Lyrics
+  * [x] Show a song's lyrics (tag or `.lrc` file) — `REQ-LYR-001`
+  * [x] Highlight the current line of timed lyrics — `REQ-LYR-002`
+  * [x] Edit a song's lyrics (paste LRC, links to external tools) — `REQ-LYR-003`
+
+### Audio processing
+* [x] Equalizer (bass, treble…) — `REQ-AUD-001`
+* [x] Sound effects (lo-fi, reverb…) — `REQ-AUD-002`
 
 ### Quality — see [`nfr.md`](./nfr.md)
 * [ ] Browser compatibility & unsupported-browser message — `REQ-NFR-001`
@@ -96,7 +107,8 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
 - Native mobile or desktop apps (browser only)
 - Firefox and Safari support (decided 2026-10-11; Chromium-only for now)
 - Audio formats other than mp3, m4a, wav, flac (e.g. ogg, opus, wma)
-- Transcoding, audio effects / equalizer
+- Transcoding
+- Fetching lyrics online, creating or adjusting lyrics timings, writing `.lrc` files
 - Interface languages other than English (decided 2026-11-07; `REQ-UI-010` was withdrawn and its number is not reused)
 - Drag-and-drop reordering on touch screens (decided 2026-11-07, `REQ-UI-012`)
 
@@ -130,6 +142,7 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
    `REQ-PL-004`, `REQ-PL-005`, `REQ-UI-004` to `REQ-UI-009`, `REQ-UI-011`, `REQ-UI-012`. Decisions: no interface languages
    (`REQ-UI-010` withdrawn); skins cover the whole app (`REQ-UI-008`); no touch drag-and-drop (`REQ-UI-012`); the app keeps a
    single music folder, so m3u paths share one root (`REQ-SRC-007`, `REQ-PL-004`).
+10. ~~**New Drafts of 2026-11-25**~~ **Approved 2026-11-25 (user):** `REQ-LYR-001`–`003`, `REQ-AUD-001`–`002`, `REQ-UI-013`; tested 2026-11-26.
 
 ## Modules
 
@@ -142,6 +155,8 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
 | Playlists | `05-playlists.md` | `REQ-PL-*` | active |
 | Tag Editor | `06-tags.md` | `REQ-TAG-*` | active |
 | App Shell & UI | `07-ui.md` | `REQ-UI-*` | active |
+| Lyrics | `08-lyrics.md` | `REQ-LYR-*` | active |
+| Audio Processing | `09-audio.md` | `REQ-AUD-*` | active |
 
 A `planned` module has no file yet — create it from the module template when writing its first requirement.
 
