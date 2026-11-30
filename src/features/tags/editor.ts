@@ -124,7 +124,18 @@ export async function saveSongTags(song: SongRecord, changes: TagChanges, cover?
 /** Writes the changes into the song's file and indexes the file as written. Write access must be granted. */
 async function writeAndIndex(song: SongRecord, changes: TagChanges, cover?: CoverImage | null): Promise<SongRecord> {
   const { handle } = await fileHandleOf(song)
-  await writeFileTags(handle, await handle.getFile(), changes, cover)
+  // REQ-TAG-002: a song that is playing lets go of its file just for the write, then carries on where it was.
+  // A check that fails before the write leaves the song playing untouched.
+  const player = playerStore.getState()
+  let writing = false
+  try {
+    await writeFileTags(handle, await handle.getFile(), changes, cover, () => {
+      writing = true
+      player.releaseSong(song.id)
+    })
+  } finally {
+    if (writing) await player.reloadSong(song.id)
+  }
 
   // Index the file as written: the scanner's own reading, with the new size and date, so a rescan skips it.
   const { readSong } = await import('../library/scanner')
@@ -136,7 +147,6 @@ async function writeAndIndex(song: SongRecord, changes: TagChanges, cover?: Cove
   })
   await replaceSong(db, updated, newCover)
   libraryStore.getState().updateSong(updated)
-  await playerStore.getState().reloadSong(song.id)
   if (changes.lyrics !== undefined) reloadLyrics(song.id) // REQ-LYR-003
   return updated
 }

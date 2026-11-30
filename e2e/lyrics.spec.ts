@@ -134,9 +134,15 @@ test.describe('REQ-LYR-003: edit a song’s lyrics', () => {
       await expect(lrclib).toHaveAttribute('target', '_blank')
       await expect(editor(page).getByRole('link', { name: 'SpotScribe' })).toHaveAttribute('href', 'https://spotscribe.io/spotify-transcript-generator')
 
+      const before = await currentTime(page)
       await editor(page).getByRole('button', { name: 'Save' }).click()
       await expect(editor(page)).toBeHidden()
       await expect(panel(page).getByTestId('lyrics-timed').getByRole('listitem')).toHaveText(['Hello', 'World'])
+      // REQ-TAG-002: the song being played let go of its file for the write, and carried on from where it was.
+      await expect(player(page).getByRole('alert')).toHaveCount(0)
+      await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible()
+      await expect.poll(() => page.evaluate(() => !document.querySelector('audio')!.paused)).toBe(true)
+      expect(await currentTime(page)).toBeGreaterThanOrEqual(before)
 
       const { native, common } = await parseBuffer(await readOpfsFile(page, path), { path })
       const raw = Object.values(native).flat().find((t) => ['USLT', 'LYRICS', '©lyr'].includes(t.id))?.value

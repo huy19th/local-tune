@@ -73,6 +73,8 @@ export async function writeFileTags(
   file: File,
   changes: TagChanges,
   cover?: CoverImage | null,
+  /** Called right before the file on disk is replaced, e.g. to stop playing it (Windows can't replace a file in use). */
+  beforeWrite: () => void = () => {},
 ): Promise<void> {
   const { edited, pictures } = await withAudioFile(file, (audioFile) => {
     audioFile.setProperties(withChanges(audioFile.properties(), changes))
@@ -99,6 +101,7 @@ export async function writeFileTags(
     throw new Error("the cover art didn't read back as written, so the original was kept")
   }
 
+  beforeWrite()
   const writable = await handle.createWritable()
   try {
     await writable.write(edited as Uint8Array<ArrayBuffer>)

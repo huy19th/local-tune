@@ -106,6 +106,12 @@ export interface PlayerState {
   /** Starts the sleep timer, replacing a running one, or turns it off with null (REQ-PLAY-013). */
   setSleepTimer(choice: SleepChoice | null): void
   /**
+   * Lets go of the song's file if it is the current one, so it can be rewritten (REQ-TAG-002): on Windows a file
+   * that is being played can't be replaced. The song stays current with its position and play state; call
+   * `reloadSong()` once the file is written (or the write failed) to carry on.
+   */
+  releaseSong(songId: string): void
+  /**
    * Opens the song's file again if it is the current one, keeping the position and play state — after its
    * file was rewritten (REQ-TAG-001), the loaded copy can't be read any more.
    */
@@ -168,7 +174,9 @@ function shuffledOrder(length: number, first: number, random: () => number): num
  * @requirement REQ-PLAY-012
  * @requirement REQ-PLAY-013
  * @requirement REQ-TAG-001
+ * @requirement REQ-TAG-002
  * @see docs/srs/03-playback.md
+ * @see docs/srs/06-tags.md
  */
 export function createPlayerStore(deps: PlayerDeps) {
   return createStore<PlayerState>()((set, get, api) => {
@@ -191,6 +199,8 @@ export function createPlayerStore(deps: PlayerDeps) {
     /** When a timed sleep timer runs out, by the clock: timers stop while the computer sleeps. */
     let sleepEndsAt = 0
     let sleepTick: ReturnType<typeof setInterval> | undefined
+    /** The song whose file was let go for a tag write, and where it was (REQ-TAG-002); null otherwise. */
+    let released: { songId: string; position: number } | null = null
 
     // With nothing queued this writes nothing, so a session that wasn't resumed stays saved (REQ-PLAY-009).
     const savePosition = () => {
@@ -289,6 +299,7 @@ export function createPlayerStore(deps: PlayerDeps) {
       const token = ++loadToken
       const songId = get().queue[index]
       if (songId === undefined) return
+      released = null // another song was chosen while a file was being written
       stale = false
       pendingStart = position > 0 ? position : null
       set({ index, status: 'loading', currentTime: position, duration: 0 })
@@ -405,12 +416,14 @@ export function createPlayerStore(deps: PlayerDeps) {
         })
         // Decoding errors surface here rather than from play().
         audio.addEventListener('error', () => {
+          if (released) return // emptied on purpose, see releaseSong()
           if (get().status === 'playing' || get().status === 'loading') {
             fail(get().index, loadToken, new DOMException('Could not decode the file', 'NotSupportedError'))
           }
         })
         // Keep in sync when something else pauses or resumes (e.g. media keys).
         audio.addEventListener('pause', () => {
+          if (released) return // the song carries on once its file is written
           if (get().status === 'playing') set({ status: 'paused' })
           savePosition()
         })
@@ -510,6 +523,11 @@ export function createPlayerStore(deps: PlayerDeps) {
       togglePlay() {
         const { status, index } = get()
         if (index < 0) return
+        if (released) {
+          // The file is being written: only the state changes; reloadSong() plays or not accordingly.
+          if (status === 'playing' || status === 'paused') set({ status: status === 'playing' ? 'paused' : 'playing' })
+          return
+        }
         if (status === 'playing') {
           audio.pause()
           set({ status: 'paused' })
@@ -615,12 +633,25 @@ export function createPlayerStore(deps: PlayerDeps) {
         sleepTick = setInterval(tickSleepTimer, 1000)
       },
 
+      releaseSong(songId) {
+        const { queue, index, status } = get()
+        if (index < 0 || queue[index] !== songId || !objectUrl || stale || (status !== 'playing' && status !== 'paused')) return
+        loadToken++
+        released = { songId, position: audio.currentTime }
+        audio.pause()
+        audio.src = ''
+        deps.urls.revoke(objectUrl)
+        objectUrl = null
+      },
+
       async reloadSong(songId) {
+        const held = released?.songId === songId ? released : null
+        released = null
         const { queue, index, status } = get()
         // Not while a load runs: that one reads the new file anyway.
-        if (index < 0 || queue[index] !== songId || !audio.src || stale || (status !== 'playing' && status !== 'paused')) return
+        if (index < 0 || queue[index] !== songId || (!held && !audio.src) || stale || (status !== 'playing' && status !== 'paused')) return
         const token = ++loadToken
-        const position = audio.currentTime
+        const position = held ? held.position : audio.currentTime
         let file: File
         try {
           file = await deps.loadFile(songId)
@@ -632,7 +663,7 @@ export function createPlayerStore(deps: PlayerDeps) {
         objectUrl = deps.urls.create(file)
         audio.src = objectUrl
         audio.currentTime = position
-        if (status !== 'playing') return
+        if (get().status !== 'playing') return
         try {
           await audio.play()
         } catch (err) {

@@ -1408,3 +1408,42 @@ describe('REQ-AUD-002: speed set by a sound effect', () => {
     expect(audio).toMatchObject({ playbackRate: 2, preservesPitch: true })
   })
 })
+
+describe('REQ-TAG-002: let go of a playing song’s file while it is rewritten', () => {
+  it('lets go of the file, stays current, then carries on from the same position', async () => {
+    const { store, audio, log } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    audio.currentTime = 42
+    store.getState().releaseSong('a')
+    expect(audio.src).toBe('')
+    expect(audio.paused).toBe(true)
+    expect(log.revoked).toEqual([log.created[0]])
+    // Emptying the element fires error and pause events: neither is a failure nor a pause by the user.
+    audio.emit('error')
+    audio.emit('pause')
+    expect(store.getState()).toMatchObject({ index: 0, status: 'playing', error: null })
+
+    await store.getState().reloadSong('a')
+    expect(audio.src).toBe(log.created[1])
+    expect(audio.currentTime).toBe(42)
+    expect(audio.paused).toBe(false)
+    expect(store.getState().status).toBe('playing')
+  })
+
+  it('keeps a pause made meanwhile, and leaves other songs alone', async () => {
+    const { store, audio, log } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0)
+    store.getState().releaseSong('b')
+    expect(audio.src).toBe(log.created[0])
+
+    store.getState().releaseSong('a')
+    store.getState().togglePlay()
+    expect(store.getState().status).toBe('paused')
+    await store.getState().reloadSong('a')
+    expect(audio.src).toBe(log.created[1])
+    expect(audio.paused).toBe(true)
+    expect(store.getState().status).toBe('paused')
+  })
+})

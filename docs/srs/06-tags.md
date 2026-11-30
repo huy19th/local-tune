@@ -37,8 +37,8 @@ A scan running at the same moment could still write the file's old tags back to 
 ### REQ-TAG-002: Safe write-back of tags
 
 **Status:** Tested
-**Implementation:** `src/features/tags/tagFile.ts → writeFileTags()`, `src/features/tags/form.ts → withChanges(), mismatchOf(), EDITABLE_FORMATS`, `src/platform/fs.ts → getFileHandleAt()`, `src/features/tags/TagEditor.tsx → TagEditor`
-**Tests:** `src/features/tags/form.test.ts`, `e2e/tags.spec.ts`, `e2e/spike-tag-write.spec.ts`
+**Implementation:** `src/features/tags/tagFile.ts → writeFileTags()`, `src/features/tags/form.ts → withChanges(), mismatchOf(), EDITABLE_FORMATS`, `src/platform/fs.ts → getFileHandleAt()`, `src/features/tags/TagEditor.tsx → TagEditor`, `src/features/tags/editor.ts → writeAndIndex()`, `src/features/player/store.ts → releaseSong(), reloadSong()`
+**Tests:** `src/features/tags/form.test.ts`, `src/features/player/store.test.ts`, `e2e/tags.spec.ts`, `e2e/spike-tag-write.spec.ts`, `e2e/lyrics.spec.ts`
 
 **As a** listener
 **I want** tag editing to never damage my music files
@@ -48,6 +48,7 @@ A scan running at the same moment could still write the file's old tags back to 
 - [x] Tags are written in the file's own format: ID3v2 (mp3), MP4 atoms (m4a), Vorbis comments (flac).
 - [x] Audio data is unchanged: after saving, the song still plays and has the same duration.
 - [x] Tags the form doesn't show (e.g. lyrics, comments, cover art, ReplayGain) are kept.
+- [x] The song that is playing can be edited: the player lets go of its file just for the write, then carries on from the same position (or stays paused).
 - [x] Writing uses `createWritable()`, which writes to a temporary file and only replaces the original on `close()`, so a failed or interrupted write leaves the original file intact.
 - [x] For formats where editing isn't supported, the form is read-only and explains why.
 
@@ -58,7 +59,7 @@ duration (±0.05 s), and every changed tag reads back as written with `music-met
 and the user sees why. The file's tags are edited as taglib's property map and written back whole: a removed tag is
 left out of the map, because `applyTags()` writes an empty value or a 0 as an empty frame or "0" (found while testing).
 mp3 files are saved as ID3v2.4 with an ID3v1 tag (spike S2). The E2E tests compare tags with `music-metadata` and the
-audio packets' MD5 with ffmpeg, for mp3, m4a and flac. Writer: `taglib-wasm`, chosen in spike S2 — results and per-format quirks in `docs/implementation-plan.md` §8; the spike test `e2e/spike-tag-write.spec.ts` is the starting point for this requirement's tests.
+audio packets' MD5 with ffmpeg, for mp3, m4a and flac. Writer: `taglib-wasm`, chosen in spike S2 — results and per-format quirks in `docs/implementation-plan.md` §8; the spike test `e2e/spike-tag-write.spec.ts` is the starting point for this requirement's tests. *Fixed 2026-11-30:* saving the song that was playing failed on Windows ("…the state had changed since it was read from disk"), as a file in use can't be replaced; the player now lets go of it during the write (`releaseSong()`).
 
 ---
 
