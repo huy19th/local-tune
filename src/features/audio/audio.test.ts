@@ -123,3 +123,14 @@ describe('REQ-AUD-001, REQ-AUD-002: the sound chain', () => {
     expect(connections).toHaveLength(base)
   })
 })
+
+describe('REQ-AUD-003: the Sound button', () => {
+  it('says what is on', async () => {
+    const { soundSummary, EFFECT_AMOUNT_HINTS, EFFECTS } = await import('./effects')
+    expect(soundSummary(false, 'Rock', 'off')).toBe('Sound: off')
+    expect(soundSummary(true, 'Rock', 'off')).toBe('Sound: Rock')
+    expect(soundSummary(true, 'Custom', 'reverb')).toBe('Sound: Custom, Reverb')
+    expect(soundSummary(false, 'Flat', '8d')).toBe('Sound: 8D')
+    for (const effect of EFFECTS) if (effect !== 'off') expect(EFFECT_AMOUNT_HINTS[effect]).toMatch(/^Amount: /)
+  })
+})

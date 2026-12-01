@@ -183,9 +183,13 @@ test.describe('REQ-UI-009: visualizer', () => {
     await chooseVisualizer(page, 'Bars')
     await playSunrise(page)
     await expect(visualizer(page)).toBeVisible()
-    await page.setViewportSize({ width: 640, height: 720 })
+    await page.setViewportSize({ width: 900, height: 720 })
     await expect(visualizer(page)).toHaveCount(0)
-    await page.setViewportSize({ width: 641, height: 720 })
+    await page.setViewportSize({ width: 901, height: 720 })
     await expect(visualizer(page)).toBeVisible()
+    // Every control in the player bar keeps its full size next to it (REQ-AUD-003 added the Sound button).
+    for (const button of await player(page).locator('.player-extras > button').all()) {
+      expect((await button.boundingBox())!.width).toBeGreaterThanOrEqual(33)
+    }
   })
 })

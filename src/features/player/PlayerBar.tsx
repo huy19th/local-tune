@@ -18,6 +18,7 @@ import { formatDuration } from '../../ui/format'
 import { CheckIcon, CloseIcon, DragIcon, LoopIcon, MoonIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, SpeedIcon, VolumeIcon } from '../../ui/icons'
 import { PopupMenu } from '../../ui/Menu'
 import { FavoriteButton } from '../favorites/FavoriteButton'
+import { SoundButton } from '../audio/SoundButton'
 import { LyricsButton, LyricsPanel } from '../lyrics/LyricsPanel'
 import { MoodVisualizer } from '../visualizer/MoodVisualizer'
 import { Visualizer } from '../visualizer/Visualizer'
@@ -47,6 +48,7 @@ const LOOP_LABELS: Record<LoopMode, string> = { off: 'Loop: off', all: 'Loop: li
  * @requirement REQ-UI-012
  * @requirement REQ-LYR-001
  * @requirement REQ-UI-013
+ * @requirement REQ-AUD-003
  * @see docs/srs/03-playback.md
  * @see docs/srs/07-ui.md
  * @see docs/srs/08-lyrics.md
@@ -109,6 +111,7 @@ export function PlayerBar() {
             <Visualizer />
             <SpeedControl />
             <SleepTimerControl />
+            <SoundButton />
             <LyricsButton />
             <QueueButton />
             <VolumeControl />
@@ -328,6 +331,7 @@ function PlayerSheet({ song, onClose }: { song?: SongRecord; onClose: () => void
       <div className="sheet-extras">
         <SpeedControl />
         <SleepTimerControl />
+        <SoundButton />
         <LyricsButton onToggle={onClose} />
         <QueueButton onToggle={onClose} />
       </div>

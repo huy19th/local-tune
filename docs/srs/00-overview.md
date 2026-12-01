@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-11-26
+**Last updated:** 2026-12-01
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -92,6 +92,7 @@ before writing code.
 ### Audio processing
 * [x] Equalizer (bass, treble…) — `REQ-AUD-001`
 * [x] Sound effects (lo-fi, reverb…) — `REQ-AUD-002`
+* [x] Sound button in the player bar — `REQ-AUD-003`
 
 ### Quality — see [`nfr.md`](./nfr.md)
 * [ ] Browser compatibility & unsupported-browser message — `REQ-NFR-001`

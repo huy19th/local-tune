@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test'
 import { addFixtureLibrary, nav, nowPlaying, player, slowDown } from './helpers/setup'
 import { contextCount, eqFilters, loudness, recordWebAudio } from './helpers/webAudio'
 
-/** REQ-AUD-001, REQ-AUD-002: Settings → Sound. */
+/** REQ-AUD-001, REQ-AUD-002, REQ-AUD-003: the sound settings, in the popup of the player bar's Sound button. */
 
-const sound = (page: Page) => page.getByRole('region', { name: 'Sound' })
+const soundButton = (page: Page) => player(page).getByRole('button', { name: /^Sound:/ })
+const sound = (page: Page) => page.getByRole('dialog', { name: 'Sound' })
 const eqSwitch = (page: Page) => page.getByRole('switch', { name: 'Equalizer' })
 const eqGroup = (page: Page) => page.getByRole('group', { name: 'Equalizer settings' })
 const effects = (page: Page) => page.getByRole('radiogroup', { name: 'Effect' })
@@ -14,8 +15,9 @@ const audioState = (page: Page) =>
     return { paused: a.paused, rate: a.playbackRate, preservesPitch: a.preservesPitch, time: a.currentTime }
   })
 
+/** Opens the Sound popup, unless it is open already. */
 async function openSettings(page: Page) {
-  await nav(page).getByRole('button', { name: 'Settings', exact: true }).click()
+  if ((await soundButton(page).getAttribute('aria-expanded')) !== 'true') await soundButton(page).click()
   await expect(sound(page)).toBeVisible()
 }
 
@@ -154,5 +156,71 @@ test.describe('REQ-AUD-002: sound effects', () => {
     await playSunrise(page)
     await expect.poll(async () => (await eqFilters(page))[4]?.gain).toBe(3)
     await expect.poll(() => loudness(page)).toBeGreaterThan(0.005)
+  })
+})
+
+test.describe('REQ-AUD-003: Sound button in the player bar', () => {
+  test('is the only place for the sound settings, and says what is on', async ({ page }) => {
+    await nav(page).getByRole('button', { name: 'Settings', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Sound' })).toHaveCount(0)
+
+    await expect(soundButton(page)).toHaveAccessibleName('Sound: off')
+    await expect(soundButton(page)).not.toHaveClass(/is-active/)
+    await openSettings(page)
+    await expect(eqSwitch(page)).toBeFocused()
+    await eqSwitch(page).click()
+    await eqGroup(page).getByLabel('Preset').selectOption('Rock')
+    await effects(page).getByText('Reverb', { exact: true }).click()
+    await expect(soundButton(page)).toHaveAccessibleName('Sound: Rock, Reverb')
+    await expect(soundButton(page)).toHaveAttribute('title', 'Sound: Rock, Reverb')
+    await expect(soundButton(page)).toHaveClass(/is-active/)
+  })
+
+  test('explains the Amount slider for the chosen effect', async ({ page }) => {
+    await openSettings(page)
+    await effects(page).getByText('Lo-fi', { exact: true }).click()
+    await expect(page.getByRole('slider', { name: 'Amount' })).toHaveAccessibleDescription('Amount: how much crackle, muffle and wobble.')
+    await effects(page).getByText('Nightcore', { exact: true }).click()
+    await expect(sound(page)).toContainText('Amount: how much faster and higher, up to 1.25x.')
+  })
+
+  test('closes with Escape (back to the button) or a click outside', async ({ page }) => {
+    await openSettings(page)
+    await page.keyboard.press('Escape')
+    await expect(sound(page)).toBeHidden()
+    await expect(soundButton(page)).toBeFocused()
+
+    await openSettings(page)
+    await page.getByRole('heading', { level: 1 }).click()
+    await expect(sound(page)).toBeHidden()
+  })
+
+  test('arrow keys on its sliders don’t seek or change the volume', async ({ page }) => {
+    await playSunrise(page)
+    await openSettings(page)
+    await effects(page).getByText('Reverb', { exact: true }).click()
+    const before = await page.evaluate(() => document.querySelector('audio')!.volume)
+    await page.getByRole('slider', { name: 'Amount' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('slider', { name: 'Amount' })).toHaveValue('65')
+    expect(await page.evaluate(() => document.querySelector('audio')!.volume)).toBe(before)
+  })
+
+  test('on phones it is in the player sheet and opens full width', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator('.tab-bar').getByRole('button', { name: 'Songs' }).click()
+    await page.getByRole('button', { name: 'Play Sunrise' }).click()
+    await player(page).getByRole('button', { name: 'Open player' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Now playing' })
+    await sheet.getByRole('button', { name: /^Sound:/ }).click()
+    const popup = sheet.getByRole('dialog', { name: 'Sound' })
+    await expect(popup).toBeVisible()
+    const box = (await popup.boundingBox())!
+    expect(box.x).toBeCloseTo(8, 0)
+    expect(box.width).toBeCloseTo(390 - 16, 0)
+    // Escape closes the popup, not the sheet.
+    await page.keyboard.press('Escape')
+    await expect(popup).toBeHidden()
+    await expect(sheet).toBeVisible()
   })
 })

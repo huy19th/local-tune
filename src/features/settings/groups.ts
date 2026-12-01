@@ -5,8 +5,6 @@ import { TextSizeOption } from './options/TextSizeOption'
 import { AccentFromCoverOption } from './options/AccentFromCoverOption'
 import { SkinOption } from './options/SkinOption'
 import { VisualizerOption } from './options/VisualizerOption'
-import { EqualizerOption } from './options/EqualizerOption'
-import { EffectOption } from './options/EffectOption'
 
 /**
  * The groups of the Settings page and the options in each, in display order. To add an option, write it as its
@@ -14,10 +12,7 @@ import { EffectOption } from './options/EffectOption'
  * its value with `usePreference()` from `src/app/preferences.ts`), then import it here and list it in its group.
  *
  * @requirement REQ-UI-004
- * @requirement REQ-AUD-001
- * @requirement REQ-AUD-002
  * @see docs/srs/07-ui.md
- * @see docs/srs/09-audio.md
  */
 
 export interface SettingsGroup {
@@ -39,14 +34,6 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       AccentFromCoverOption, // REQ-UI-007
       SkinOption, // REQ-UI-008
       VisualizerOption, // REQ-UI-009
-    ],
-  },
-  {
-    id: 'sound',
-    title: 'Sound',
-    options: [
-      EqualizerOption, // REQ-AUD-001
-      EffectOption, // REQ-AUD-002
     ],
   },
 ]

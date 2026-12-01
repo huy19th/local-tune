@@ -31,6 +31,23 @@ export const EFFECT_HINTS: Record<Effect, string> = {
   karaoke: 'Makes the voice quieter. Only works on stereo songs with the vocals in the center.',
 }
 
+/** What the Amount slider changes, per effect (REQ-AUD-003). */
+export const EFFECT_AMOUNT_HINTS: Record<Effect, string> = {
+  off: '',
+  lofi: 'Amount: how much crackle, muffle and wobble.',
+  reverb: 'Amount: how much of the room you hear.',
+  slowed: 'Amount: how much slower and deeper, down to 0.8x, and how much reverb.',
+  nightcore: 'Amount: how much faster and higher, up to 1.25x.',
+  '8d': 'Amount: how far the sound moves from side to side.',
+  karaoke: 'Amount: how much quieter the voice gets.',
+}
+
+/** What the Sound button's tooltip says, e.g. "Sound: Rock, Reverb" or "Sound: off" (REQ-AUD-003). */
+export function soundSummary(eqOn: boolean, preset: string, effect: Effect): string {
+  const parts = [eqOn ? preset : null, effect === 'off' ? null : EFFECT_LABELS[effect]].filter(Boolean)
+  return `Sound: ${parts.length > 0 ? parts.join(', ') : 'off'}`
+}
+
 export const EFFECT = choicePreference('effect', EFFECTS, 'off')
 
 export const DEFAULT_AMOUNT = 60

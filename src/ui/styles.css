@@ -108,7 +108,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   scrollbar-color: var(--border) var(--bg);
 }
 .player-bar {
-  grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) max-content;
   align-items: center; gap: 16px; height: var(--player-height); padding: 0 20px;
   border-top: 1px solid var(--border); background: var(--surface);
 }
@@ -121,7 +121,9 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .seek { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; }
 .seek input { flex: 1; }
 .time { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: center; }
+/* As wide as its controls, which never shrink (REQ-AUD-003 added a button); the song and transport take the rest. */
 .player-extras { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: var(--muted); }
+.player-extras > * { flex: none; }
 .player-extras input { width: 110px; }
 input[type='range'] { accent-color: var(--accent); }
 
@@ -410,8 +412,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 
+/* Narrow windows: no volume slider (the keys still set it, REQ-PLAY-011), so no volume icon either; tighter
+   spacing, so the transport keeps its room next to the extras (REQ-AUD-003). */
 @media (max-width: 900px) {
-  .player-extras input { display: none; }
+  .player-extras input, .player-extras > svg { display: none; }
+  .player-bar { gap: 8px; padding: 0 12px; }
+  .player-extras { gap: 2px; }
 }
 
 .unsupported { max-width: 560px; margin: 15vh auto; padding: 0 16px; line-height: 1.5; }

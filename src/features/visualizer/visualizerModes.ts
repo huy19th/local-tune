@@ -14,8 +14,8 @@ export type VisualizerMode = (typeof VISUALIZER_MODES)[number]
 export const VISUALIZER = choicePreference('visualizer', VISUALIZER_MODES, 'off')
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
-/** Narrow windows have no room for it (same breakpoint as the narrow layouts in styles.css). */
-export const VISUALIZER_HIDDEN_QUERY = '(max-width: 640px)'
+/** Windows of 900px and less have no room for it: the player bar's controls need it (REQ-AUD-003 added one). */
+export const VISUALIZER_HIDDEN_QUERY = '(max-width: 900px)'
 
 /** The part of a 2D canvas context the drawing uses. */
 export type Canvas2D = Pick<CanvasRenderingContext2D, 'clearRect' | 'fillRect' | 'beginPath' | 'moveTo' | 'lineTo' | 'stroke'> & {
