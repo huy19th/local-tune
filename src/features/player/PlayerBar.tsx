@@ -8,18 +8,23 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { useStore } from 'zustand'
 import { useIsPhone } from '../../app/phone'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { Dialog } from '../../ui/Dialog'
 import { formatDuration } from '../../ui/format'
-import { CheckIcon, CloseIcon, DragIcon, LoopIcon, MoonIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon, QueueIcon, ShuffleIcon, SpeedIcon, VolumeIcon } from '../../ui/icons'
+import { CheckIcon, CloseIcon, DragIcon, LoopIcon, MoonIcon, NextIcon, PauseIcon, PlayIcon, PlayNextIcon, PreviousIcon, QueueIcon, ShuffleIcon, SpeedIcon, VolumeIcon } from '../../ui/icons'
+import { contextMenuPoint, type MenuPoint } from '../../ui/contextMenu'
 import { PopupMenu } from '../../ui/Menu'
+import { showToast } from '../../ui/toastStore'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { SoundButton } from '../audio/SoundButton'
 import { LyricsButton, LyricsPanel } from '../lyrics/LyricsPanel'
+import { ActionMenu, type MenuAction } from '../song-list/ActionMenu'
+import { NowPlayingButton, NowPlayingPanel } from '../now-playing/NowPlayingPanel'
+import { toggleNowPlaying } from '../now-playing/store'
 import { MoodVisualizer } from '../visualizer/MoodVisualizer'
 import { Visualizer } from '../visualizer/Visualizer'
 import { libraryStore } from '../library/store'
@@ -87,7 +92,16 @@ export function PlayerBar() {
           <div className="now-playing">
             {song ? (
               <>
-                <Cover coverId={song.coverId} size={48} />
+                {/* REQ-UI-018: the cover opens the Now playing panel. */}
+                <button
+                  type="button"
+                  className="now-playing-cover-button"
+                  aria-label="Show now playing"
+                  title="Now playing"
+                  onClick={() => toggleNowPlaying(true)}
+                >
+                  <Cover coverId={song.coverId} size={48} />
+                </button>
                 <span className="now-playing-text">
                   <span className="now-playing-title" data-testid="now-playing-title">
                     {song.title}
@@ -112,6 +126,7 @@ export function PlayerBar() {
             <SpeedControl />
             <SleepTimerControl />
             <SoundButton />
+            <NowPlayingButton />
             <LyricsButton />
             <QueueButton />
             <VolumeControl />
@@ -122,13 +137,20 @@ export function PlayerBar() {
       {sheetShown && <PlayerSheet song={song} onClose={() => setSheetOpen(false)} />}
       <QueuePanel open={queueOpen} />
       <LyricsPanel />
+      {!phone && <NowPlayingPanel />}
       {/* REQ-UI-013 */}
       <MoodVisualizer />
     </footer>
   )
 }
 
-/** Shuffle, Previous, Play/Pause, Next, Loop. */
+/**
+ * Shuffle, Previous, Play/Pause, Next, Loop. The on/off buttons here and in the bar (Shuffle, Loop, Queue, Lyrics,
+ * Sound, Speed, Sleep timer) carry the `toggle` class: muted while off, accent and a dot while on.
+ *
+ * @requirement REQ-UI-015
+ * @see docs/srs/07-ui.md
+ */
 function TransportButtons() {
   const index = usePlayer((s) => s.index)
   const queueLength = usePlayer((s) => s.queue.length)
@@ -141,7 +163,7 @@ function TransportButtons() {
     <div className="transport-buttons">
       <button
         type="button"
-        className="icon-button"
+        className="icon-button toggle"
         aria-label="Shuffle"
         title="Shuffle"
         aria-pressed={shuffle}
@@ -164,7 +186,7 @@ function TransportButtons() {
       </button>
       <button
         type="button"
-        className={loop === 'off' ? 'icon-button' : 'icon-button is-active'}
+        className={loop === 'off' ? 'icon-button toggle' : 'icon-button toggle is-active'}
         aria-label={LOOP_LABELS[loop]}
         title={LOOP_LABELS[loop]}
         onClick={() => player.cycleLoop()}
@@ -228,7 +250,7 @@ function QueueButton({ onToggle }: { onToggle?: () => void }) {
   return (
     <button
       type="button"
-      className="icon-button"
+      className="icon-button toggle"
       aria-label="Queue"
       aria-pressed={queueOpen}
       disabled={queueLength === 0}
@@ -384,7 +406,7 @@ function SpeedControl() {
       <button
         ref={buttonRef}
         type="button"
-        className={(override ?? speed) === 1 ? 'icon-button' : 'icon-button is-active'}
+        className={(override ?? speed) === 1 ? 'icon-button toggle' : 'icon-button toggle is-active'}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -446,7 +468,7 @@ function SleepTimerControl() {
       <button
         ref={buttonRef}
         type="button"
-        className={sleepTimer === null ? 'icon-button' : 'icon-button is-active'}
+        className={sleepTimer === null ? 'icon-button toggle' : 'icon-button toggle is-active'}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -486,9 +508,29 @@ function SleepTimerControl() {
  * @requirement REQ-PLAY-008
  * @see docs/srs/03-playback.md
  */
+/**
+ * The queue panel: the queue split under Played, Now playing and Next (an empty part is left out), opened scrolled to
+ * Now playing. Songs added with Play next or Add to queue carry an "Added" label until they play. Entries are dragged
+ * to reorder them across the parts.
+ *
+ * @requirement REQ-PLAY-002
+ * @requirement REQ-PLAY-007
+ * @requirement REQ-PLAY-015
+ * @see docs/srs/03-playback.md
+ */
 function QueuePanel({ open }: { open: boolean }) {
   const queue = usePlayer((s) => s.queue)
   const index = usePlayer((s) => s.index)
+  const added = usePlayer((s) => s.added)
+  const listRef = useRef<HTMLOListElement>(null)
+  const nowPlayingRef = useRef<HTMLLIElement>(null)
+  // Opened scrolled so that Now playing is at the top.
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const heading = nowPlayingRef.current
+    if (!open || !list || !heading) return
+    list.scrollTop += heading.getBoundingClientRect().top - list.getBoundingClientRect().top
+  }, [open])
   const songById = useStore(libraryStore, (s) => s.songById)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
@@ -515,9 +557,21 @@ function QueuePanel({ open }: { open: boolean }) {
       </div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <ol>
+          <ol ref={listRef}>
             {queue.map((id, i) => (
-              <QueueEntry key={ids[i]} id={ids[i]!} position={i} song={songById.get(id)} current={i === index} />
+              <Fragment key={ids[i]}>
+                {i === 0 && index > 0 && <QueueHeading>Played</QueueHeading>}
+                {i === index && <QueueHeading headingRef={nowPlayingRef}>Now playing</QueueHeading>}
+                {i === index + 1 && <QueueHeading>Next</QueueHeading>}
+                <QueueEntry
+                  id={ids[i]!}
+                  position={i}
+                  song={songById.get(id)}
+                  current={i === index}
+                  played={i < index}
+                  added={added[i] === true}
+                />
+              </Fragment>
             ))}
           </ol>
         </SortableContext>
@@ -528,16 +582,80 @@ function QueuePanel({ open }: { open: boolean }) {
 
 const entryId = (position: number) => `queue-${position}`
 
-function QueueEntry({ id, position, song, current }: { id: string; position: number; song?: SongRecord; current: boolean }) {
+/** A heading between the queue's entries: not an entry itself, so it isn't counted or dragged. */
+function QueueHeading({ children, headingRef }: { children: string; headingRef?: Ref<HTMLLIElement> }) {
+  return (
+    <li ref={headingRef} role="presentation" className="queue-heading">
+      <h3>{children}</h3>
+    </li>
+  )
+}
+
+/**
+ * One song of the queue panel. Right-clicking it opens a menu with Play next (moves it right after the current song),
+ * Remove from queue and Add to playlist.
+ *
+ * @requirement REQ-PLAY-007
+ * @requirement REQ-PLAY-008
+ * @requirement REQ-LIB-009
+ * @see docs/srs/03-playback.md
+ * @see docs/srs/02-library.md
+ */
+function QueueEntry({
+  id,
+  position,
+  song,
+  current,
+  played,
+  added,
+}: {
+  id: string
+  position: number
+  song?: SongRecord
+  current: boolean
+  /** Before the current song (REQ-PLAY-015): muted. */
+  played: boolean
+  /** Added with Play next or Add to queue, not played yet (REQ-PLAY-015). */
+  added: boolean
+}) {
   const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   const title = song?.title ?? 'Unknown song'
+  const [menuAt, setMenuAt] = useState<MenuPoint | null>(null)
+  const entryRef = useRef<HTMLElement | null>(null)
+  const actions: MenuAction[] = [
+    {
+      label: 'Play next',
+      icon: <PlayNextIcon size={16} />,
+      disabled: current,
+      onSelect: () => {
+        const { index, moveInQueue } = playerStore.getState()
+        // Taken out first, so before the current song it goes to the current song's old place.
+        moveInQueue(position, position < index ? index : index + 1)
+        showToast(`“${title}” will play next.`)
+      },
+    },
+    {
+      label: 'Remove from queue',
+      icon: <CloseIcon size={16} />,
+      onSelect: () => playerStore.getState().removeFromQueue(position),
+    },
+    'add-to-playlist',
+  ]
+  const classes = ['queue-entry', played && 'played', isDragging && 'dragging', menuAt && 'menu-open'].filter(Boolean).join(' ')
 
   return (
     <li
       ref={setNodeRef}
-      className={isDragging ? 'queue-entry dragging' : 'queue-entry'}
+      className={classes}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-current={current ? 'true' : undefined}
+      onContextMenu={(e) => {
+        if (!song) return
+        const at = contextMenuPoint(e)
+        if (!at) return
+        entryRef.current = e.currentTarget
+        setMenuAt(at)
+      }}
     >
       <button
         type="button"
@@ -553,7 +671,10 @@ function QueueEntry({ id, position, song, current }: { id: string; position: num
         <Cover coverId={song?.coverId} size={40} />
         <span className="queue-text">
           <span className="queue-title">{title}</span>
-          <span className="muted">{song?.artist}</span>
+          <span className="queue-meta muted">
+            {added && <span className="queue-added">Added</span>}
+            {song?.artist}
+          </span>
         </span>
       </button>
       <button
@@ -565,6 +686,18 @@ function QueueEntry({ id, position, song, current }: { id: string; position: num
       >
         <CloseIcon size={18} />
       </button>
+      {menuAt && song && (
+        <ActionMenu
+          key={`${menuAt.x},${menuAt.y}`}
+          anchor={entryRef}
+          at={menuAt}
+          label={`Options for ${title}`}
+          actions={actions}
+          songIds={[song.id]}
+          songTitle={song.title}
+          onClose={() => setMenuAt(null)}
+        />
+      )}
     </li>
   )
 }

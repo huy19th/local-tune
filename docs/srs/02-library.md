@@ -188,3 +188,65 @@ takes ~6 ms per keystroke (~37 ms the first time, while the normalised text is c
 large-library benchmark is phase 8 (`REQ-NFR-003`).
 
 ---
+
+### REQ-LIB-008: Select songs with Ctrl and Shift
+
+**Status:** Tested
+**Implementation:** `src/features/song-list/SongList.tsx → SongList (onRowClick, Escape handler), SongRow`
+**Tests:** `e2e/selection.spec.ts`
+
+**As a** listener
+**I want** to select songs by Ctrl-clicking and Shift-clicking rows, as in a file manager
+**So that** I can pick several songs quickly without turning on selection first
+
+**Acceptance Criteria:**
+- [x] `Ctrl+click` (`Cmd+click` on macOS) on a row selects or unselects that song and turns selection on (checkboxes
+      and the selection toolbar appear, as with the "Select" button of `REQ-LIB-004`).
+- [x] `Shift+click` selects every song between the last clicked row and this one, in the list's current order.
+- [x] While selection is on, a plain click on a row (not on a link or button) selects or unselects it, like its
+      checkbox.
+- [x] `Escape`, "Done" or "Clear selection" end selection as today.
+- [x] Clicks on a row's links (artist, album) and buttons (play, favorite, More options) keep their own action.
+- [x] Double-clicking a row still plays it.
+- [x] Works on every song list (`SongList`). On phones selection stays with the "Select" button only.
+
+**Notes:** Proposed 2026-12-14 from the Spotify comparison. Keeps the 2026-10-15 decision (`REQ-LIB-004`): checkboxes
+show only while selection is on. *Open:* should a plain click select a row even when selection is off, as on Spotify?
+Not by default: a single click would then show the checkboxes and the toolbar every time. **Approved 2026-12-14 (user)** with the proposed defaults.
+*Implemented 2026-12-16:* `Escape` ending selection is new (it did not exist before); a menu, popup, open dialog or text field takes `Escape` first. Shift+click with no earlier click selects just that row. Clicks on links, buttons, inputs and labels inside a row are left alone.
+
+---
+
+### REQ-LIB-009: Right-click menu on songs and albums
+
+**Status:** Tested
+**Implementation:** `src/ui/contextMenu.ts → contextMenuPoint()`, `src/ui/Menu.tsx → PopupMenu (at)`, `src/features/song-list/ActionMenu.tsx → ActionMenu`, `src/features/song-list/songActions.tsx → songActions()`, `src/features/song-list/SongList.tsx → SongList, SongRow`, `src/features/song-list/SongMenu.tsx → SongMenu`, `src/features/library/AlbumsView.tsx → AlbumCard`, `src/ui/CardGrid.tsx → Card`, `src/features/player/PlayerBar.tsx → QueueEntry`, `src/ui/styles.css → .menu-open`
+**Tests:** `e2e/context-menu.spec.ts`
+
+**As a** listener
+**I want** to right-click a song or an album to get its menu
+**So that** I don't have to aim at the small "More options" button, which shows only on hover
+
+**Acceptance Criteria:**
+- [x] Right-clicking anywhere on a song row (every `SongList`) opens the same menu as its "More options" button
+      (`REQ-LIB-004`): Play next, Add to queue, Add to playlist, Edit tags. The menu opens at the pointer.
+- [x] Right-clicking a row that is part of a selection of several songs opens the selection's menu: Play next, Add
+      to queue, Add to playlist and Edit tags (`REQ-TAG-004`) for all the selected songs. Right-clicking a row outside
+      the selection opens that row's menu and leaves the selection as it is.
+- [x] Right-clicking an album card (`REQ-LIB-005`) opens a menu with Play, Play next, Add to queue and Add to playlist
+      for the album's songs in disc + track order.
+- [x] Right-clicking a song in the queue panel opens a menu with Play next, Remove from queue (`REQ-PLAY-008`) and
+      Add to playlist.
+- [x] While the menu is open, its row or card keeps its hover look.
+- [x] The menu behaves like today's "More options" menu: chosen with the mouse, closed with `Escape`, a click
+      outside or `Tab`; it stays inside the window.
+- [x] Desktop only: on phones and touch screens a long press does nothing new (the "More options" button stays).
+- [x] Elsewhere (empty space, text fields, the player bar), the browser's own right-click menu stays.
+- [x] The "More options" button stays on every row.
+
+**Notes:** Requested by the user on 2026-12-14 after the Spotify comparison. *Cost:* on rows and cards the browser's
+own menu (copy, inspect) is replaced. No keyboard-shortcut hints in the menu: the app has no shortcuts for these
+actions.
+*Implemented 2026-12-16:* the "More options" menu and the right-click menus share `ActionMenu`. The menu opens with its top-left corner at the pointer, flipped left or up where the window has no room. In the queue, "Play next" moves the entry right after the current song (disabled on the current song). Album cards also get the menu on artist pages, which reuse `AlbumCard`. Phone-sized windows and touch or pen long presses keep the browser's behavior.
+
+---

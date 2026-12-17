@@ -34,6 +34,8 @@ before writing code.
 * [x] Albums view — `REQ-LIB-005`
 * [x] Artists view — `REQ-LIB-006`
 * [x] Library search (search bar at the top of the screen) — `REQ-LIB-007`
+* [x] Select songs with Ctrl+click and Shift+click — `REQ-LIB-008`
+* [x] Right-click menu on songs and albums — `REQ-LIB-009`
 
 ### Playback
 * [x] Play a song (play/pause, seek, volume) — `REQ-PLAY-001`
@@ -50,6 +52,7 @@ before writing code.
 * [x] Playback speed — `REQ-PLAY-012`
 * [x] Sleep timer — `REQ-PLAY-013`
 * [x] OS media keys / Media Session integration — `REQ-PLAY-014`
+* [x] Queue with headings (played, now playing, next) and "Added" labels — `REQ-PLAY-015`
 
 ### Favorites
 * [x] Mark / unmark a song as favorite — `REQ-FAV-001`
@@ -82,12 +85,19 @@ before writing code.
 * [x] Install as an app and work offline (PWA) — `REQ-UI-011`
 * [x] Mobile layout with a bottom tab bar — `REQ-UI-012`
 * [x] Mood visualizer — `REQ-UI-013`
+* [x] Clear highlights in song lists (hover, selected, playing) — `REQ-UI-014`
+* [x] Clear on/off state for toggle buttons — `REQ-UI-015`
+* [x] Readable text on accent-colored buttons — `REQ-UI-016`
+* [x] Keyboard shortcuts list — `REQ-UI-017`
+* [x] Now Playing panel — `REQ-UI-018`
+* [x] Header for album and playlist pages — `REQ-UI-019`
 
 ### Lyrics
 * [x] Lyrics
   * [x] Show a song's lyrics (tag or `.lrc` file) — `REQ-LYR-001`
   * [x] Highlight the current line of timed lyrics — `REQ-LYR-002`
   * [x] Edit a song's lyrics (paste LRC, links to external tools) — `REQ-LYR-003`
+  * [x] Large lyrics view (expanded and full screen) — `REQ-LYR-004`
 
 ### Audio processing
 * [x] Equalizer (bass, treble…) — `REQ-AUD-001`

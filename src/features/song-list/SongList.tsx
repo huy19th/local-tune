@@ -9,14 +9,26 @@ import {
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { songRowMetrics, useDisplayMetrics } from '../../app/display'
 import { navigationStore } from '../../app/navigation'
+import { useIsPhone } from '../../app/phone'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
 import { CheckIcon, ClockIcon, DragIcon, LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
+import { contextMenuPoint, type MenuPoint } from '../../ui/contextMenu'
 import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { artistKeyOf } from '../library/grouping'
@@ -26,6 +38,8 @@ import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { openBatchTagEditor } from '../tags/editor'
 import { fileNameOf, useIsUnavailable } from './availability'
 import { columnClass, isPlaceholder, songTableStyle, type ListSong, type TrackColumn } from './songColumns'
+import { ActionMenu } from './ActionMenu'
+import { songActions } from './songActions'
 import { SongMenu } from './SongMenu'
 
 export interface SongSort {
@@ -54,9 +68,16 @@ function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly L
  * Row and cover sizes follow the text size and density options (REQ-UI-006); after a change, a virtual list
  * keeps the same row at the top.
  *
+ * Rows are also selected as in a file manager (REQ-LIB-008): Ctrl/Cmd+click toggles a row and Shift+click selects a
+ * range, both turning selection on; while it is on, a plain click on a row toggles it; Escape ends it.
+ * Right-clicking a row opens its "More options" menu at the pointer, or the selection's menu for a row of a selection
+ * of several songs (REQ-LIB-009).
+ *
  * @requirement REQ-LIB-004
  * @requirement REQ-LIB-005
  * @requirement REQ-LIB-006
+ * @requirement REQ-LIB-008
+ * @requirement REQ-LIB-009
  * @requirement REQ-SRC-003
  * @requirement REQ-FAV-001
  * @requirement REQ-PL-002
@@ -145,6 +166,7 @@ export function SongList({
   }
   const toggleSelected = (index: number, range: boolean) => {
     const song = sorted[index]!
+    if (isPlaceholder(song)) return
     const next = new Set(selected)
     if (range && anchor.current !== null) {
       const [from, to] = [Math.min(anchor.current, index), Math.max(anchor.current, index)]
@@ -154,6 +176,47 @@ export function SongList({
     anchor.current = index
     setSelected(next)
   }
+
+  // REQ-LIB-008: clicking a row, as in a file manager. Ctrl/Cmd and Shift turn selection on (not on phones, where
+  // the "Select" button does); while it is on, a plain click toggles the row. Links and buttons keep their action.
+  const isPhone = useIsPhone()
+  const onRowClick = (index: number, e: MouseEvent<HTMLLIElement>) => {
+    const target = e.target as Element
+    if (!e.currentTarget.contains(target) || target.closest('button, a, input, select, textarea, label')) return
+    const modified = !isPhone && (e.ctrlKey || e.metaKey || e.shiftKey)
+    if (!selecting && !modified) return
+    if (!selecting) {
+      setSelecting(true)
+      anchor.current = null
+    }
+    toggleSelected(index, e.shiftKey)
+  }
+  // REQ-LIB-009: the right-click menu, at the pointer, of the clicked row or of the selection it is part of.
+  const [context, setContext] = useState<{ songId: string; at: MenuPoint; songs: SongRecord[] } | null>(null)
+  const contextRow = useRef<HTMLElement | null>(null)
+  const onRowContextMenu = (index: number, e: MouseEvent<HTMLLIElement>) => {
+    const song = sorted[index]!
+    if (isPlaceholder(song)) return
+    const at = contextMenuPoint(e)
+    if (!at) return
+    contextRow.current = e.currentTarget
+    const ofSelection = selecting && selected.has(song.id) && selectedSongs.length > 1
+    setContext({ songId: song.id, at, songs: ofSelection ? selectedSongs : [song] })
+  }
+
+  // Escape ends selection, unless something else (a menu, a popup, a dialog, a text field) takes it.
+  useEffect(() => {
+    if (!selecting) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return
+      if ((e.target as Element | null)?.closest?.('input:not([type="checkbox"]), textarea, select, [contenteditable="true"]')) return
+      setSelected(new Set())
+      anchor.current = null
+      setSelecting(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selecting])
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
@@ -204,6 +267,9 @@ export function SongList({
       unavailable: isPlaceholder(song) || isUnavailable(song),
       selection: selecting ? { selected: selected.has(song.id), onToggle: (range) => toggleSelected(index, range) } : undefined,
       onPlay: () => onPlay(sortedIds, index),
+      onClick: (e) => onRowClick(index, e),
+      onContextMenu: (e) => onRowContextMenu(index, e),
+      menuOpen: context?.songId === song.id,
       actions: rowActions(song),
       coverSize,
       style: { ...style, height: rowHeight },
@@ -288,6 +354,19 @@ export function SongList({
 
       {children}
 
+      {context && (
+        <ActionMenu
+          key={`${context.at.x},${context.at.y}`}
+          anchor={contextRow}
+          at={context.at}
+          label={context.songs.length > 1 ? `Options for ${context.songs.length} selected songs` : `Options for ${context.songs[0]!.title}`}
+          actions={songActions(context.songs)}
+          songIds={context.songs.map((s) => s.id)}
+          songTitle={context.songs.length === 1 ? context.songs[0]!.title : undefined}
+          onClose={() => setContext(null)}
+        />
+      )}
+
       {songs.length === 0 ? (
         empty
       ) : onMove ? (
@@ -344,6 +423,12 @@ interface SongRowProps {
   /** Set in selection mode: the checkbox takes the play button's place, so the columns don't move. */
   selection?: { selected: boolean; onToggle: (range: boolean) => void }
   onPlay: () => void
+  /** A click on the row (REQ-LIB-008: selecting it). */
+  onClick?: (e: MouseEvent<HTMLLIElement>) => void
+  /** A right-click on the row (REQ-LIB-009: its menu). */
+  onContextMenu?: (e: MouseEvent<HTMLLIElement>) => void
+  /** Its right-click menu is open: the row keeps its hover look. */
+  menuOpen?: boolean
   actions: ReactNode
   /** Cover size in px. */
   coverSize: number
@@ -389,6 +474,9 @@ function SongRow({
   unavailable,
   selection,
   onPlay,
+  onClick,
+  onContextMenu,
+  menuOpen,
   actions,
   coverSize,
   style,
@@ -402,7 +490,7 @@ function SongRow({
   // Artist pages group by the artist tag (REQ-LIB-006).
   const openArtist = (artist: string) =>
     navigationStore.getState().open({ view: 'Artists', artistKey: artistKeyOf(artist) })
-  const classes = ['song-row', current && 'current', unavailable && 'unavailable', selection?.selected && 'selected']
+  const classes = ['song-row', current && 'current', unavailable && 'unavailable', selection?.selected && 'selected', menuOpen && 'menu-open']
   if (dragHandle !== undefined) classes.push('reorderable-row', dragging && 'dragging')
 
   return (
@@ -411,6 +499,12 @@ function SongRow({
       className={classes.filter(Boolean).join(' ')}
       style={style}
       aria-current={current ? 'true' : undefined}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+      // Shift+click selects a range of rows, not their text.
+      onMouseDown={(e) => {
+        if (e.shiftKey && !(e.target as Element).closest('input, textarea')) e.preventDefault()
+      }}
       onDoubleClick={missing ? undefined : onPlay}
       title={missing ? 'No longer in your library' : unavailable ? 'Its folder needs access — play to restore it' : undefined}
     >

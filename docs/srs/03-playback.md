@@ -352,3 +352,37 @@ position. The list order is saved too, because the shuffled queue alone can't br
 **Notes:** Requested 2026-11-05 (tracker item without a Req ID). Uses the browser's Media Session API (`navigator.mediaSession`: `metadata`, `playbackState`, `setPositionState()` and the `play`, `pause`, `previoustrack`, `nexttrack`, `seekto` action handlers). Cover art is passed as an object URL of the cached cover blob, revoked when the song changes. *Defaults:* no `seekbackward` / `seekforward` handlers (no 10-second skip buttons in the OS controls), as the app has no such buttons either; "Previous track" on the first song restarts it, as the button does. **Approved 2026-11-07 (user)** with the proposed defaults.
 
 Implementation decisions (2026-11-07): the media keys go through the player's own actions (`togglePlay`, `next`, `previous`, `seek`), so they behave exactly as the buttons — "Next track" on the last song without loop does nothing, as the disabled Next button; Play/Pause during a load does nothing, as the button (disabled then). A song being loaded shows as playing. The position is reported on every change other than normal playback (seek, pause/play, another song, a new duration or speed), and again if a playing song drifts more than 0.5 s from where the OS expects it; it is cleared with the queue. The title shows at once and the cover once read from the cache; a cover that loads after the song changed is dropped. The app icon is `public/favicon.svg`. Browsers without the Media Session API just go without this feature. Checked by hand only: real media keys, the Windows media flyout, a background tab and a minimized window (automated tests call the same Media Session handlers the browser calls). A restored session (`REQ-PLAY-009`) that has not played yet may not receive media keys until its first play, as browsers only route them to a page that has played audio.
+
+---
+
+### REQ-PLAY-015: Queue with headings and "Added" labels
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → added, addedList, publishAdded(), markPlayed()`, `src/features/player/session.ts → SavedSession.added, parseSession(), keepSongsInLibrary()`, `src/features/player/PlayerBar.tsx → QueuePanel, QueueHeading, QueueEntry`, `src/ui/styles.css → .queue-heading, .queue-entry.played, .queue-added`
+**Tests:** `src/features/player/store.test.ts`, `e2e/queue-sections.spec.ts`, `e2e/context-menu.spec.ts`
+
+**As a** listener
+**I want** the queue panel to show clearly what is playing, what comes next, and which songs I added myself
+**So that** I can find my way in a long queue
+
+**Acceptance Criteria:**
+- [x] The queue panel (`REQ-PLAY-002`) is split by headings; an empty part is not shown:
+  1. **Played**: the songs before the current one, in the muted text color (still playable with a click).
+  2. **Now playing**: the current song.
+  3. **Next**: the songs after it, in play order (shuffled order when shuffle is on).
+- [x] The panel opens scrolled so that "Now playing" is at the top.
+- [x] Songs added with "Play next" (`REQ-PLAY-006`) or "Add to queue" (`REQ-PLAY-005`) carry a small "Added" label,
+      wherever they are in the queue; the label stays when they are dragged (`REQ-PLAY-007`) and is gone once they
+      have played.
+- [x] "Play next" and "Add to queue" keep their current behavior (right after the current song / at the end of the
+      queue).
+- [x] The labels are restored with the session (`REQ-PLAY-009`).
+
+**Notes:** Proposed 2026-12-14 from the Spotify comparison (`docs/research/spotify/flows.md`, §3). **Decided
+2026-12-14 (user):** keep "Add to queue" adding at the end (option b), so added songs don't form a block of their own
+and there is no "Clear queue". *Defaults chosen (change if needed):* played songs stay in the panel under "Played";
+the "Added" label goes away once the song has played. Measured before: the panel is one flat list (380 songs when
+playing the whole library).
+*Implemented 2026-12-16:* the label goes away as soon as the song becomes the current one (it then shows under "Now playing" in the accent), not only after it ends. Labels belong to songs in the list order, so they follow drags and shuffle. The saved session gets an optional `added` field (positions in its list); sessions saved before have no labels. Headings are `role="presentation"` list items holding an `h3`, so they are not counted as queue entries and cannot be dragged.
+
+---

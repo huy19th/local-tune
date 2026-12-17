@@ -73,3 +73,32 @@ adjusting timings, writing `.lrc` files.
 **Notes:** The app never calls these sites itself (LRCLIB's API is rate limited per app); only the user's click opens them. LRCLIB opens at `lrclib.net/search/{artist title}`; SpotScribe only takes a Spotify link, so it opens its own page.
 
 ---
+
+### REQ-LYR-004: Large lyrics view
+
+**Status:** Tested
+**Implementation:** `src/features/lyrics/LyricsStage.tsx → LyricsStage`, `src/features/lyrics/LyricsPanel.tsx → LyricsPanel (Expand), LyricsContent, TimedLyrics (large)`, `src/features/lyrics/store.ts → expanded, setLyricsExpanded()`, `src/features/lyrics/lyrics.css → .lyrics-stage`, `src/app/Shell.tsx → Shell (inert main)`, `src/ui/icons.tsx → ExpandIcon, ShrinkIcon`
+**Tests:** `e2e/lyrics-large.spec.ts`
+
+**As a** listener
+**I want** to show the lyrics large, in the middle of the window or full screen
+**So that** I can read and sing along from a distance
+
+**Acceptance Criteria:**
+- [x] The lyrics panel (`REQ-LYR-001`) has an "Expand" button that shows the lyrics in the main area instead of the
+      current page; a "Full screen" button there uses the whole screen. `Escape` or the close button goes back to
+      the page the user was on, at the same scroll position.
+- [x] Large type (about 32px on desktop, bold), comfortable line spacing, left-aligned.
+- [x] Timed lyrics (`REQ-LYR-002`): the current line in the main text color, the others muted; the current line
+      stays at about 40% of the height and scrolls smoothly (no animation with reduced motion).
+- [x] Every line keeps ≥ 4.5:1 against the background, in both themes and with the cover-art accent.
+- [x] The background uses the theme's surface color, tinted with the accent when "Accent from cover art" is on
+      (`REQ-UI-007`).
+- [x] It follows the player to the next song; a song without lyrics shows "No lyrics found" as in the panel.
+- [x] The player bar stays visible in the expanded view (not in full screen).
+
+**Notes:** Proposed 2026-12-14 from the Spotify comparison (lyrics 48px bold over the cover's color). *Open:* click a
+timed line to seek to it? Not by default. **Approved 2026-12-14 (user)** with the proposed defaults.
+*Implemented 2026-12-16:* the large view lies over the main area, and the page stays mounted under it (made `inert`), so going back keeps its scroll position. The lyrics panel hides while the large view is shown and comes back with it. When "Accent from cover art" is on, the tint is the cover's color made readable for the main and muted text (`headerTint()`, as for `REQ-UI-019`), not a mix with the accent: a mix could not keep 4.5:1 for the muted lines in the light theme. Lines are not clickable here (the default). The Expand button is not shown on phones, where the panel already fills the screen. Escape in full screen first leaves full screen (the browser handles it).
+
+---

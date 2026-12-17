@@ -147,3 +147,22 @@ describe('handlePlayerKey (REQ-PLAY-010, REQ-PLAY-011)', () => {
     for (const key of ['PageUp', 'PageDown', 'Home', 'End', 'Enter', 'Tab']) expect(press(key).defaultPrevented).toBe(false)
   })
 })
+
+describe('PLAYER_SHORTCUTS (REQ-UI-017)', () => {
+  it('lists every key the handler answers to, each once, with a key cap', async () => {
+    const { PLAYER_SHORTCUTS, keyCapOf } = await import('./keyboard')
+    const keys = PLAYER_SHORTCUTS.flatMap((s) => s.keys)
+    expect(keys).toEqual([' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
+    expect(keys.map(keyCapOf)).toEqual(['Space', '←', '→', '↑', '↓'])
+    expect(new Set(PLAYER_SHORTCUTS.map((s) => s.group))).toEqual(new Set(['Playback', 'Volume']))
+  })
+
+  it('a key that is not in the table is left alone', async () => {
+    const { handlePlayerKey: handle } = await import('./keyboard')
+    const player = { status: 'playing' as PlayerStatus, currentTime: 0, volume: 0.5, togglePlay: vi.fn(), seek: vi.fn(), endSong: vi.fn(), setVolume: vi.fn() }
+    const event = new KeyboardEvent('keydown', { key: 'k', cancelable: true })
+    handle(event, player, 100)
+    expect(event.defaultPrevented).toBe(false)
+    expect(player.togglePlay).not.toHaveBeenCalled()
+  })
+})

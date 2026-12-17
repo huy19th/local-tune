@@ -5,6 +5,7 @@ import { TextSizeOption } from './options/TextSizeOption'
 import { AccentFromCoverOption } from './options/AccentFromCoverOption'
 import { SkinOption } from './options/SkinOption'
 import { VisualizerOption } from './options/VisualizerOption'
+import { KeyboardShortcutsOption } from './options/KeyboardShortcutsOption'
 
 /**
  * The groups of the Settings page and the options in each, in display order. To add an option, write it as its
@@ -20,6 +21,8 @@ export interface SettingsGroup {
   id: string
   title: string
   options: ComponentType[]
+  /** Left out in phone-sized windows, e.g. keyboard options on a device without a keyboard. */
+  hideOnPhone?: boolean
 }
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
@@ -35,5 +38,11 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       SkinOption, // REQ-UI-008
       VisualizerOption, // REQ-UI-009
     ],
+  },
+  {
+    id: 'keyboard',
+    title: 'Keyboard',
+    options: [KeyboardShortcutsOption], // REQ-UI-017
+    hideOnPhone: true,
   },
 ]

@@ -248,6 +248,27 @@ export const LyricsIcon = (p: IconProps) => (
   </Svg>
 )
 
+/** Four corners pointing out, to expand the lyrics (REQ-LYR-004). */
+export const ExpandIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z" />
+  </Svg>
+)
+
+/** Four corners pointing in, to leave full screen (REQ-LYR-004). */
+export const ShrinkIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8 4h2v6H4V8h4V4zm6 0h2v4h4v2h-6V4zM4 14h6v6H8v-4H4v-2zm10 0h6v2h-4v4h-2v-6z" />
+  </Svg>
+)
+
+/** A panel with a cover in it, for the Now playing panel (REQ-UI-018). */
+export const NowPlayingIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5zm2 2h10v6H7V7zm0 8h10v1.8H7V15z" />
+  </Svg>
+)
+
 /** Sliders, for the sound settings (REQ-AUD-001). */
 export const SlidersIcon = (p: IconProps) => (
   <Svg {...p}>

@@ -22,6 +22,10 @@ export type LyricsStatus = 'idle' | 'loading' | 'ready' | 'none' | 'error'
 
 export interface LyricsState {
   open: boolean
+  /** The Now playing panel shows the lyrics' first lines (REQ-UI-018), so they are read while it is open too. */
+  preview: boolean
+  /** The lyrics are shown large in the main area (REQ-LYR-004). Not remembered. */
+  expanded: boolean
   /** The song the lyrics belong to. */
   songId: string | null
   status: LyricsStatus
@@ -30,6 +34,8 @@ export interface LyricsState {
 
 export const lyricsStore = createStore<LyricsState>()(() => ({
   open: readPreference(LYRICS_OPEN),
+  preview: false,
+  expanded: false,
   songId: null,
   status: 'idle',
   lyrics: null,
@@ -76,6 +82,29 @@ export function toggleLyrics(open = !lyricsStore.getState().open) {
   if (open && lyricsStore.getState().songId !== currentSongId()) void load(currentSongId())
 }
 
+/** Whether the playing song's lyrics are wanted: the panel or the Now playing panel's card shows them. */
+const wanted = () => {
+  const { open, preview, expanded } = lyricsStore.getState()
+  return open || preview || expanded
+}
+
+/**
+ * Shows the lyrics large in the main area, over the page (which stays as it was), or goes back to the page.
+ *
+ * @requirement REQ-LYR-004
+ * @see docs/srs/08-lyrics.md
+ */
+export function setLyricsExpanded(expanded: boolean) {
+  lyricsStore.setState({ expanded })
+  if (expanded && lyricsStore.getState().songId !== currentSongId()) void load(currentSongId())
+}
+
+/** Reads the lyrics while the Now playing panel (REQ-UI-018) is open, for its lyrics card. */
+export function setLyricsPreview(preview: boolean) {
+  lyricsStore.setState({ preview })
+  if (preview && lyricsStore.getState().songId !== currentSongId()) void load(currentSongId())
+}
+
 /** Reads the lyrics again, e.g. after they were edited (REQ-LYR-003), if `songId` is the song shown. */
 export function reloadLyrics(songId: string) {
   if (lyricsStore.getState().songId === songId) void load(songId)
@@ -86,14 +115,14 @@ export function startLyrics() {
   playerStore.subscribe((state, previous) => {
     if (state.queueOpen && !previous.queueOpen && lyricsStore.getState().open) toggleLyrics(false)
     const songId = currentSongId()
-    if (lyricsStore.getState().open && songId !== lyricsStore.getState().songId) void load(songId)
+    if (wanted() && songId !== lyricsStore.getState().songId) void load(songId)
   })
   // At startup the resumed song may play before the library and folders have loaded: try again once they have.
   const retry = () => {
-    const { open, status, songId } = lyricsStore.getState()
-    if (open && status === 'error' && songId === currentSongId()) void load(songId)
+    const { status, songId } = lyricsStore.getState()
+    if (wanted() && status === 'error' && songId === currentSongId()) void load(songId)
   }
   libraryStore.subscribe((state, previous) => state.songById !== previous.songById && retry())
   sourcesStore.subscribe((state, previous) => state.sources !== previous.sources && retry())
-  if (lyricsStore.getState().open) void load(currentSongId())
+  if (wanted()) void load(currentSongId())
 }

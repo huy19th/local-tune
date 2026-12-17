@@ -1321,7 +1321,7 @@ describe('REQ-PLAY-009: resume the previous listening session', () => {
     const { store, settings } = setup(list, session(['a', 'b'], [0, 1], 1, 83))
     await store.getState().init()
     await store.getState().playList(['c'], 0)
-    expect(settings.get('session')).toEqual({ list: ['c'], positions: [0], index: 0 })
+    expect(settings.get('session')).toEqual({ list: ['c'], positions: [0], index: 0, added: [] })
     expect(settings.get('sessionTime')).toBe(0)
   })
 
@@ -1445,5 +1445,74 @@ describe('REQ-TAG-002: let go of a playing song’s file while it is rewritten',
     expect(audio.src).toBe(log.created[1])
     expect(audio.paused).toBe(true)
     expect(store.getState().status).toBe('paused')
+  })
+})
+
+describe('REQ-PLAY-015: "Added" labels in the queue', () => {
+  const fourSongs = () => ({ ...songs(), d: { title: 'D' }, e: { title: 'E' } }) as Record<string, FakeSong>
+  const labels = (store: ReturnType<typeof setup>['store']) =>
+    store.getState().queue.filter((_, i) => store.getState().added[i])
+
+  it('marks songs added with Play next and Add to queue, not the list that was played', async () => {
+    const { store } = setup(fourSongs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 0)
+    expect(store.getState().added).toEqual([false, false, false])
+    store.getState().addToQueue(['d'])
+    store.getState().playNext(['e'])
+    expect(store.getState().queue).toEqual(['a', 'e', 'b', 'c', 'd'])
+    expect(store.getState().added).toEqual([false, true, false, false, true])
+  })
+
+  it('the label follows its song when dragged, with shuffle off and on, and when shuffle is toggled', async () => {
+    const { store } = setup(fourSongs(), {}, () => 0.5)
+    await store.getState().init()
+    await store.getState().playList(['a', 'b', 'c'], 0)
+    store.getState().addToQueue(['d'])
+    store.getState().moveInQueue(3, 1)
+    expect(store.getState().queue).toEqual(['a', 'd', 'b', 'c'])
+    expect(labels(store)).toEqual(['d'])
+    store.getState().toggleShuffle()
+    expect(labels(store)).toEqual(['d'])
+    const at = store.getState().queue.indexOf('d')
+    store.getState().moveInQueue(at, store.getState().queue.length - 1)
+    expect(labels(store)).toEqual(['d'])
+    store.getState().toggleShuffle()
+    expect(labels(store)).toEqual(['d'])
+  })
+
+  it('is gone once the song plays, and goes with a removed entry', async () => {
+    const { store, audio } = setup(fourSongs())
+    await store.getState().init()
+    await store.getState().playList(['a'], 0)
+    store.getState().addToQueue(['b', 'c'])
+    expect(labels(store)).toEqual(['b', 'c'])
+    audio.emit('ended')
+    await flush()
+    expect(current(store)).toBe('b')
+    expect(store.getState().added).toEqual([false, false, true])
+    store.getState().removeFromQueue(2)
+    expect(store.getState().added).toEqual([false, false])
+  })
+
+  it('added to an empty queue, the first song becomes current without a label', () => {
+    const { store } = setup(fourSongs())
+    store.getState().addToQueue(['a', 'b'])
+    expect(store.getState().added).toEqual([false, true])
+  })
+
+  it('is restored with the session, also for sessions saved without labels', async () => {
+    const first = setup(fourSongs())
+    await first.store.getState().init()
+    await first.store.getState().playList(['a', 'b'], 0)
+    first.store.getState().playNext(['d'])
+    const next = setup(fourSongs(), Object.fromEntries(first.settings))
+    await next.store.getState().init()
+    expect(next.store.getState().queue).toEqual(['a', 'd', 'b'])
+    expect(next.store.getState().added).toEqual([false, true, false])
+
+    const old = setup(fourSongs(), { session: { list: ['a', 'b'], positions: [0, 1], index: 0 } })
+    await old.store.getState().init()
+    expect(old.store.getState().added).toEqual([false, false])
   })
 })

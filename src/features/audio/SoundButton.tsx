@@ -43,7 +43,7 @@ export function SoundButton() {
       <button
         ref={buttonRef}
         type="button"
-        className={eqOn || effect !== 'off' ? 'icon-button is-active' : 'icon-button'}
+        className={eqOn || effect !== 'off' ? 'icon-button toggle is-active' : 'icon-button toggle'}
         aria-label={summary}
         aria-haspopup="dialog"
         aria-expanded={open}

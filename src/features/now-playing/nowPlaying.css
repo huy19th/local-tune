@@ -1,0 +1,44 @@
+/* REQ-UI-018: in the queue panel's place, with the same slide-in. */
+.now-playing-panel {
+  position: fixed; top: 0; right: 0; bottom: var(--player-height); z-index: 4; width: min(360px, 100vw);
+  display: flex; flex-direction: column; padding: var(--page-top) 0 12px;
+  border-left: 1px solid var(--border); background: var(--bg); box-shadow: -10px 0 30px rgb(0 0 0 / 0.15);
+  transform: translateX(100%); visibility: hidden;
+  transition: transform 0.25s ease, visibility 0s linear 0.25s;
+}
+.now-playing-panel.is-open { transform: none; visibility: visible; transition: transform 0.25s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .now-playing-panel, .now-playing-panel.is-open { transition: none; }
+}
+/* Narrow windows: no room in the player bar; the cover still opens the panel. */
+@media (max-width: 900px) {
+  .player-extras .now-playing-button { display: none; }
+}
+.now-playing-panel h2 { font-size: 1.15rem; margin: 0; }
+.now-playing-body {
+  flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 20px 12px;
+  scrollbar-color: var(--border) var(--bg);
+}
+.now-playing-body > p { margin: 0; }
+/* The cover as wide as the panel. */
+.now-playing-cover .cover { width: 100% !important; height: auto !important; aspect-ratio: 1; border-radius: 8px; }
+.now-playing-cover .cover img { width: 100%; height: 100%; object-fit: cover; }
+.now-playing-details { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.now-playing-names { min-width: 0; }
+.now-playing-song { margin: 0; font-size: 1.4rem; line-height: 1.25; overflow-wrap: anywhere; }
+.now-playing-names p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.now-playing-album .link-button { font-weight: 400; color: var(--muted); }
+.now-playing-album .link-button:hover { color: var(--text); }
+.now-playing-details .favorite-button { flex: none; }
+
+/* Cards: the lyrics' first lines and the next song. */
+.now-playing-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; padding: 14px 16px;
+  border: 0; border-radius: 10px; background: var(--surface); text-align: left;
+}
+.now-playing-card:hover { background-image: linear-gradient(var(--row-hover), var(--row-hover)); }
+.now-playing-card-title { font-weight: 700; }
+.lyrics-card-lines { display: flex; flex-direction: column; gap: 4px; font-size: 1.05rem; font-weight: 600; color: var(--muted); }
+.lyrics-card-lines .is-current { color: var(--text); }
+.next-card-song { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.next-card-song .cover { flex: none; border-radius: 4px; }

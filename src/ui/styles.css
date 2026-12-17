@@ -10,21 +10,34 @@
   --border: #e2e2e8;
   /* Menu item text on hover: white where the theme allows it (dark), the text color otherwise. */
   --menu-hover-text: var(--text);
+  /* REQ-UI-016: text and icons drawn on the accent. REQ-UI-007 replaces it with the cover accent's. */
+  --on-accent: #ffffff;
+  --check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  /* REQ-UI-014: neutral overlays for a hovered and a selected row, never the accent, so they read the same with
+     every accent and skin. Light: hover 1.12:1, selected 1.25:1 against the page; the accent keeps 4.5:1 on both. */
+  --row-hover: rgb(0 0 0 / 0.05);
+  --row-selected: rgb(0 0 0 / 0.1);
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 :root[data-theme='light'] { color-scheme: light; }
 
+/* Dark: hover 1.31:1 and selected 1.78:1 against the page. The accent is light enough for 4.5:1 on a selected row
+   (REQ-UI-014) and carries dark text (REQ-UI-016). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --bg: #121216;
     --surface: #1c1c22;
     --text: #ececf1;
     --muted: #9a9aa6;
-    --accent: #7c93f0;
+    --accent: #95a8f3;
     --border: #2c2c35;
     --menu-hover-text: #fff;
+    --on-accent: #121216;
+    --check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23121216' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+    --row-hover: rgb(255 255 255 / 0.1);
+    --row-selected: rgb(255 255 255 / 0.19);
   }
 }
 
@@ -33,9 +46,13 @@
   --surface: #1c1c22;
   --text: #ececf1;
   --muted: #9a9aa6;
-  --accent: #7c93f0;
+  --accent: #95a8f3;
   --border: #2c2c35;
   --menu-hover-text: #fff;
+  --on-accent: #121216;
+  --check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23121216' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --row-hover: rgb(255 255 255 / 0.1);
+  --row-selected: rgb(255 255 255 / 0.19);
   color-scheme: dark;
 }
 
@@ -116,6 +133,8 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .now-playing-text { display: flex; flex-direction: column; min-width: 0; font-size: 0.9rem; }
 .now-playing-text > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .now-playing-title { font-weight: 600; }
+.now-playing-cover-button { flex: none; display: flex; padding: 0; border: 0; border-radius: 4px; background: transparent; }
+.now-playing-cover-button:hover .cover { opacity: 0.85; }
 .transport { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .transport-buttons { display: flex; align-items: center; gap: 8px; }
 .seek { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; }
@@ -134,6 +153,15 @@ input[type='range'] { accent-color: var(--accent); }
 .icon-button:hover:not(:disabled) { background: var(--border); }
 .icon-button:disabled { opacity: 0.35; cursor: default; }
 .icon-button:is([aria-pressed='true'], .is-active) { color: var(--accent); }
+/* REQ-UI-015: an on/off button is muted while off and in the accent with a dot under it while on, so "on" never
+   relies on color alone. The dot sits just under an 18–20px icon, whatever the button's size. */
+.icon-button.toggle { position: relative; color: var(--muted); }
+.icon-button.toggle:not([aria-pressed='true'], .is-active, :disabled):hover { color: var(--text); }
+.icon-button.toggle:is([aria-pressed='true'], .is-active) { color: var(--accent); }
+.icon-button.toggle:is([aria-pressed='true'], .is-active)::after {
+  content: ''; position: absolute; top: calc(50% + 12px); left: calc(50% - 2px); width: 4px; height: 4px;
+  border-radius: 50%; background: currentColor;
+}
 .play-button { width: 2.5rem; height: 2.5rem; background: var(--text); color: var(--bg); }
 .play-button:hover:not(:disabled) { background: var(--text); transform: scale(1.05); }
 
@@ -169,7 +197,10 @@ input[type='range'] { accent-color: var(--accent); }
 .queue-entry {
   position: relative; display: flex; align-items: center; gap: 2px; border-radius: 6px; background: var(--bg);
 }
-.queue-entry:hover { background: var(--surface); }
+/* REQ-UI-014: the hover overlay over the entry's own page color, which stays opaque while it is dragged. */
+.queue-entry:is(:hover, :has(:focus-visible), .menu-open) {
+  --muted: var(--text); background-image: linear-gradient(var(--row-hover), var(--row-hover));
+}
 .queue-entry.dragging { z-index: 1; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
 .queue-song {
   display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 6px 4px; border: 0;
@@ -185,12 +216,22 @@ input[type='range'] { accent-color: var(--accent); }
   .queue-entry:not(:hover, :has(:focus-visible), .dragging) :is(.drag-handle, .queue-remove) { opacity: 0; }
 }
 .queue-entry[aria-current='true'] .queue-title { color: var(--accent); font-weight: 600; }
+/* REQ-PLAY-015: the parts of the queue, played songs muted, and the "Added" label. */
+.queue-heading { padding: 14px 4px 4px; }
+.queue-heading:first-child { padding-top: 0; }
+.queue-heading h3 { margin: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.queue-entry.played:not(:hover, :has(:focus-visible), .menu-open) .queue-title { color: var(--muted); }
+/* Inline, so a long artist name still ends with an ellipsis. */
+.queue-added {
+  display: inline-block; margin-right: 6px; vertical-align: 1px; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.7rem;
+  font-weight: 600; line-height: 1.4;
+}
 
 button {
   font: inherit; color: inherit; cursor: pointer; padding: 6px 12px;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
 }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 .view-header {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--header-height);
@@ -295,9 +336,20 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-row { display: grid; align-items: center; gap: 12px; padding: 0 8px; border-radius: 6px; }
 .song-list .song-row { position: absolute; top: 0; left: 0; right: 0; }
 .song-row > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.song-row:not(.song-header):hover { background: var(--surface); }
-.song-row.current { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+/* REQ-UI-014: each state has its own signal. Hover (or keyboard focus in the row) and selected are neutral
+   overlays of different strength, drawn as an image so a row's own background color (opaque on rows that can be
+   dragged) stays under them; on both, the secondary text takes the text color to keep 4.5:1. The playing song has
+   no background: its title in the accent and the equalizer (track number in the accent while paused). */
+.song-row:not(.song-header):is(:hover, :has(:focus-visible), .selected, .menu-open) { --muted: var(--text); }
+.song-row:not(.song-header):is(:hover, :has(:focus-visible), .menu-open) {
+  background-image: linear-gradient(var(--row-hover), var(--row-hover));
+}
+.song-row:not(.song-header).selected { background-image: linear-gradient(var(--row-selected), var(--row-selected)); }
+/* Selected rows next to each other form one block. */
+.song-row.selected:has(+ .song-row.selected) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.song-row.selected + .song-row.selected { border-top-left-radius: 0; border-top-right-radius: 0; }
 .song-row.current .song-title { color: var(--accent); font-weight: 600; }
+.song-row.current .track-number { color: var(--accent); }
 .song-row.unavailable { opacity: 0.55; }
 .song-header { height: 2.25rem; margin-top: 12px; border-bottom: 1px solid var(--border); border-radius: 0; }
 .song-header button {
@@ -317,9 +369,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   display: block; max-width: 100%; border: 0; background: transparent; padding: 0; text-align: left;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-/* On a hovered row the artist and album take the title's color. */
-.song-row:hover .song-link, .song-link:hover { color: var(--text); }
-.song-link:hover { text-decoration: underline; }
+.song-link:hover { color: var(--text); text-decoration: underline; }
 .col-duration { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .song-play .icon-button { width: 1.875rem; height: 1.875rem; }
 .empty-view { max-width: 480px; }
@@ -335,7 +385,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   background: transparent; text-align: left;
 }
 .card > .cover { border-radius: 8px; margin-bottom: 6px; transition: transform 0.15s; }
-.card:hover > .cover { transform: scale(1.02); }
+.card:is(:hover, .menu-open) > .cover { transform: scale(1.02); }
 .card-title, .card-subtitle {
   display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -369,6 +419,23 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .main:has(.list-page) { display: flex; flex-direction: column; overflow: hidden; }
 .list-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .list-page .detail-header { flex: none; }
+/* REQ-UI-019: album and playlist headers, in the surface color at once; the cover's tint fades in over it. Both
+   fade into the page toward the song list. The text on it keeps 4.5:1 (headerTint() in color.ts). */
+.cover-header { position: relative; isolation: isolate; margin-bottom: 0; padding: 12px 20px; border-radius: 12px; }
+.cover-header::before, .cover-header::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+}
+.cover-header::before { background: linear-gradient(to bottom, var(--surface), transparent); }
+.cover-header::after {
+  background: linear-gradient(to bottom, var(--header-tint, transparent) 0%, var(--header-tint, transparent) 35%, transparent);
+  opacity: 0; transition: opacity 0.4s ease;
+}
+.cover-header.is-tinted::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .cover-header::after { transition: none; }
+}
+/* The Cover skin already shows the cover behind the app (REQ-UI-008). */
+:root[data-skin='cover'] .cover-header::after { display: none; }
 .list-page .song-table, .songs-view .song-table { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-bottom: 0; }
 .list-page .track-list { flex: 1; min-height: 0; overflow: auto; }
 .col-disc { text-align: center; font-variant-numeric: tabular-nums; }
@@ -378,14 +445,14 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
    equalizer, a pause button on hover); otherwise the track number, if any. Mouse focus left on the button
    doesn't count, so a paused song's button hides once the pointer leaves. */
 .song-play .icon-button { opacity: 0; }
-.song-row:is(:hover, :has(:focus-visible), .unavailable) .song-play .icon-button,
+.song-row:is(:hover, :has(:focus-visible), .menu-open, .unavailable) .song-play .icon-button,
 .song-play .icon-button.is-playing { opacity: 1; }
-.song-row:is(:hover, :has(:focus-visible)) .song-play .icon-button:disabled { opacity: 0.35; }
-.song-row:is(:hover, :has(:focus-visible), .unavailable) .track-number,
+.song-row:is(:hover, :has(:focus-visible), .menu-open) .song-play .icon-button:disabled { opacity: 0.35; }
+.song-row:is(:hover, :has(:focus-visible), .menu-open, .unavailable) .track-number,
 .song-play:has(.is-playing) .track-number { visibility: hidden; }
 .song-play .is-playing svg,
-.song-row:is(:hover, :has(:focus-visible)) .song-play .is-playing .equalizer { display: none; }
-.song-row:is(:hover, :has(:focus-visible)) .song-play .is-playing svg { display: block; }
+.song-row:is(:hover, :has(:focus-visible), .menu-open) .song-play .is-playing .equalizer { display: none; }
+.song-row:is(:hover, :has(:focus-visible), .menu-open) .song-play .is-playing svg { display: block; }
 
 @media (max-width: 900px) {
   .detail-header { flex-direction: column; align-items: flex-start; }
@@ -412,6 +479,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 
+/* REQ-UI-015: the volume icon is muted like the toggles that are off, so the transport stands out. */
+.player-extras > svg { color: var(--muted); }
+
 /* Narrow windows: no volume slider (the keys still set it, REQ-PLAY-011), so no volume icon either; tighter
    spacing, so the transport keeps its room next to the extras (REQ-AUD-003). */
 @media (max-width: 900px) {
@@ -430,7 +500,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .song-actions .icon-button:hover:not(:disabled) { color: var(--text); }
 /* Row actions show on hover / keyboard focus (mouse focus left on a button, e.g. the drag handle after a drag,
    doesn't count); a favorite's heart, and the button of an open menu, always show. */
-.song-row:not(.song-header, :hover, :has(:focus-visible)) .song-actions .icon-button:not(.is-favorite, [aria-expanded='true']) { opacity: 0; }
+.song-row:not(.song-header, :hover, :has(:focus-visible), .menu-open) .song-actions .icon-button:not(.is-favorite, [aria-expanded='true']) { opacity: 0; }
 .favorite-button.is-favorite, .favorite-button.is-favorite:hover:not(:disabled) { color: #e64980; }
 .now-playing .favorite-button { flex: none; color: var(--muted); }
 
@@ -440,12 +510,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   appearance: none; flex: none; width: 1.25rem; height: 1.25rem; margin: 0; cursor: pointer;
   border: 1.5px solid var(--muted); border-radius: 6px; background: var(--bg) center / 0.875rem no-repeat;
 }
-.song-select input:checked {
-  border-color: var(--accent); background-color: var(--accent);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
-}
+.song-select input:checked { border-color: var(--accent); background-color: var(--accent); background-image: var(--check-mark); }
 .song-select input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.song-row.selected { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .selection-bar { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 /* Tall enough for the selection toolbar's buttons, so the list doesn't move when a song is selected. */
 .song-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 2.5rem; }
@@ -460,8 +526,11 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .add-to-playlist-button { border-radius: 999px; padding: 8px 16px; }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .detail-actions:has(.detail-play) { gap: 16px; }
-.detail-play, .detail-play:hover:not(:disabled) { width: 3rem; height: 3rem; background: #7950f2; color: #fff; }
-.detail-play:hover:not(:disabled) { filter: brightness(1.08); }
+/* REQ-UI-019: a large round Play / Pause in the accent, then Shuffle play. */
+.detail-play, .detail-play:hover:not(:disabled) { width: 3.5rem; height: 3.5rem; background: var(--accent); color: var(--on-accent); }
+.detail-play:hover:not(:disabled) { filter: brightness(1.08); transform: scale(1.04); }
+.shuffle-play { width: 2.5rem; height: 2.5rem; color: var(--muted); }
+.shuffle-play:hover:not(:disabled) { color: var(--text); }
 
 .menu {
   position: fixed; z-index: 20; display: flex; flex-direction: column; min-width: 200px; max-width: 320px;
@@ -472,13 +541,14 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   display: flex; align-items: center; gap: 8px; border: 0; border-radius: 6px; background: transparent;
   color: var(--muted); font-size: 0.875rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.menu :is([role='menuitem'], [role='menuitemradio']):is(:hover, :focus-visible) { background: var(--surface); color: var(--menu-hover-text); outline: none; }
+.menu :is([role='menuitem'], [role='menuitemradio']):is(:hover, :focus-visible):not(:disabled) { background: var(--surface); color: var(--menu-hover-text); outline: none; }
 /* The middle column stays centered whether or not the check mark is there. */
 .menu [role='menuitemradio'] { display: grid; grid-template-columns: 1fr auto 1fr; }
 .menu [role='menuitemradio'] span { grid-column: 2; }
 .menu [role='menuitemradio'] svg { grid-column: 3; justify-self: end; }
 .menu [role='menuitemradio'][aria-checked='true'] { color: var(--accent); font-weight: 600; }
 .menu [role='menuitem'] svg { flex: none; }
+.menu [role='menuitem']:disabled { opacity: 0.45; cursor: default; }
 .menu .menu-new { color: var(--accent); font-weight: 600; }
 .menu .menu-centered { justify-content: center; }
 .menu-separator { height: 1px; margin: 4px 0; background: var(--border); }
@@ -591,6 +661,16 @@ button.danger { background: #e03131; border-color: #e03131; }
 fieldset.option .choice-group { margin-top: 10px; }
 .option-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .option-text { min-width: 0; }
+/* REQ-UI-017: the keyboard shortcuts list, each key drawn as a key cap. */
+.shortcuts-dialog { width: min(420px, calc(100vw - 32px)); }
+.shortcuts-dialog h3 { margin: 16px 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.shortcuts { margin: 0; }
+.shortcuts > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; }
+.shortcuts dd { display: flex; gap: 4px; margin: 0; }
+kbd {
+  min-width: 1.8em; padding: 2px 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px;
+  background: var(--surface); font: inherit; font-size: 0.85rem; text-align: center;
+}
 .choice-group {
   display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; max-width: 100%;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
@@ -613,7 +693,7 @@ fieldset.option .choice-group { margin-top: 10px; }
   background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); transition: transform 0.15s ease;
 }
 .switch[aria-checked='true'] { background: var(--accent); }
-.switch[aria-checked='true'] .switch-thumb { transform: translateX(1.25rem); }
+.switch[aria-checked='true'] .switch-thumb { transform: translateX(1.25rem); background: var(--on-accent); }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .switch:disabled { opacity: 0.5; cursor: default; }
 @media (prefers-reduced-motion: reduce) {

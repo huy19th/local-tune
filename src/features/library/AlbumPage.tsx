@@ -3,13 +3,14 @@ import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { AddToQueueIcon, EditIcon, PauseIcon, PlayIcon } from '../../ui/icons'
+import { AddToQueueIcon, EditIcon, PauseIcon, PlayIcon, ShuffleIcon } from '../../ui/icons'
 import { showToast } from '../../ui/toastStore'
-import { playerStore, playSongs, usePlayer } from '../player/player'
+import { playerStore, playShuffled, playSongs, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import type { TrackColumn } from '../song-list/songColumns'
 import { SongList } from '../song-list/SongList'
 import { openBatchTagEditor } from '../tags/editor'
+import { CoverHeader } from './CoverHeader'
 import { artistKeyOf } from './grouping'
 import { useAlbums, useArtists } from './store'
 
@@ -20,6 +21,7 @@ import { useAlbums, useArtists } from './store'
  * @requirement REQ-LIB-005
  * @requirement REQ-PLAY-005
  * @requirement REQ-UI-003
+ * @requirement REQ-UI-019
  * @requirement REQ-TAG-004
  * @see docs/srs/02-library.md
  * @see docs/srs/07-ui.md
@@ -68,7 +70,7 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
   return (
     <section className="detail-page list-page" aria-labelledby="album-heading">
       <BackButton />
-      <header className="detail-header">
+      <CoverHeader coverId={album.coverId}>
         <Cover coverId={album.coverId} size={200} />
         <div className="detail-info">
           <span className="detail-kind muted">Album</span>
@@ -96,6 +98,15 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
             >
               {albumPlaying ? <PauseIcon size={24} /> : <PlayIcon size={24} />}
             </button>
+            <button
+              type="button"
+              className="icon-button shuffle-play"
+              aria-label="Shuffle album"
+              title="Shuffle play"
+              onClick={() => playShuffled(songIds)}
+            >
+              <ShuffleIcon size={22} />
+            </button>
             <AddToPlaylistMenu songIds={songIds} label="Add album to playlist" />
             <button
               type="button"
@@ -117,7 +128,7 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
             </button>
           </div>
         </div>
-      </header>
+      </CoverHeader>
 
       <SongList
         key={album.key}

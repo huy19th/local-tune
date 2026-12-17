@@ -3,10 +3,11 @@ import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import { CoverMosaic } from '../../ui/Cover'
 import { ConfirmDialog, NameDialog } from '../../ui/Dialog'
-import { CloseIcon, PlayIcon } from '../../ui/icons'
+import { CloseIcon, PauseIcon, PlayIcon, ShuffleIcon } from '../../ui/icons'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { useAlbumByKey, useLibrary } from '../library/store'
-import { playSkippingUnavailable } from '../player/player'
+import { CoverHeader } from '../library/CoverHeader'
+import { playerStore, playShuffled, playSkippingUnavailable, usePlayer } from '../player/player'
 import { fileNameOf, useIsIdUnavailable } from '../song-list/availability'
 import { albumColumn, isPlaceholder, type ListSong } from '../song-list/songColumns'
 import { SongList } from '../song-list/SongList'
@@ -24,6 +25,7 @@ const COLUMNS = [albumColumn]
  * @requirement REQ-PL-003
  * @requirement REQ-PL-004
  * @requirement REQ-UI-003
+ * @requirement REQ-UI-019
  * @see docs/srs/05-playlists.md
  * @see docs/srs/07-ui.md
  */
@@ -34,6 +36,8 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
   const albumByKey = useAlbumByKey()
   const isUnavailable = useIsIdUnavailable()
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
+  const currentId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
+  const status = usePlayer((s) => s.status)
   // The list's "Select" button goes with the page's action buttons.
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
   const songs = useMemo<ListSong[]>(
@@ -56,12 +60,20 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
   }
 
   const { songIds } = playlist
+  const coverIds = playlistCoverIds(playlist, songById, albumByKey)
+  // While one of its songs is current, the button pauses and resumes it instead of starting the playlist again.
+  const currentInPlaylist = currentId !== undefined && songIds.includes(currentId)
+  const playlistPlaying = currentInPlaylist && (status === 'playing' || status === 'loading')
+  const playOrPause = () => {
+    if (currentInPlaylist && status !== 'idle') playerStore.getState().togglePlay()
+    else playSkippingUnavailable(songIds, isUnavailable)
+  }
 
   return (
     <section className="detail-page list-page" aria-labelledby="playlist-heading">
       <BackButton />
-      <header className="detail-header">
-        <CoverMosaic coverIds={playlistCoverIds(playlist, songById, albumByKey)} size={200} />
+      <CoverHeader coverId={coverIds[0]}>
+        <CoverMosaic coverIds={coverIds} size={200} />
         <div className="detail-info">
           <span className="detail-kind muted">Playlist</span>
           <h1 id="playlist-heading">{playlist.name}</h1>
@@ -71,11 +83,23 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
           <div className="detail-actions" ref={setToolbar}>
             <button
               type="button"
-              className="primary play-all"
+              className="icon-button play-button detail-play"
+              aria-label={playlistPlaying ? 'Pause' : 'Play playlist'}
+              title={playlistPlaying ? 'Pause' : 'Play playlist'}
               disabled={songIds.length === 0}
-              onClick={() => playSkippingUnavailable(songIds, isUnavailable)}
+              onClick={playOrPause}
             >
-              <PlayIcon size={18} /> Play
+              {playlistPlaying ? <PauseIcon size={24} /> : <PlayIcon size={24} />}
+            </button>
+            <button
+              type="button"
+              className="icon-button shuffle-play"
+              aria-label="Shuffle playlist"
+              title="Shuffle play"
+              disabled={songIds.length === 0}
+              onClick={() => playShuffled(songIds, (ids, index) => playSkippingUnavailable(ids, isUnavailable, index))}
+            >
+              <ShuffleIcon size={22} />
             </button>
             <button type="button" onClick={() => setDialog('rename')}>
               Rename
@@ -88,7 +112,7 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
             </button>
           </div>
         </div>
-      </header>
+      </CoverHeader>
 
       <SongList
         key={playlist.id}

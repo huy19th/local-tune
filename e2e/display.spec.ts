@@ -193,15 +193,15 @@ test.describe('REQ-UI-006: text size and list density', () => {
         if (document.documentElement.scrollWidth > width) found.push(`page scrolls sideways (${document.documentElement.scrollWidth}px)`)
         // Buttons and inputs: inside the window, and not on top of one another in the player bar.
         const controls = [...document.querySelectorAll<HTMLElement>('button, input, [role="radiogroup"]')].filter(
-          (el) => el.checkVisibility() && el.getBoundingClientRect().width > 0 && !el.closest('.queue-panel, .lyrics-panel, .song-scroll, .library-scroll'),
+          (el) => el.checkVisibility() && el.getBoundingClientRect().width > 0 && !el.closest('.queue-panel, .lyrics-panel, .now-playing-panel, .song-scroll, .library-scroll'),
         )
         for (const el of controls) {
           const r = el.getBoundingClientRect()
           if (r.left < -0.5 || r.right > width + 0.5) found.push(`${el.getAttribute('aria-label') ?? el.textContent} is cut off`)
         }
-        // The queue and lyrics panels (REQ-LYR-001) are overlays, not part of the bar.
+        // The queue, lyrics (REQ-LYR-001) and Now playing (REQ-UI-018) panels are overlays, not part of the bar.
         const bar = [...document.querySelectorAll<HTMLElement>('[aria-label="Player"] :is(button, input)')].filter(
-          (el) => el.checkVisibility() && !el.closest('.queue-panel, .lyrics-panel'),
+          (el) => el.checkVisibility() && !el.closest('.queue-panel, .lyrics-panel, .now-playing-panel'),
         )
         for (const [i, a] of bar.entries())
           for (const b of bar.slice(i + 1)) {

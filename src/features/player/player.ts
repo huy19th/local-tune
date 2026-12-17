@@ -113,6 +113,22 @@ export function currentSongDuration(): number {
   return duration || libraryStore.getState().songById.get(queue[index]!)?.duration || 0
 }
 
+/**
+ * Shuffle play (REQ-UI-019): turns shuffle on (REQ-PLAY-003) and plays `songIds` from a random song. `play` starts
+ * a list at an index; by default as the new queue.
+ *
+ * @requirement REQ-UI-019
+ * @see docs/srs/07-ui.md
+ */
+export function playShuffled(
+  songIds: readonly string[],
+  play: (songIds: string[], index: number) => void = (ids, index) => void playerStore.getState().playList(ids, index),
+) {
+  if (songIds.length === 0) return
+  if (!playerStore.getState().shuffle) playerStore.getState().toggleShuffle()
+  play([...songIds], Math.floor(Math.random() * songIds.length))
+}
+
 /** Plays `songs` from `index` on, as the new queue (REQ-PLAY-002). */
 export function playSongs(songs: readonly SongRecord[], index = 0) {
   void playerStore.getState().playList(songs.map((s) => s.id), index)

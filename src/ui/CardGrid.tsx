@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { cardGridMetrics, useDisplayMetrics } from '../app/display'
 import { useScrollbarWidth } from './useScrollbarWidth'
 
@@ -93,16 +93,19 @@ export function Card({
   title,
   subtitle,
   onClick,
+  onContextMenu,
   className = '',
 }: {
   cover: ReactNode
   title: string
   subtitle: string
   onClick: () => void
+  /** A right-click on the card (REQ-LIB-009). */
+  onContextMenu?: (e: MouseEvent<HTMLButtonElement>) => void
   className?: string
 }) {
   return (
-    <button type="button" className={`card ${className}`} onClick={onClick}>
+    <button type="button" className={`card ${className}`} onClick={onClick} onContextMenu={onContextMenu}>
       {cover}
       <span className="card-title">{title}</span>
       <span className="card-subtitle muted">{subtitle}</span>

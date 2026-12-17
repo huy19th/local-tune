@@ -27,18 +27,17 @@ export type AccentVariants = Record<Theme, AccentPair>
 export const AA_CONTRAST = 4.5
 
 /**
- * The surfaces the accent is drawn on and next to, per theme (the page first): keep in sync with `--bg` and `--surface` in
+ * The surfaces the accent is drawn on and next to, per theme (the page first): keep in sync with `--bg`, `--surface`,
+ * and `--row-hover` / `--row-selected` drawn over the page (REQ-UI-014), in
  * `src/ui/styles.css`. `onAccent` is the color of text and icons on the accent: white on the dark accents of the
  * light theme (as today), the page background on the light accents of the dark theme, since no color is both light
  * enough to read on a dark page and dark enough to carry white text.
  */
 export const THEME_COLORS: Record<Theme, { backgrounds: readonly string[]; onAccent: string }> = {
-  light: { backgrounds: ['#ffffff', '#f4f4f6'], onAccent: '#ffffff' },
-  dark: { backgrounds: ['#121216', '#1c1c22'], onAccent: '#121216' },
+  light: { backgrounds: ['#ffffff', '#f4f4f6', '#f2f2f2', '#e6e6e6'], onAccent: '#ffffff' },
+  dark: { backgrounds: ['#121216', '#1c1c22', '#2a2a2d', '#3f3f42'], onAccent: '#121216' },
 }
 
-/** The strongest accent tint drawn behind accent-colored text (e.g. the current song's row, 12–16%). */
-export const HIGHLIGHT_TINT = 0.16
 
 export function parseHex(hex: string): Rgb {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())
@@ -122,9 +121,8 @@ export function hslToRgb({ h, s, l }: Hsl): Rgb {
 export function meetsContrast(accent: Rgb | string, theme: Theme): boolean {
   const { backgrounds, onAccent } = THEME_COLORS[theme]
   if (contrastRatio(accent, onAccent) < AA_CONTRAST) return false
-  if (!backgrounds.every((bg) => contrastRatio(accent, bg) >= AA_CONTRAST)) return false
-  // The current song's row: the page background tinted with the accent, under the title in the accent.
-  return contrastRatio(accent, mix(accent, backgrounds[0]!, HIGHLIGHT_TINT)) >= AA_CONTRAST
+  // Includes the hovered and selected rows, where the playing song's title is drawn in the accent.
+  return backgrounds.every((bg) => contrastRatio(accent, bg) >= AA_CONTRAST)
 }
 
 /**
@@ -147,6 +145,38 @@ export function fitToTheme(color: Rgb | string, theme: Theme): AccentPair {
     else bad = mid
   }
   return { accent: toHex(hslToRgb({ ...hsl, l: good })), onAccent }
+}
+
+/**
+ * The text colors drawn on a page header (REQ-UI-019): main and muted, per theme. Keep in sync with `--text` and
+ * `--muted` in `src/ui/styles.css`.
+ */
+export const HEADER_TEXT: Record<Theme, readonly string[]> = {
+  light: ['#1b1b1f', '#6b6b76'],
+  dark: ['#ececf1', '#9a9aa6'],
+}
+
+/**
+ * The color a page header is tinted with, from its cover's main color (REQ-UI-019): same hue and saturation, as
+ * light (light theme) or dark (dark theme) as needed for its text, main and muted, to keep AA contrast (4.5:1).
+ *
+ * @requirement REQ-UI-019
+ * @see docs/srs/07-ui.md
+ */
+export function headerTint(color: Rgb | string, theme: Theme): string {
+  // Checked on the rounded hex, the color that is drawn.
+  const passes = (hex: string) => HEADER_TEXT[theme].every((text) => contrastRatio(text, hex) >= AA_CONTRAST)
+  const rgb = asRgb(color)
+  if (passes(toHex(rgb))) return toHex(rgb)
+  const hsl = rgbToHsl(rgb)
+  let good = theme === 'light' ? 1 : 0
+  let bad = hsl.l
+  for (let i = 0; i < 24; i++) {
+    const mid = (good + bad) / 2
+    if (passes(toHex(hslToRgb({ ...hsl, l: mid })))) good = mid
+    else bad = mid
+  }
+  return toHex(hslToRgb({ ...hsl, l: good }))
 }
 
 /** The accent for both themes, from a cover's main color. */

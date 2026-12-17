@@ -2,7 +2,7 @@ import { booleanPreference, readPreference, subscribePreferences } from '../../a
 import { db } from '../../db/schema'
 import { libraryStore } from '../library/store'
 import { playerStore } from '../player/player'
-import { accentVariants, pickCoverColor, type AccentVariants, type Theme } from './color'
+import { accentVariants, pickCoverColor, type AccentVariants, type Rgb, type Theme } from './color'
 
 /**
  * Accent color from the cover art: while the option is on and the current song has a cover, the `--accent` token
@@ -21,7 +21,7 @@ export const ACCENT_FROM_COVER = booleanPreference('accent-from-cover', false)
 
 /** Set on `<html>` while the option is on: enables the color transition (`coverAccent.css`). */
 export const ACCENT_FROM_COVER_ATTR = 'data-accent-from-cover'
-/** `light` or `dark` while a cover accent is applied: the checkmark of a checked box follows `--on-accent`. */
+/** `light` or `dark` while a cover accent is applied: which `--on-accent` is in use, for styles that need it. */
 export const ON_ACCENT_ATTR = 'data-on-accent'
 
 /** Side of the square the cover is drawn at: enough for its main color, cheap to read back. */
@@ -29,6 +29,12 @@ const SAMPLE_SIZE = 32
 
 /** A cover's main color, adjusted for both themes; `null` when the cover is grey or can't be read. */
 export async function extractAccent(blob: Blob): Promise<AccentVariants | null> {
+  const color = await extractCoverColor(blob)
+  return color && accentVariants(color)
+}
+
+/** A cover's main color (`pickCoverColor()`); `null` when the cover is grey or can't be read. */
+export async function extractCoverColor(blob: Blob): Promise<Rgb | null> {
   try {
     const bitmap = await createImageBitmap(blob, { resizeWidth: SAMPLE_SIZE, resizeHeight: SAMPLE_SIZE, resizeQuality: 'low' })
     try {
@@ -42,8 +48,7 @@ export async function extractAccent(blob: Blob): Promise<AccentVariants | null> 
         | null
       if (!ctx) return null
       ctx.drawImage(bitmap, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
-      const color = pickCoverColor(ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data)
-      return color && accentVariants(color)
+      return pickCoverColor(ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data)
     } finally {
       bitmap.close()
     }
@@ -53,7 +58,7 @@ export async function extractAccent(blob: Blob): Promise<AccentVariants | null> 
 }
 
 /** Runs `task` when the browser is idle (soon at the latest), off the path of starting the song. */
-function whenIdle<T>(task: () => Promise<T>): Promise<T> {
+export function whenIdle<T>(task: () => Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const run = () => task().then(resolve, reject)
     if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 500 })

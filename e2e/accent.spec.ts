@@ -53,7 +53,7 @@ test.describe('REQ-UI-007: accent color from the cover art', () => {
     expect(await inlineOnAccent(page)).toBe(COVER.dark.onAccent)
     // Lightened for the dark page: not the cover's own dark blue, nor the theme's default accent.
     expect(COVER.dark.accent).not.toBe('#3b5bdb')
-    expect(COVER.dark.accent).not.toBe('#7c93f0')
+    expect(COVER.dark.accent).not.toBe('#95a8f3')
 
     // The system theme changes: the light variant (the cover's blue already passes on white).
     await page.emulateMedia({ colorScheme: 'light' })

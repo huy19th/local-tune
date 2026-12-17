@@ -227,7 +227,7 @@ test.describe('REQ-PL-003: play a playlist', () => {
     await expect(playlistSongs(page).getByRole('button', { name: 'Play Lost Song' })).toBeDisabled()
 
     await slowDown(page)
-    await page.locator('.detail-header').getByRole('button', { name: 'Play', exact: true }).click()
+    await page.locator('.detail-header').getByRole('button', { name: 'Play playlist' }).click()
     await expect(nowPlaying(page)).toHaveText('Noon')
     await player(page).getByRole('button', { name: 'Queue' }).click()
     await expect(page.getByRole('complementary', { name: 'Queue' }).getByRole('listitem')).toHaveText([

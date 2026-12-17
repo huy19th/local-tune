@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { installFsStubs } from './helpers/fs-stubs'
+import { addFixtureLibrary } from './helpers/setup'
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const settingsButton = (page: Page) => nav(page).getByRole('button', { name: 'Settings', exact: true })
@@ -80,5 +81,34 @@ test.describe('REQ-UI-004: preferences without storage', () => {
 
     await page.reload()
     await expect(nav(page).getByRole('button', { name: 'Collapse sidebar' })).toBeVisible()
+  })
+})
+
+test.describe('REQ-UI-017: keyboard shortcuts list', () => {
+  test('opens from Settings, lists every key as a key cap, and closes with Escape or ×', async ({ page }) => {
+    await page.goto('/')
+    await settingsButton(page).click()
+    const keyboard = page.getByRole('region', { name: 'Keyboard' })
+    await keyboard.getByRole('button', { name: 'Show' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+    await expect(dialog.getByRole('heading', { level: 3 })).toHaveText(['Playback', 'Volume'])
+    await expect(dialog.locator('kbd')).toHaveText(['Space', '←', '→', '↑', '↓'])
+    await expect(dialog.getByRole('region', { name: 'Playback' })).toContainText('Play or pause')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+
+    await keyboard.getByRole('button', { name: 'Show' }).click()
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(dialog).toHaveCount(0)
+  })
+
+  test('is not offered on phones', async ({ page }) => {
+    await addFixtureLibrary(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator('.tab-bar').getByRole('button', { name: 'More' }).click()
+    await page.getByRole('menuitem', { name: 'Settings' }).click()
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Appearance' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Keyboard' })).toHaveCount(0)
   })
 })

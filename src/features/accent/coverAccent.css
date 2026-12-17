@@ -15,9 +15,5 @@
   :root[data-accent-from-cover] { transition: none; }
 }
 
-/* Text and icons on the accent: white in the light theme, dark on the lighter accents of the dark theme. */
-button.primary { color: var(--on-accent, #fff); }
-.switch[aria-checked='true'] .switch-thumb { background: var(--on-accent, #fff); }
-:root[data-on-accent='dark'] .song-select input:checked {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23121216' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
-}
+/* Text and icons on the accent (`--on-accent`, `--check-mark`) come from the theme tokens in src/ui/styles.css
+   (REQ-UI-016): the same per theme whether the accent is the default or the cover's. */

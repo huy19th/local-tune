@@ -3,7 +3,8 @@ import {
   accentVariants,
   contrastRatio,
   fitToTheme,
-  HIGHLIGHT_TINT,
+  HEADER_TEXT,
+  headerTint,
   hslToRgb,
   meetsContrast,
   mix,
@@ -70,12 +71,22 @@ describe('REQ-UI-007: color math', () => {
     expect(fitToTheme('#3b5bdb', theme).onAccent).toBe(THEME_COLORS[theme].onAccent)
   })
 
+  it('REQ-UI-014: the row colors are the row overlays of styles.css drawn over the page, and the default accents pass on them', () => {
+    expect(toHex(mix('#000000', '#ffffff', 0.05))).toBe(THEME_COLORS.light.backgrounds[2])
+    expect(toHex(mix('#000000', '#ffffff', 0.1))).toBe(THEME_COLORS.light.backgrounds[3])
+    expect(toHex(mix('#ffffff', '#121216', 0.1))).toBe(THEME_COLORS.dark.backgrounds[2])
+    expect(toHex(mix('#ffffff', '#121216', 0.19))).toBe(THEME_COLORS.dark.backgrounds[3])
+    expect(meetsContrast('#3b5bdb', 'light')).toBe(true)
+    expect(meetsContrast('#95a8f3', 'dark')).toBe(true)
+    expect(meetsContrast('#7c93f0', 'dark')).toBe(false) // the former dark accent: too dark on a selected row
+  })
+
   const samples = [
     '#3b5bdb', '#ffeb3b', '#ff0000', '#00ff00', '#0000ff', '#ffffff', '#000000', '#e64980', '#20c997', '#1a1a2e',
     '#f8f9fa', '#ff9f1c', '#7950f2', '#123456', '#c0ffee', '#808080',
   ]
 
-  it.each(samples)('makes %s readable in both themes: on the page, on surfaces, on its highlight, and under text', (hex) => {
+  it.each(samples)('makes %s readable in both themes: on the page, on surfaces, on hovered and selected rows, and under text', (hex) => {
     const variants = accentVariants(hex)
     for (const theme of THEMES) {
       const { accent, onAccent } = variants[theme]
@@ -83,8 +94,6 @@ describe('REQ-UI-007: color math', () => {
       for (const bg of THEME_COLORS[theme].backgrounds) {
         expect(contrastRatio(accent, bg)).toBeGreaterThanOrEqual(AA_CONTRAST)
       }
-      const page = THEME_COLORS[theme].backgrounds[0]!
-      expect(contrastRatio(accent, mix(accent, page, HIGHLIGHT_TINT))).toBeGreaterThanOrEqual(AA_CONTRAST)
     }
   })
 
@@ -147,5 +156,32 @@ describe('REQ-UI-007: picking a cover’s main color', () => {
 
   it('ignores transparent pixels', () => {
     expect(toHex(pickCoverColor(pixels(['#20c997', 20], ['#ff0000', 500, 10]))!)).toBe('#20c997')
+  })
+})
+
+describe('REQ-UI-019: header tint', () => {
+  const samples = ['#3b5bdb', '#ffeb3b', '#ff0000', '#20c997', '#ffffff', '#000000', '#e64980', '#1a1a2e', '#f8f9fa']
+  it.each(samples)('tints with %s and keeps the header text readable in both themes', (hex) => {
+    for (const theme of THEMES) {
+      const tint = headerTint(hex, theme)
+      for (const text of HEADER_TEXT[theme]) expect(contrastRatio(text, tint)).toBeGreaterThanOrEqual(AA_CONTRAST)
+    }
+  })
+
+  it('keeps the hue: darker in the dark theme, lighter in the light theme', () => {
+    const red = parseHex('#e03131')
+    const dark = parseHex(headerTint(red, 'dark'))
+    const light = parseHex(headerTint(red, 'light'))
+    expect(relativeLuminance(dark)).toBeLessThan(relativeLuminance(red))
+    expect(relativeLuminance(light)).toBeGreaterThan(relativeLuminance(red))
+    expect(Math.abs(hue(dark) - hue(red))).toBeLessThan(3)
+    expect(Math.abs(hue(light) - hue(red))).toBeLessThan(3)
+    // A color that already passes is kept.
+    expect(headerTint('#2b1d4a', 'dark')).toBe('#2b1d4a')
+  })
+
+  it('HEADER_TEXT matches the theme colors of styles.css', () => {
+    expect(HEADER_TEXT.dark).toEqual(['#ececf1', '#9a9aa6'])
+    expect(HEADER_TEXT.light).toEqual(['#1b1b1f', '#6b6b76'])
   })
 })
