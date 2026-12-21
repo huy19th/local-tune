@@ -110,7 +110,7 @@ and ffmpeg's audio MD5. *Changed 2026-10-18 at the user's request:* the cover mo
 **So that** I can fix a whole album or artist without editing each song one by one
 
 **Acceptance Criteria:**
-- [x] An "Edit tags" button is in the selection bar of the Songs and Favorites views (next to "Add to playlist") when 2 or more songs are selected. Album and artist pages offer "Edit tags" for all their songs.
+- [x] An "Edit tags" button is in the selection toolbar of every song list (next to "Add to playlist"); with several songs selected it opens this editor, with one the one-song editor (`REQ-LIB-010`, changed 2026-12-22). Album and artist pages offer "Edit tags" for all their songs.
 - [x] The form has the fields of `REQ-TAG-001` except title and track number (which are per song): artist, album, album artist, disc number, year and genre, plus the front cover (`REQ-TAG-003`). The heading says how many songs are being edited.
 - [x] A field shows its value when it's the same in every selected song; otherwise it's empty with a "Multiple values" placeholder. The cover shows when every song has the same one (byte for byte); otherwise a "Multiple covers" placeholder.
 - [x] Only the fields the user changes are written; every other tag of each song stays as it is (including fields left at "Multiple values"). Emptying a field that had a value removes that tag from every selected song. The same validation as `REQ-TAG-001` applies.
@@ -129,6 +129,6 @@ and ffmpeg's audio MD5. *Changed 2026-10-18 at the user's request:* the cover mo
 - *Opening:* folders without read access are asked for first (one click); songs still without access are left out with a notice. Only the songs that will be written are read (WAV songs aren't), one file at a time, with "Reading tags (3 of 40)…".
 - A field at "Multiple values" can't be cleared for every song (an empty field means "leave alone"); type a value instead, or edit songs one by one.
 - While saving, Cancel becomes "Stop". All folder permissions are asked before the first write; if every folder is refused nothing is written and the form says so, so the user can try again. When files fail, the form is replaced by the summary and a list of the songs that failed with the reason; songs already saved stay saved and are updated in the library. Otherwise the editor closes with a summary toast ("Saved tags of 3 songs. 1 WAV song was skipped.").
-- The selection's "Edit tags" button shows from 2 selected songs; album pages have an "Edit album tags" icon button (pencil) and artist pages an "Edit tags" button. An album or artist with one song opens the one-song editor.
+- The selection's "Edit tags" button shows from 2 selected songs (*since 2026-12-22, `REQ-LIB-010`: always shown while selecting, enabled from 1 song*); album pages have an "Edit album tags" icon button (pencil) and artist pages an "Edit tags" button. An album or artist with one song opens the one-song editor.
 
 ---

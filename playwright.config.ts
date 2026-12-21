@@ -6,6 +6,9 @@ import { defineConfig, devices, type Project } from '@playwright/test'
 const PORT = Number(process.env.E2E_PORT ?? 4173)
 // The production build, with its service worker, for e2e/pwa.spec.ts (REQ-UI-011): the dev server has none.
 const BUILD_PORT = PORT + 1000
+// The same build under GitHub Pages' sub-path (REQ-NFR-004).
+const PAGES_PORT = PORT + 1001
+const PAGES_BASE = '/local-tune/'
 
 // Brave runs locally when installed (not in CI): default Brave must show the "enable the flag" screen,
 // and Brave with the File System Access API enabled must run the app.
@@ -48,9 +51,16 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
     },
+    {
+      command: `npx vite build --logLevel warn --outDir dist-pages && node scripts/e2e-preview-server.mjs dist-pages ${PAGES_PORT} ${PAGES_BASE}`,
+      url: `http://localhost:${PAGES_PORT}${PAGES_BASE}`,
+      env: { BASE_PATH: PAGES_BASE },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /pwa\.spec\.ts/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(pwa|pages)\.spec\.ts/ },
     // The player's tests again with the visualizer on (REQ-UI-009): its audio graph changes the audio path.
     {
       name: 'chromium-visualizer',
@@ -91,6 +101,11 @@ export default defineConfig({
       name: 'chromium-build',
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${BUILD_PORT}` },
       testMatch: /pwa\.spec\.ts/,
+    },
+    {
+      name: 'chromium-pages',
+      use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PAGES_PORT}${PAGES_BASE}` },
+      testMatch: /pages\.spec\.ts/,
     },
     // Firefox and Safari only need to show the unsupported-browser screen (REQ-NFR-001).
     { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /unsupported-browser\.spec\.ts/ },

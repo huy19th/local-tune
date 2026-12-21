@@ -119,7 +119,7 @@ test.describe('REQ-UI-011: install as an app and work offline', () => {
     for (const url of cached) {
       const { origin: cachedOrigin, pathname } = new URL(url)
       expect(cachedOrigin, url).toBe(origin)
-      expect(pathname, url).toMatch(/^\/(index\.html|favicon\.svg|manifest\.webmanifest|icons\/[\w-]+\.png|assets\/[\w.-]+\.(js|css|wasm))$/)
+      expect(pathname, url).toMatch(/^\/(index\.html|favicon\.svg|manifest\.webmanifest|icons\/[\w-]+\.png|assets\/[\w.-]+\.(js|css|wasm|woff2))$/)
     }
     expect(cached.some((url) => url.endsWith('.wasm'))).toBe(true)
 

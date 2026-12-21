@@ -124,7 +124,7 @@ test.describe('REQ-LIB-007: library search', () => {
     // Opening an album keeps the text, and Back returns to the filtered grid.
     await albumGrid(page).getByRole('button', { name: /Tuyển tập/ }).click()
     await expect(searchBox(page)).toHaveValue('tuyen')
-    await page.getByRole('button', { name: '← Back' }).click()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(albumGrid(page).getByRole('button')).toHaveText([/Tuyển tập/])
   })
 
@@ -161,6 +161,9 @@ test.describe('REQ-LIB-007: library search', () => {
     expect(await main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
     const after = (await searchBar(page).boundingBox())!
     expect(after.y).toBe(before.y)
-    expect(after.y).toBe((await main.boundingBox())!.y)
+    // REQ-UI-022: the top bar it sits in reaches the top of the main area.
+    const bar = (await page.locator('.top-bar').boundingBox())!
+    expect(bar.y + bar.height).toBeGreaterThan((await main.boundingBox())!.y)
+    expect(after.y).toBeGreaterThanOrEqual((await main.boundingBox())!.y)
   })
 })

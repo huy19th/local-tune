@@ -43,7 +43,7 @@ test.describe('REQ-LYR-004: large lyrics view', () => {
     await writeOpfsText(page, 'The Test Tones/First Light/03 - NOON.lrc', 'First plain line\nSecond plain line\n')
     await nav(page).getByRole('button', { name: 'Songs' }).click()
     await slowDown(page)
-    const scroller = page.locator('.song-scroll')
+    const scroller = page.locator('main')
     await scroller.evaluate((el) => (el.scrollTop = 60))
     await songList(page).getByRole('button', { name: 'Play Noon' }).click()
     await expect(nowPlaying(page)).toHaveText('Noon')

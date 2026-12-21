@@ -1,18 +1,23 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { addFixtureLibrary, nav, songList } from './helpers/setup'
 
-/** The page itself doesn't scroll; the song list does, and the heading stays in view at its bottom. */
-async function expectListScrolls(page: Page, list: Locator, heading: string) {
+/**
+ * The page scrolls as a whole: the main area is the scroller, the list has none of its own, the page heading scrolls
+ * away, and the top bar stays at the top, blurring what passes under it.
+ */
+async function expectPageScrolls(page: Page, list: Locator, heading: string) {
   const main = page.locator('main')
   await expect(list).toBeVisible()
-  const scroller = list.locator('xpath=ancestor-or-self::*[contains(@class, "song-scroll") or contains(@class, "track-list")][1]')
-  expect(await main.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
-  expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+  expect(await main.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+  expect(await list.evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible')
+  const bar = page.locator('.top-bar')
+  const barBefore = (await bar.boundingBox())!
 
-  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight))
-  await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeInViewport()
+  await main.evaluate((el) => (el.scrollTop = el.scrollHeight))
   await expect(list.getByRole('listitem').last()).toBeInViewport()
-  expect(await main.evaluate((el) => el.scrollTop)).toBe(0)
+  await expect(page.getByRole('heading', { name: heading, level: 1 })).not.toBeInViewport()
+  expect((await bar.boundingBox())!.y).toBe(barBefore.y)
+  expect(await bar.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur')
 }
 
 test.beforeEach(async ({ page }) => {
@@ -21,11 +26,14 @@ test.beforeEach(async ({ page }) => {
   await addFixtureLibrary(page)
 })
 
-test.describe('REQ-UI-003: song lists scroll inside the page', () => {
-  test('album page', async ({ page }) => {
+test.describe('REQ-UI-022: pages scroll as a whole under a sticky top bar', () => {
+  test('Songs view (a virtual list) and an album page', async ({ page }) => {
+    await nav(page).getByRole('button', { name: 'Songs' }).click()
+    await expectPageScrolls(page, songList(page), 'Songs')
+
     await nav(page).getByRole('button', { name: 'Albums' }).click()
     await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
-    await expectListScrolls(page, page.getByRole('list', { name: 'Album songs' }), 'First Light')
+    await expectPageScrolls(page, page.getByRole('list', { name: 'Album songs' }), 'First Light')
   })
 
   test('Favorites and a playlist', async ({ page }) => {
@@ -45,10 +53,10 @@ test.describe('REQ-UI-003: song lists scroll inside the page', () => {
     await page.getByRole('menu', { name: 'Add to playlist' }).getByRole('menuitem', { name: 'Everything' }).click()
 
     await nav(page).getByRole('button', { name: 'Favorites' }).click()
-    await expectListScrolls(page, page.getByRole('list', { name: 'Favorite songs' }), 'Favorites')
+    await expectPageScrolls(page, page.getByRole('list', { name: 'Favorite songs' }), 'Favorites')
 
     await nav(page).getByRole('button', { name: 'Playlists', exact: true }).click()
     await page.getByRole('list', { name: 'Playlists', exact: true }).getByRole('button', { name: /Everything/ }).click()
-    await expectListScrolls(page, page.getByRole('list', { name: 'Playlist songs' }), 'Everything')
+    await expectPageScrolls(page, page.getByRole('list', { name: 'Playlist songs' }), 'Everything')
   })
 })

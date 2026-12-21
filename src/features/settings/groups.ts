@@ -6,6 +6,7 @@ import { AccentFromCoverOption } from './options/AccentFromCoverOption'
 import { SkinOption } from './options/SkinOption'
 import { VisualizerOption } from './options/VisualizerOption'
 import { KeyboardShortcutsOption } from './options/KeyboardShortcutsOption'
+import { CreditsOption } from './options/CreditsOption'
 
 /**
  * The groups of the Settings page and the options in each, in display order. To add an option, write it as its
@@ -44,5 +45,10 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Keyboard',
     options: [KeyboardShortcutsOption], // REQ-UI-017
     hideOnPhone: true,
+  },
+  {
+    id: 'about',
+    title: 'About',
+    options: [CreditsOption], // REQ-UI-023
   },
 ]

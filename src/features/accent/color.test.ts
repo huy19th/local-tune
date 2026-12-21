@@ -71,14 +71,14 @@ describe('REQ-UI-007: color math', () => {
     expect(fitToTheme('#3b5bdb', theme).onAccent).toBe(THEME_COLORS[theme].onAccent)
   })
 
-  it('REQ-UI-014: the row colors are the row overlays of styles.css drawn over the page, and the default accents pass on them', () => {
+  it('REQ-UI-014, REQ-UI-020: the row colors are the row overlays of styles.css drawn over the page, and the default accents pass on them', () => {
     expect(toHex(mix('#000000', '#ffffff', 0.05))).toBe(THEME_COLORS.light.backgrounds[2])
     expect(toHex(mix('#000000', '#ffffff', 0.1))).toBe(THEME_COLORS.light.backgrounds[3])
-    expect(toHex(mix('#ffffff', '#121216', 0.1))).toBe(THEME_COLORS.dark.backgrounds[2])
-    expect(toHex(mix('#ffffff', '#121216', 0.19))).toBe(THEME_COLORS.dark.backgrounds[3])
-    expect(meetsContrast('#3b5bdb', 'light')).toBe(true)
-    expect(meetsContrast('#95a8f3', 'dark')).toBe(true)
-    expect(meetsContrast('#7c93f0', 'dark')).toBe(false) // the former dark accent: too dark on a selected row
+    expect(toHex(mix('#ffffff', '#121212', 0.1))).toBe(THEME_COLORS.dark.backgrounds[2])
+    expect(toHex(mix('#ffffff', '#121212', 0.19))).toBe(THEME_COLORS.dark.backgrounds[3])
+    expect(meetsContrast('#171717', 'light')).toBe(true)
+    expect(meetsContrast('#ededed', 'dark')).toBe(true)
+    expect(meetsContrast('#3b5bdb', 'light')).toBe(true) // the former light accent still passes (REQ-UI-007)
   })
 
   const samples = [
@@ -181,7 +181,7 @@ describe('REQ-UI-019: header tint', () => {
   })
 
   it('HEADER_TEXT matches the theme colors of styles.css', () => {
-    expect(HEADER_TEXT.dark).toEqual(['#ececf1', '#9a9aa6'])
-    expect(HEADER_TEXT.light).toEqual(['#1b1b1f', '#6b6b76'])
+    expect(HEADER_TEXT.dark).toEqual(['#ededed', '#a3a3a3'])
+    expect(HEADER_TEXT.light).toEqual(['#171717', '#6b6b6b'])
   })
 })

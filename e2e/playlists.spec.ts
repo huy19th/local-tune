@@ -63,7 +63,7 @@ test.describe('REQ-PL-001: create, rename and delete playlists', () => {
     await nav(page).getByRole('button', { name: 'Playlists', exact: true }).click()
     await expect(playlistNames(page)).toHaveText(['Chill', 'Road trip'])
     await openPlaylist(page, 'Chill')
-    await page.getByRole('button', { name: '← Back' }).click()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(playlistNames(page)).toHaveText(['Chill', 'Road trip'])
     await openPlaylist(page, 'Chill')
 

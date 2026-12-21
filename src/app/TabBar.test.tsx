@@ -22,7 +22,7 @@ function installMatchMedia(initiallyPhone: boolean) {
 
 afterEach(() => {
   delete (window as Partial<Window>).matchMedia
-  navigationStore.setState({ route: null, history: [] })
+  navigationStore.setState({ route: null, history: [], forward: [] })
 })
 
 describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {

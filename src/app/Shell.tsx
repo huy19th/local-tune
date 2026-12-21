@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { FavoritesView } from '../features/favorites/FavoritesView'
 import { favoritesStore } from '../features/favorites/store'
 import { AlbumPage } from '../features/library/AlbumPage'
@@ -25,6 +25,7 @@ import { navigationStore, SETTINGS_VIEW, useNavigation, VIEWS, type Route, type 
 import { useIsPhone } from './phone'
 import { useSidebarCollapsed } from './sidebar'
 import { TabBar } from './TabBar'
+import { TopBar } from './TopBar'
 import { VIEW_ICONS } from './viewIcons'
 
 export function Shell() {
@@ -68,7 +69,12 @@ export function Shell() {
     <div className={sidebarCollapsed ? 'shell sidebar-collapsed' : 'shell'}>
       <nav className="nav" aria-label="Main">
         <div className="brand">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={34} height={34} />
+          {/* REQ-UI-023: the app icon, in the theme's text color. */}
+          <span
+            className="brand-icon"
+            aria-hidden="true"
+            style={{ '--brand-icon': `url("${import.meta.env.BASE_URL}favicon.svg")` } as CSSProperties}
+          />
           <span className="brand-name">Local Tune</span>
         </div>
         <ul id="nav-views">
@@ -88,13 +94,16 @@ export function Shell() {
           aria-controls="nav-views nav-settings"
           onClick={toggleSidebar}
         >
-          <SidebarIcon size={26} />
+          <SidebarIcon size={22} />
           <span className="nav-label">{sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}</span>
         </button>
       </nav>
       <main className="main" ref={mainRef}>
-        {/* REQ-LIB-007: not on Sources, which lists only a few folders, nor on Settings (REQ-UI-004). */}
-        {route && route.view !== 'Sources' && route.view !== SETTINGS_VIEW && <SearchBar route={route} />}
+        {/* REQ-UI-021: on every page; the search (REQ-LIB-007) not on Sources, which lists only a few folders, nor on
+            Settings (REQ-UI-004). */}
+        {route && (
+          <TopBar>{route.view !== 'Sources' && route.view !== SETTINGS_VIEW && <SearchBar route={route} />}</TopBar>
+        )}
         <AccessBanner />
         <NoticeBar />
         {route && <Page route={route} />}
@@ -118,7 +127,7 @@ function NavItem({ view, current }: { view: View; current: boolean }) {
         aria-current={current ? 'page' : undefined}
         onClick={() => navigationStore.getState().show(view)}
       >
-        <Icon size={26} />
+        <Icon size={22} />
         <span className="nav-label">{view}</span>
       </button>
     </li>

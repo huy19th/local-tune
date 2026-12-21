@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { installFsStubs } from './helpers/fs-stubs'
 
 const LIGHT_BG = 'rgb(255, 255, 255)'
-const DARK_BG = 'rgb(18, 18, 22)'
+const DARK_BG = 'rgb(18, 18, 18)'
 const LIGHT_COLOR = '#ffffff'
-const DARK_COLOR = '#121216'
+const DARK_COLOR = '#121212'
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const themeGroup = (page: Page) => page.getByRole('radiogroup', { name: 'Theme' })
@@ -51,11 +51,11 @@ test.describe('REQ-UI-005: choose light, dark or system theme', () => {
       dataTheme: 'dark',
       bg: DARK_BG,
       colorScheme: 'dark',
-      navBg: 'rgb(28, 28, 34)',
+      navBg: 'rgb(28, 28, 28)',
       themeColors: [DARK_COLOR, DARK_COLOR],
     })
     // The player bar and the option controls use the same tokens.
-    await expect(page.getByRole('contentinfo', { name: 'Player' })).toHaveCSS('background-color', 'rgb(28, 28, 34)')
+    await expect(page.getByRole('contentinfo', { name: 'Player' })).toHaveCSS('background-color', 'rgb(28, 28, 28)')
 
     await page.emulateMedia({ colorScheme: 'dark' })
     await chooseTheme(page, 'Light')
@@ -63,10 +63,10 @@ test.describe('REQ-UI-005: choose light, dark or system theme', () => {
       dataTheme: 'light',
       bg: LIGHT_BG,
       colorScheme: 'light',
-      navBg: 'rgb(244, 244, 246)',
+      navBg: 'rgb(245, 245, 245)',
       themeColors: [LIGHT_COLOR, LIGHT_COLOR],
     })
-    await expect(page.getByRole('contentinfo', { name: 'Player' })).toHaveCSS('background-color', 'rgb(244, 244, 246)')
+    await expect(page.getByRole('contentinfo', { name: 'Player' })).toHaveCSS('background-color', 'rgb(245, 245, 245)')
   })
 
   test('System follows the system setting as it changes, without a reload', async ({ page }) => {

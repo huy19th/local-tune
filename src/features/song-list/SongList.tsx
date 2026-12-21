@@ -27,9 +27,9 @@ import { useIsPhone } from '../../app/phone'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
-import { CheckIcon, ClockIcon, DragIcon, LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
+import { CheckIcon, ClockIcon, CloseIcon, DragIcon, EditIcon, LockIcon, PauseIcon, PlayIcon } from '../../ui/icons'
 import { contextMenuPoint, type MenuPoint } from '../../ui/contextMenu'
-import { useScrollbarWidth } from '../../ui/useScrollbarWidth'
+import { offsetInPage, usePageScroll, visibleTopOf } from '../../ui/usePageScroll'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { artistKeyOf } from '../library/grouping'
 import { sortSongs, type SortKey } from '../library/sort'
@@ -57,13 +57,13 @@ function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly L
 /**
  * The song list of every page (Songs, Favorites, album, artist, playlist), in one form: play button (or track
  * number), cover, title with the artists under it, the page's columns, duration and row actions. Headers sort
- * the list; the "Select" button turns on row selection (shift-click for a range) with "Add to playlist" and, for
- * two or more songs, "Edit tags". Artist and album names open their pages. Highlights the current song and
+ * the list; the "Select" button turns on row selection (shift-click for a range) and shows the selection toolbar at
+ * once: "Add to playlist", "Edit tags" and "Clear selection", disabled until a song is selected (REQ-LIB-010). Artist and album names open their pages. Highlights the current song and
  * marks unavailable ones. Playing a song plays the list in its shown order from that song on.
  *
- * Long lists (`virtual`) render only the rows in view, in their own scroll area. Lists with an order of their
- * own (no `defaultSort`) keep it until a header is clicked, and a third click on a header restores it; with
- * `onMove` its rows can then be dragged to reorder them.
+ * Long lists (`virtual`) render only the rows in view; every list scrolls with its page (REQ-UI-022). Lists with
+ * an order of their own (no `defaultSort`) keep it until a header is clicked, and a third click on a header restores
+ * it; with `onMove` its rows can then be dragged to reorder them.
  *
  * Row and cover sizes follow the text size and density options (REQ-UI-006); after a change, a virtual list
  * keeps the same row at the top.
@@ -78,11 +78,12 @@ function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly L
  * @requirement REQ-LIB-006
  * @requirement REQ-LIB-008
  * @requirement REQ-LIB-009
+ * @requirement REQ-LIB-010
  * @requirement REQ-SRC-003
  * @requirement REQ-FAV-001
  * @requirement REQ-PL-002
  * @requirement REQ-TAG-004
- * @requirement REQ-UI-003
+ * @requirement REQ-UI-022
  * @requirement REQ-UI-006
  * @requirement REQ-UI-012
  * @see docs/srs/02-library.md
@@ -115,7 +116,7 @@ export function SongList({
   trackNumbers?: boolean
   /** The starting sort; without one the list starts in the given order. */
   defaultSort?: SongSort | null
-  /** Renders only the rows in view, in a scroll area of its own: for lists of any length. */
+  /** Renders only the rows in view (the page still scrolls as a whole): for lists of any length. */
   virtual?: boolean
   /** The search the songs are filtered by (REQ-LIB-007); a new one starts a virtual list at the top. */
   filter?: string
@@ -218,36 +219,54 @@ export function SongList({
     return () => window.removeEventListener('keydown', onKey)
   }, [selecting])
 
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const listRef = useRef<HTMLOListElement>(null)
   const virtualListRef = useRef<HTMLUListElement>(null)
+  // REQ-UI-022: the page scrolls as a whole; a virtual list follows the main area's scroll, from where it starts.
+  const page = usePageScroll(virtualListRef)
   const { density, remPx } = useDisplayMetrics()
   const { rowHeight, coverSize } = songRowMetrics(density, remPx)
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns fresh functions each render
   const virtualizer = useVirtualizer({
     count: virtual ? sorted.length : 0,
-    getScrollElement: () => scrollRef.current,
+    getScrollElement: () => page.element,
     estimateSize: () => rowHeight,
     overscan: 10,
+    scrollMargin: page.margin,
   })
-  // A new row height (REQ-UI-006): re-measure, and keep the row that was at the top of the list there.
+  // A new row height (REQ-UI-006): re-measure, and keep the row that was at the top of the list (just below the
+  // top bar, REQ-UI-022) there. That row is noted as the user scrolls, in rows: by the time the row height changes,
+  // the headers above the list and the top bar have changed size too.
   const shownRowHeight = useRef(rowHeight)
+  const topRow = useRef(0)
+  const scroller = page.element
+  useEffect(() => {
+    if (!scroller || !virtual) return
+    const note = () => {
+      const list = virtualListRef.current
+      if (list) topRow.current = (scroller.scrollTop + visibleTopOf(scroller) - offsetInPage(list, scroller)) / shownRowHeight.current
+    }
+    note()
+    scroller.addEventListener('scroll', note, { passive: true })
+    return () => scroller.removeEventListener('scroll', note)
+  }, [scroller, virtual])
   useLayoutEffect(() => {
-    const previous = shownRowHeight.current
-    if (previous === rowHeight) return
+    if (shownRowHeight.current === rowHeight) return
     shownRowHeight.current = rowHeight
-    virtualizer.measure()
-    const scroller = scrollRef.current
-    if (!scroller || !virtualListRef.current) return
+    const list = virtualListRef.current
+    if (!scroller || !list) return
     // The list gets its new height on the next render; set it now so the new offset isn't clamped.
-    virtualListRef.current.style.height = `${virtualizer.getTotalSize()}px`
-    scroller.scrollTop = (scroller.scrollTop / previous) * rowHeight
-  }, [virtualizer, rowHeight])
+    list.style.height = `${sorted.length * rowHeight}px`
+    virtualizer.measure()
+    if (topRow.current > 0) {
+      scroller.scrollTop = offsetInPage(list, scroller) + topRow.current * rowHeight - visibleTopOf(scroller)
+    }
+  }, [virtualizer, rowHeight, scroller, sorted.length])
+  // A new search starts the page at the top.
+  const shownFilter = useRef(filter)
   useLayoutEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = 0
-  }, [filter])
-  useScrollbarWidth(scrollRef)
-  useScrollbarWidth(listRef)
+    if (shownFilter.current === filter) return
+    shownFilter.current = filter
+    if (page.element) page.element.scrollTop = 0
+  }, [filter, page.element])
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   // Dragging reorders the given order, so it's offered only while the list shows it.
@@ -305,13 +324,13 @@ export function SongList({
         <span />
       </div>
       {virtual ? (
-        <div className="song-scroll" ref={scrollRef}>
-          <ul aria-label={label} className="song-list" ref={virtualListRef} style={{ height: virtualizer.getTotalSize() }}>
-            {virtualizer.getVirtualItems().map((item) => renderRow(item.index, { transform: `translateY(${item.start}px)` }))}
-          </ul>
-        </div>
+        <ul aria-label={label} className="song-list" ref={virtualListRef} style={{ height: virtualizer.getTotalSize() }}>
+          {virtualizer
+            .getVirtualItems()
+            .map((item) => renderRow(item.index, { transform: `translateY(${item.start - page.margin}px)` }))}
+        </ul>
       ) : (
-        <ol aria-label={label} className="track-list" ref={listRef}>
+        <ol aria-label={label} className="track-list">
           {sorted.map((_, index) => renderRow(index))}
         </ol>
       )}
@@ -320,21 +339,38 @@ export function SongList({
 
   const selectionControls = songs.length > 0 && (
     <>
-      <button type="button" className="outline-button" aria-pressed={selecting} onClick={toggleSelecting}>
+      <button type="button" className="text-button select-button" aria-pressed={selecting} onClick={toggleSelecting}>
         <CheckIcon size={16} />
         {selecting ? 'Done' : 'Select'}
       </button>
-      {selectedSongs.length > 0 && (
+      {/* REQ-LIB-010: every action as soon as selection is on, disabled until a song is selected. */}
+      {selecting && (
         <div className="selection-bar" role="toolbar" aria-label="Selected songs">
-          <span>{selectedSongs.length.toLocaleString()} selected</span>
+          <span className="selection-count" aria-live="polite">
+            {selectedSongs.length.toLocaleString()} selected
+          </span>
           <AddToPlaylistMenu songIds={selectedSongs.map((s) => s.id)} label="Add to playlist" variant="button" />
-          {selectedSongs.length > 1 && (
-            <button type="button" onClick={() => void openBatchTagEditor(selectedSongs)}>
-              Edit tags
-            </button>
-          )}
-          <button type="button" onClick={() => setSelected(new Set())}>
-            Clear selection
+          <button
+            type="button"
+            className="text-button"
+            aria-label="Edit tags"
+            title="Edit tags"
+            disabled={selectedSongs.length === 0}
+            onClick={() => void openBatchTagEditor(selectedSongs)}
+          >
+            <EditIcon size={16} />
+            <span className="button-label">Edit tags</span>
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            aria-label="Clear selection"
+            title="Clear selection"
+            disabled={selectedSongs.length === 0}
+            onClick={() => setSelected(new Set())}
+          >
+            <CloseIcon size={16} />
+            <span className="button-label">Clear selection</span>
           </button>
         </div>
       )}

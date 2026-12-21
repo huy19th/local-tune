@@ -1,16 +1,17 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { cardGridMetrics, useDisplayMetrics } from '../app/display'
-import { useScrollbarWidth } from './useScrollbarWidth'
+import { usePageScroll } from './usePageScroll'
 
 /**
  * A grid of square-cover cards that fills the width, virtualised by row (REQ-NFR-003). `scroll` keeps the
  * scroll position while the user visits a detail page and comes back — unless `filter` (the search the
  * items are filtered by, REQ-LIB-007) changed meanwhile; a new filter starts the grid at the top.
  *
- * Card sizes and gaps follow the text size and density options.
+ * Card sizes and gaps follow the text size and density options. The grid scrolls with its page (REQ-UI-022).
  *
  * @requirement REQ-UI-006
+ * @requirement REQ-UI-022
  * @see docs/srs/07-ui.md
  */
 export function CardGrid<T>({
@@ -29,12 +30,12 @@ export function CardGrid<T>({
   filter?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLUListElement>(null)
+  const page = usePageScroll(gridRef)
   const [width, setWidth] = useState(0)
-  useScrollbarWidth(scrollRef)
   useLayoutEffect(() => {
     const element = scrollRef.current
     if (!element) return
-    // The content box: the scroller's width less its scrollbar and right padding (see useScrollbarWidth).
     const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width))
     observer.observe(element)
     return () => observer.disconnect()
@@ -49,34 +50,45 @@ export function CardGrid<T>({
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns fresh functions each render
   const virtualizer = useVirtualizer({
     count: width ? Math.ceil(items.length / columns) : 0,
-    getScrollElement: () => scrollRef.current,
+    getScrollElement: () => page.element,
     estimateSize: () => rowHeight,
     overscan: 3,
+    scrollMargin: page.margin,
   })
   // Back on the grid: return to where the user was, once the grid has its full height.
   const restored = useRef(false)
   const gridReady = width > 0
+  const scroller = page.element
   useLayoutEffect(() => {
-    if (!gridReady || !scrollRef.current) return
+    if (!gridReady || !scroller) return
     const sameFilter = (scroll.filter ?? '') === filter
     if (!restored.current) {
       restored.current = true
-      scrollRef.current.scrollTop = sameFilter ? scroll.offset : 0
+      scroller.scrollTop = sameFilter ? scroll.offset : 0
     } else if (!sameFilter) {
-      scrollRef.current.scrollTop = 0
+      scroller.scrollTop = 0
     }
     scroll.filter = filter
-  }, [gridReady, scroll, filter])
+  }, [gridReady, scroll, filter, scroller])
+  useEffect(() => {
+    if (!scroller) return
+    // Not before the grid is back where it was: the page starts each route at the top (Shell).
+    const remember = () => {
+      if (restored.current) scroll.offset = scroller.scrollTop
+    }
+    scroller.addEventListener('scroll', remember, { passive: true })
+    return () => scroller.removeEventListener('scroll', remember)
+  }, [scroller, scroll])
   useLayoutEffect(() => virtualizer.measure(), [virtualizer, rowHeight])
 
   return (
-    <div className="library-scroll" ref={scrollRef} onScroll={(e) => (scroll.offset = e.currentTarget.scrollTop)}>
-      <ul aria-label={label} className="card-grid" style={{ height: virtualizer.getTotalSize() }}>
+    <div className="library-scroll" ref={scrollRef}>
+      <ul aria-label={label} className="card-grid" ref={gridRef} style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().flatMap((row) =>
           items.slice(row.index * columns, (row.index + 1) * columns).map((item, column) => (
             <li
               key={getKey(item)}
-              style={{ width: cardWidth, transform: `translate(${column * (cardWidth + gap)}px, ${row.start}px)` }}
+              style={{ width: cardWidth, transform: `translate(${column * (cardWidth + gap)}px, ${row.start - page.margin}px)` }}
             >
               {renderCard(item, cardWidth)}
             </li>

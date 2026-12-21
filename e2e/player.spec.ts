@@ -73,7 +73,7 @@ test.describe('REQ-LIB-004: Songs view', () => {
     const sunrise = songList(page).getByRole('listitem').filter({ hasText: 'Sunrise' })
     await sunrise.getByRole('button', { name: 'The Test Tones' }).click()
     await expect(page.getByRole('heading', { name: 'The Test Tones', level: 1 })).toBeVisible()
-    await page.getByRole('button', { name: '← Back' }).click()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
 
     await sunrise.getByRole('button', { name: 'First Light' }).click()
     await expect(page.getByRole('heading', { name: 'First Light', level: 1 })).toBeVisible()

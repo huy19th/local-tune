@@ -386,9 +386,14 @@ test.describe('REQ-TAG-004: batch-edit tags for several songs', () => {
 
   test('writes the changed fields into every selected song, keeping the rest of each file', async ({ page }) => {
     await page.getByRole('button', { name: 'Select', exact: true }).click()
+    const editTags = page.getByRole('toolbar', { name: 'Selected songs' }).getByRole('button', { name: 'Edit tags' })
+    // REQ-LIB-010: shown, disabled, before a song is selected; one song opens the one-song editor.
+    await expect(editTags).toBeDisabled()
     await songList(page).getByRole('checkbox', { name: 'Select Sunrise' }).click()
-    // One song: no batch editing.
-    await expect(page.getByRole('toolbar', { name: 'Selected songs' }).getByRole('button', { name: 'Edit tags' })).toHaveCount(0)
+    await editTags.click()
+    await expect(editor(page)).toBeVisible()
+    await expect(editor(page).getByLabel('Title', { exact: true })).toHaveValue('Sunrise')
+    await editor(page).getByRole('button', { name: 'Cancel' }).click()
     await page.getByRole('button', { name: 'Done' }).click()
 
     await selectAndEdit(page, ['Sunrise', 'Morning', 'Noon'])

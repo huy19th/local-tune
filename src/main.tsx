@@ -9,6 +9,7 @@ import { registerServiceWorker } from './platform/serviceWorker'
 import { startLyrics } from './features/lyrics/store'
 import { startNowPlaying } from './features/now-playing/store'
 import { startSound } from './features/audio/sound'
+import '@fontsource-variable/inter' // REQ-UI-024: the app font, bundled for offline use
 import './ui/styles.css'
 import './ui/display.css' // REQ-UI-006, after styles.css so it overrides it
 import './features/accent/coverAccent.css'

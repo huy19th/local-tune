@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import { CoverMosaic } from '../../ui/Cover'
 import { ConfirmDialog, NameDialog } from '../../ui/Dialog'
@@ -24,7 +23,7 @@ const COLUMNS = [albumColumn]
  * @requirement REQ-PL-002
  * @requirement REQ-PL-003
  * @requirement REQ-PL-004
- * @requirement REQ-UI-003
+ * @requirement REQ-UI-022
  * @requirement REQ-UI-019
  * @see docs/srs/05-playlists.md
  * @see docs/srs/07-ui.md
@@ -52,7 +51,6 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
   if (!playlist) {
     return (
       <section aria-labelledby="playlist-heading">
-        <BackButton />
         <h1 id="playlist-heading">Playlist not found</h1>
         <p className="muted">This playlist was deleted.</p>
       </section>
@@ -71,7 +69,6 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 
   return (
     <section className="detail-page list-page" aria-labelledby="playlist-heading">
-      <BackButton />
       <CoverHeader coverId={coverIds[0]}>
         <CoverMosaic coverIds={coverIds} size={200} />
         <div className="detail-info">

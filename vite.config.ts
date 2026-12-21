@@ -7,7 +7,17 @@ import { VitePWA } from 'vite-plugin-pwa'
 // in index.html. Keep the three in sync.
 const LIGHT_BG = '#ffffff'
 
+/**
+ * Where the app is served: `/` for the dev server, the e2e builds and local previews; `/local-tune/` on GitHub Pages
+ * (set by .github/workflows/deploy.yml). Every URL below is built from it.
+ *
+ * @requirement REQ-NFR-004
+ * @see docs/srs/nfr.md
+ */
+const BASE = process.env.BASE_PATH ?? '/'
+
 export default defineConfig({
+  base: BASE,
   plugins: [
     react(),
     /**
@@ -26,18 +36,18 @@ export default defineConfig({
         name: 'Local Tune',
         short_name: 'Local Tune',
         description: 'Play the music on your PC, right in your web browser.',
-        id: '/',
-        start_url: '/',
-        scope: '/',
+        id: BASE,
+        start_url: BASE,
+        scope: BASE,
         display: 'standalone',
         // The manifest takes one color; the installed window follows the theme through the theme-color meta
         // tags in index.html, which take precedence over these while the app is running.
         theme_color: LIGHT_BG,
         background_color: LIGHT_BG,
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: `${BASE}icons/icon-192.png`, sizes: '192x192', type: 'image/png' },
+          { src: `${BASE}icons/icon-512.png`, sizes: '512x512', type: 'image/png' },
+          { src: `${BASE}icons/icon-maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
@@ -45,10 +55,10 @@ export default defineConfig({
         // never cached: songs and covers are read from the folder handles and OPFS and played from blob: URLs,
         // which don't go through the service worker, and there are no runtime caching rules.
         // The favicon (includeAssets), the icons and the manifest are added by the plugin.
-        globPatterns: ['**/*.{html,js,css,wasm}'],
+        globPatterns: ['**/*.{html,js,css,wasm,woff2}'],
         // taglib-web.wasm is ~0.7 MB; leave room for it to grow past Workbox's 2 MiB default.
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-        navigateFallback: '/index.html',
+        navigateFallback: `${BASE}index.html`,
         cleanupOutdatedCaches: true,
         // Control the page on the first visit, so files loaded later in that session (the tag editor's
         // chunks) also come from the cache. Updates still wait for "Reload" (no skipWaiting).

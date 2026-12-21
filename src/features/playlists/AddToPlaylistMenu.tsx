@@ -34,15 +34,23 @@ export function AddToPlaylistMenu({
       <button
         ref={buttonRef}
         type="button"
-        className={variant === 'icon' ? 'icon-button add-to-playlist' : 'add-to-playlist-button'}
-        aria-label={variant === 'icon' ? label : undefined}
+        className={variant === 'icon' ? 'icon-button add-to-playlist' : 'text-button add-to-playlist-button'}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        title={variant === 'icon' ? 'Add to playlist' : undefined}
+        title={variant === 'icon' ? 'Add to playlist' : label}
         disabled={songIds.length === 0}
         onClick={() => setOpen(!open)}
       >
-        {variant === 'icon' ? <PlusIcon size={18} /> : label}
+        {variant === 'icon' ? (
+          <PlusIcon size={18} />
+        ) : (
+          <>
+            {/* REQ-LIB-010: icon before the label. */}
+            <PlusIcon size={16} />
+            <span className="button-label">{label}</span>
+          </>
+        )}
       </button>
 
       {open && (

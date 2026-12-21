@@ -7,7 +7,7 @@
 @property --accent {
   syntax: '<color>';
   inherits: true;
-  initial-value: #3b5bdb;
+  initial-value: #171717;
 }
 
 :root[data-accent-from-cover] { transition: --accent 0.4s ease; }

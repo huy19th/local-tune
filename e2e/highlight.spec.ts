@@ -126,7 +126,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
       const stroke = /stroke='([^']+)'/.exec(decodeURIComponent(mark))?.[1]
       const onAccent = stroke === 'white' ? [255, 255, 255] : [0x12, 0x12, 0x16]
       expect(contrast(accent, onAccent)).toBeGreaterThanOrEqual(4.5)
-      expect(stroke).toBe(colorScheme === 'dark' ? '#121216' : 'white')
+      expect(stroke).toBe(colorScheme === 'dark' ? '#121212' : 'white')
     })
   })
 }

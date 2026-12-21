@@ -7,3 +7,4 @@ playwright-report/
 
 # Git worktrees created by Claude Code
 .claude/worktrees/
+dist-pages/

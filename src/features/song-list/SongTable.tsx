@@ -8,12 +8,12 @@ import { SongList } from './SongList'
 const COLUMNS = [albumColumn]
 
 /**
- * A full-height song list with a heading and the song count, used by the Songs and Favorites views: the shared
+ * A song list with a heading and the song count, used by the Songs and Favorites views: the shared
  * song list, sorted by title to start with, rendering only the rows in view.
  *
  * @requirement REQ-LIB-004
  * @requirement REQ-FAV-002
- * @requirement REQ-UI-003
+ * @requirement REQ-UI-022
  * @see docs/srs/02-library.md
  * @see docs/srs/04-favorites.md
  * @see docs/srs/07-ui.md

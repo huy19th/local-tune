@@ -14,7 +14,7 @@
 @media (max-width: 900px) {
   .player-extras .now-playing-button { display: none; }
 }
-.now-playing-panel h2 { font-size: 1.15rem; margin: 0; }
+.now-playing-panel h2 { font-size: var(--text-lg); margin: 0; }
 .now-playing-body {
   flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 20px 12px;
   scrollbar-color: var(--border) var(--bg);
@@ -37,7 +37,7 @@
   border: 0; border-radius: 10px; background: var(--surface); text-align: left;
 }
 .now-playing-card:hover { background-image: linear-gradient(var(--row-hover), var(--row-hover)); }
-.now-playing-card-title { font-weight: 700; }
+.now-playing-card-title { font-weight: var(--weight-semibold); }
 .lyrics-card-lines { display: flex; flex-direction: column; gap: 4px; font-size: 1.05rem; font-weight: 600; color: var(--muted); }
 .lyrics-card-lines .is-current { color: var(--text); }
 .next-card-song { display: flex; align-items: center; gap: 10px; min-width: 0; }

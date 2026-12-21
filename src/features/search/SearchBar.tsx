@@ -14,11 +14,13 @@ const PLACEHOLDERS: Record<View, string> = {
 }
 
 /**
- * The search bar at the top of the main area. It filters the current view; on an album, artist or playlist
- * page, typing goes back to that page's view, filtered.
+ * The search field, centered in the top bar (REQ-UI-021). It filters the current view; on an album, artist or
+ * playlist page, typing goes back to that page's view, filtered.
  *
  * @requirement REQ-LIB-007
+ * @requirement REQ-UI-021
  * @see docs/srs/02-library.md
+ * @see docs/srs/07-ui.md
  */
 export function SearchBar({ route }: { route: Route }) {
   const text = useSearch((s) => s.text)
@@ -26,8 +28,7 @@ export function SearchBar({ route }: { route: Route }) {
   const onDetailPage = 'albumKey' in route || 'artistKey' in route || 'playlistId' in route
 
   return (
-    <div className="search-bar" role="search">
-      <div className="search-field">
+    <div className="search-field" role="search">
         <SearchIcon size={18} />
         <input
           ref={inputRef}
@@ -65,7 +66,6 @@ export function SearchBar({ route }: { route: Route }) {
             <CloseIcon size={16} />
           </button>
         )}
-      </div>
     </div>
   )
 }

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { BackButton } from '../../app/BackButton'
 import { countsOf } from '../../ui/format'
 import { PlayIcon } from '../../ui/icons'
 import { playSongs } from '../player/player'
@@ -27,7 +26,6 @@ export function ArtistPage({ artistKey }: { artistKey: string }) {
   if (!artist) {
     return (
       <section aria-labelledby="artist-heading">
-        <BackButton />
         <h1 id="artist-heading">Artist not found</h1>
         <p className="muted">This artist is no longer in your library.</p>
       </section>
@@ -36,7 +34,6 @@ export function ArtistPage({ artistKey }: { artistKey: string }) {
 
   return (
     <section className="detail-page" aria-labelledby="artist-heading">
-      <BackButton />
       <header className="detail-header">
         <div className="detail-info">
           <span className="detail-kind muted">Artist</span>

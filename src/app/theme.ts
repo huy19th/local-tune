@@ -17,7 +17,7 @@ export type Theme = 'system' | 'light' | 'dark'
 export const THEME = choicePreference<Theme>('theme', ['system', 'light', 'dark'], 'system')
 
 /** Page background (`--bg`) of each theme in src/ui/styles.css. Keep in sync with it and with index.html. */
-export const THEME_COLORS = { light: '#ffffff', dark: '#121216' } as const
+export const THEME_COLORS = { light: '#ffffff', dark: '#121212' } as const
 
 /** Sets the theme on `<html>` and the `theme-color` meta tags to match. */
 export function applyTheme(theme: Theme, doc: Document = document) {

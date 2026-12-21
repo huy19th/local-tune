@@ -71,3 +71,33 @@ test.describe('REQ-LIB-008: select songs with Ctrl and Shift', () => {
     await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible()
   })
 })
+
+test.describe('REQ-LIB-010: selection toolbar', () => {
+  test('shows every action as soon as selection is on, disabled until a song is selected', async ({ page }) => {
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await expect(bar(page)).toContainText('0 selected')
+    const actions = bar(page).getByRole('button')
+    await expect(actions).toHaveText(['Add to playlist', 'Edit tags', 'Clear selection'])
+    for (const action of await actions.all()) {
+      await expect(action).toBeDisabled()
+      // Icon before the label, one height for every button of the row.
+      await expect(action.locator('svg')).toHaveCount(1)
+      expect((await action.boundingBox())!.height).toBe((await page.getByRole('button', { name: 'Done' }).boundingBox())!.height)
+    }
+
+    await checkbox(page, 'Sunrise').click()
+    await expect(bar(page)).toContainText('1 selected')
+    for (const action of await actions.all()) await expect(action).toBeEnabled()
+    await bar(page).getByRole('button', { name: 'Clear selection' }).click()
+    await expect(bar(page)).toContainText('0 selected')
+    await expect(bar(page).getByRole('button', { name: 'Edit tags' })).toBeDisabled()
+  })
+
+  test('narrow windows show only the icons, keeping the names', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 700 })
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    const editTags = bar(page).getByRole('button', { name: 'Edit tags' })
+    await expect(editTags).toHaveAttribute('title', 'Edit tags')
+    expect((await editTags.boundingBox())!.width).toBeLessThanOrEqual(40)
+  })
+})

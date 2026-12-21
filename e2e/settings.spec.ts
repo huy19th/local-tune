@@ -91,8 +91,10 @@ test.describe('REQ-UI-017: keyboard shortcuts list', () => {
     const keyboard = page.getByRole('region', { name: 'Keyboard' })
     await keyboard.getByRole('button', { name: 'Show' }).click()
     const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
-    await expect(dialog.getByRole('heading', { level: 3 })).toHaveText(['Playback', 'Volume'])
-    await expect(dialog.locator('kbd')).toHaveText(['Space', '←', '→', '↑', '↓'])
+    await expect(dialog.getByRole('heading', { level: 3 })).toHaveText(['Playback', 'Volume', 'Navigation'])
+    await expect(dialog.locator('kbd')).toHaveText(['Space', '←', '→', '↑', '↓', 'Alt', '←', 'Alt', '→'])
+    // REQ-UI-021
+    await expect(dialog.getByRole('region', { name: 'Navigation' })).toContainText('Go back')
     await expect(dialog.getByRole('region', { name: 'Playback' })).toContainText('Play or pause')
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)

@@ -50,37 +50,41 @@ async function addBulkSongs(page: Page) {
 }
 
 /** The Songs list's scroll area and the rows in it, by their offset from the top of the list. */
-const scroller = (page: Page) => page.locator('.song-scroll')
+// REQ-UI-022: the page scrolls as a whole; the top row of the list is the one just below the sticky top bar.
+const scroller = (page: Page) => page.locator('main')
 
-/** Scrolls the Songs list so `title` is the top row, and checks it is shown right there. */
+/** Scrolls the page so row `index` of the Songs list is the top row, and checks it is shown right there. */
 async function scrollToRow(page: Page, index: number, rowHeight: number) {
-  await scroller(page).evaluate((el, top) => (el.scrollTop = top), index * rowHeight)
+  await scroller(page).evaluate(
+    (el, into) => {
+      const list = el.querySelector('.song-list')!.getBoundingClientRect()
+      const bar = el.querySelector('.top-bar')!.getBoundingClientRect()
+      el.scrollTop += list.top - bar.bottom + into
+    },
+    index * rowHeight,
+  )
   return expectTopRow(page, index, rowHeight)
 }
 
-/** The row at the top of the scroll area is row `index`, drawn at its place and at the given height. */
+/** The row just below the top bar is row `index`, drawn at its place and at the given height. */
 async function expectTopRow(page: Page, index: number, rowHeight: number) {
-  await expect
-    .poll(() =>
-      scroller(page).evaluate((el) => {
-        const box = el.getBoundingClientRect()
-        const row = document.elementFromPoint(box.left + 200, box.top + 2)?.closest('li')
-        if (!row) return null
-        const rect = row.getBoundingClientRect()
-        return {
-          offset: Math.round(rect.top - box.top + el.scrollTop),
-          height: Math.round(rect.height),
-          // Nothing in the row is cut off.
-          fits: row.scrollHeight <= row.clientHeight,
-          title: row.querySelector('.song-title')?.textContent,
-        }
-      }),
-    )
-    .toMatchObject({ offset: index * rowHeight, height: rowHeight, fits: true })
-  return scroller(page).evaluate((el) => {
-    const box = el.getBoundingClientRect()
-    return document.elementFromPoint(box.left + 200, box.top + 2)!.closest('li')!.querySelector('.song-title')!.textContent
-  })
+  const topRow = () =>
+    scroller(page).evaluate((el) => {
+      const bar = el.querySelector('.top-bar')!.getBoundingClientRect()
+      const list = el.querySelector('.song-list')!.getBoundingClientRect()
+      const row = document.elementFromPoint(bar.left + 200, bar.bottom + 2)?.closest('li')
+      if (!row) return null
+      const rect = row.getBoundingClientRect()
+      return {
+        offset: Math.round(rect.top - list.top),
+        height: Math.round(rect.height),
+        // Nothing in the row is cut off.
+        fits: row.scrollHeight <= row.clientHeight,
+        title: row.querySelector('.song-title')?.textContent,
+      }
+    })
+  await expect.poll(topRow).toMatchObject({ offset: index * rowHeight, height: rowHeight, fits: true })
+  return (await topRow())!.title
 }
 
 test.describe('REQ-UI-006: text size and list density', () => {

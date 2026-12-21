@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { BackButton } from '../../app/BackButton'
 import { navigationStore } from '../../app/navigation'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
@@ -20,7 +19,7 @@ import { useAlbums, useArtists } from './store'
  *
  * @requirement REQ-LIB-005
  * @requirement REQ-PLAY-005
- * @requirement REQ-UI-003
+ * @requirement REQ-UI-022
  * @requirement REQ-UI-019
  * @requirement REQ-TAG-004
  * @see docs/srs/02-library.md
@@ -38,7 +37,6 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
   if (!album) {
     return (
       <section aria-labelledby="album-heading">
-        <BackButton />
         <h1 id="album-heading">Album not found</h1>
         <p className="muted">This album is no longer in your library.</p>
       </section>
@@ -69,7 +67,6 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
 
   return (
     <section className="detail-page list-page" aria-labelledby="album-heading">
-      <BackButton />
       <CoverHeader coverId={album.coverId}>
         <Cover coverId={album.coverId} size={200} />
         <div className="detail-info">

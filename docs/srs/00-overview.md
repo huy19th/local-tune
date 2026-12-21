@@ -36,6 +36,7 @@ before writing code.
 * [x] Library search (search bar at the top of the screen) — `REQ-LIB-007`
 * [x] Select songs with Ctrl+click and Shift+click — `REQ-LIB-008`
 * [x] Right-click menu on songs and albums — `REQ-LIB-009`
+* [x] Selection toolbar — `REQ-LIB-010`
 
 ### Playback
 * [x] Play a song (play/pause, seek, volume) — `REQ-PLAY-001`
@@ -75,7 +76,6 @@ before writing code.
 ### App shell & UI
 * [x] Collapsible sidebar — `REQ-UI-001`
 * [x] View icon in page headings — `REQ-UI-002`
-* [x] Song lists scroll inside the page — `REQ-UI-003`
 * [x] Settings page — `REQ-UI-004`
 * [x] Choose light, dark or system theme — `REQ-UI-005`
 * [x] Text size and list density — `REQ-UI-006`
@@ -90,7 +90,12 @@ before writing code.
 * [x] Readable text on accent-colored buttons — `REQ-UI-016`
 * [x] Keyboard shortcuts list — `REQ-UI-017`
 * [x] Now Playing panel — `REQ-UI-018`
-* [x] Header for album and playlist pages — `REQ-UI-019`
+* [ ] Header for album and playlist pages — `REQ-UI-019` (slim bar open again since `REQ-UI-022`)
+* [x] Black-and-white look — `REQ-UI-020`
+* [x] Top bar with Back, Next and a centered search — `REQ-UI-021`
+* [x] Pages scroll as a whole under a sticky top bar — `REQ-UI-022` (replaces `REQ-UI-003`)
+* [x] New app icon — `REQ-UI-023`
+* [x] Consistent buttons and type — `REQ-UI-024`
 
 ### Lyrics
 * [x] Lyrics
@@ -108,6 +113,7 @@ before writing code.
 * [ ] Browser compatibility & unsupported-browser message — `REQ-NFR-001`
 * [ ] Fully local / privacy — `REQ-NFR-002`
 * [ ] Large-library performance — `REQ-NFR-003`
+* [x] Published on GitHub Pages — `REQ-NFR-004`
 
 ## Out of Scope
 

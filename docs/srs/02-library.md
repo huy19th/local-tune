@@ -250,3 +250,30 @@ actions.
 *Implemented 2026-12-16:* the "More options" menu and the right-click menus share `ActionMenu`. The menu opens with its top-left corner at the pointer, flipped left or up where the window has no room. In the queue, "Play next" moves the entry right after the current song (disabled on the current song). Album cards also get the menu on artist pages, which reuse `AlbumCard`. Phone-sized windows and touch or pen long presses keep the browser's behavior.
 
 ---
+
+### REQ-LIB-010: Selection toolbar
+
+**Status:** Tested
+**Implementation:** `src/features/song-list/SongList.tsx → SongList (selectionControls)`, `src/features/playlists/AddToPlaylistMenu.tsx → AddToPlaylistMenu`, `src/ui/styles.css → .selection-bar, .selection-count, .select-button, .text-button`
+**Tests:** `e2e/selection.spec.ts`, `e2e/tags.spec.ts`, `e2e/list-scroll.spec.ts`
+
+**As a** listener
+**I want** the selection's actions to show as soon as I turn selection on, with icons
+**So that** I can see what I can do with the selected songs before I pick them
+
+**Acceptance Criteria:**
+- [x] As soon as selection is on ("Select", or Ctrl / Shift+click, `REQ-LIB-008`), the toolbar shows the number
+      selected ("0 selected") and every action: Add to playlist, Edit tags and Clear selection.
+- [x] With no song selected, the actions are disabled (Clear included).
+- [x] Edit tags works from one selected song (it opens the one-song editor, `REQ-TAG-001`).
+- [x] Each action is a button with its icon (16px) before its label, the same height as the "Select" / "Done"
+      button. In narrow windows the labels are hidden and the icons keep the names as tooltips and accessible names.
+- [x] The same toolbar on every song list (`SongList`: Songs, Favorites, album, artist and playlist pages).
+
+**Notes:** Proposed and **approved 2026-12-21 (user)**: of the two rules offered ("a": show every action at once,
+disabled until a song is selected; "b": show them only once a song is selected), "a" was picked, so the actions are
+discoverable and the toolbar doesn't shift when the first song is picked; from "b" it keeps Edit tags for one song.
+Changes `REQ-TAG-004` ("Edit tags" from 2 songs).
+*Implemented 2026-12-22:* "Select" / "Done" is a text button too, filled while selection is on. Labels hide at 900px and narrower.
+
+---

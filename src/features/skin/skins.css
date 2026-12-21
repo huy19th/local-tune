@@ -38,18 +38,18 @@
   --border: color-mix(in srgb, var(--plain-border) 85%, transparent);
 }
 /* Surfaces that float over the page show whatever is under them, not just the backdrop: nearly opaque, over a
-   blur. Each is a single element (song lists don't scroll under the search bar, REQ-UI-003). A dialog's blur goes
+   blur. Each is a single element (REQ-UI-022: the page scrolls under the top bar, which blurs it). A dialog's blur goes
    on its ::backdrop instead: a backdrop-filter on the dialog would make it the containing block of the fixed menus
    opened inside it (REQ-UI-012's player sheet) and misplace them. */
-:root:is([data-skin='glass'], [data-skin='cover']) :is(.menu, .dialog, .queue-panel, .search-bar, .player-error) {
+:root:is([data-skin='glass'], [data-skin='cover']) :is(.menu, .dialog, .queue-panel, .top-bar, .player-error) {
   --bg: color-mix(in srgb, var(--plain-bg) 94%, transparent);
 }
-:root:is([data-skin='glass'], [data-skin='cover']) :is(.menu, .queue-panel, .search-bar, .player-error),
+:root:is([data-skin='glass'], [data-skin='cover']) :is(.menu, .queue-panel, .top-bar, .player-error),
 :root:is([data-skin='glass'], [data-skin='cover']) .dialog::backdrop {
   backdrop-filter: blur(20px) saturate(1.4);
 }
-/* The search bar sits on the page itself: barely tinted, so it doesn't show as a band, but blurred. */
-:root:is([data-skin='glass'], [data-skin='cover']) .search-bar {
+/* The top bar sits on the page itself: barely tinted, so it doesn't show as a band, but blurred. */
+:root:is([data-skin='glass'], [data-skin='cover']) .top-bar {
   --bg: color-mix(in srgb, var(--plain-bg) 30%, transparent);
 }
 /* Where the page color is used for text or icons on a --text background, or a row being dragged over others. */

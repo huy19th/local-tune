@@ -56,3 +56,25 @@ within 2 seconds of startup; smooth (60 fps) list scrolling.
 **Notes:** The numbers are proposals, not from draft.md.
 
 ---
+
+### REQ-NFR-004: Published on GitHub Pages
+
+**Status:** Tested
+**Implementation:** `.github/workflows/deploy.yml`, `vite.config.ts → BASE`, `scripts/e2e-preview-server.mjs`, `playwright.config.ts → chromium-pages`
+**Tests:** `e2e/pages.spec.ts`
+**Category:** Deployment
+
+**Requirement:** Every push to `main` that passes CI publishes the production build to GitHub Pages
+(`https://huy19th.github.io/local-tune/`).
+
+**Acceptance Criteria:**
+- [x] A GitHub Actions workflow builds the app and deploys it to GitHub Pages after the CI checks pass on `main`;
+      it can also be run by hand.
+- [x] The build works under the `/local-tune/` sub-path: assets, icons, the web app manifest (`id`, `start_url`,
+      `scope`) and the service worker (`REQ-UI-011`) all use the base path; local dev and e2e still run at `/`.
+- [x] The published app installs and works offline as in `REQ-UI-011`.
+
+**Notes:** **Decided 2026-12-21 (user):** GitHub Pages; the repository was made public for it.
+*Implemented 2026-12-22:* Pages is set to deploy from GitHub Actions. `BASE_PATH` sets Vite's `base` (default `/`). The workflow deploys the commit CI tested (`workflow_run`), and copies `index.html` to `404.html`. `e2e/pages.spec.ts` serves a build under `/local-tune/` and checks the assets, manifest, service worker and an offline reload.
+
+---

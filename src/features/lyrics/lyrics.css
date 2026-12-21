@@ -10,7 +10,7 @@
 @media (prefers-reduced-motion: reduce) {
   .lyrics-panel, .lyrics-panel.is-open { transition: none; }
 }
-.lyrics-panel h2 { font-size: 1.15rem; margin: 0; }
+.lyrics-panel h2 { font-size: var(--text-lg); margin: 0; }
 .lyrics-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .lyrics-message { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 8px 20px; margin: 0; }
 .lyrics-message p { margin: 0; }
@@ -21,7 +21,7 @@
 .lyrics-timed { list-style: none; }
 .lyrics-timed button {
   display: block; width: 100%; padding: 6px 0; border: 0; background: transparent; text-align: left;
-  font-size: 1.15rem; font-weight: 600; line-height: 1.35; color: var(--muted); opacity: 0.75;
+  font-size: var(--text-lg); font-weight: 600; line-height: 1.35; color: var(--muted); opacity: 0.75;
   transition: color 0.2s ease, opacity 0.2s ease;
 }
 .lyrics-timed button:hover { opacity: 1; }
@@ -61,10 +61,10 @@
 /* The tag editor's Lyrics field (REQ-LYR-003): a full row under the other fields. */
 .tag-field-lyrics { grid-column: 1 / -1; }
 .tag-field-lyrics textarea {
-  font: inherit; font-size: 0.9rem; color: inherit; padding: 8px 10px; resize: vertical; min-height: 7rem; max-height: 50vh;
+  font: inherit; font-size: var(--text-sm); color: inherit; padding: 8px 10px; resize: vertical; min-height: 7rem; max-height: 50vh;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
 }
 .tag-fields:disabled textarea { color: var(--muted); }
-.tag-field-hint { margin: 0; font-size: 0.8rem; }
+.tag-field-hint { margin: 0; font-size: var(--text-xs); }
 .tag-field-hint:empty { display: none; }
 .tag-field-hint a { color: var(--accent); }

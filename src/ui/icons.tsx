@@ -275,3 +275,15 @@ export const SlidersIcon = (p: IconProps) => (
     <path d="M6 3a1 1 0 0 1 1 1v7.17a3 3 0 0 1 0 5.66V20a1 1 0 0 1-2 0v-3.17a3 3 0 0 1 0-5.66V4a1 1 0 0 1 1-1zm12 0a1 1 0 0 1 1 1v3.17a3 3 0 0 1 0 5.66V20a1 1 0 0 1-2 0v-7.17a3 3 0 0 1 0-5.66V4a1 1 0 0 1 1-1z" />
   </Svg>
 )
+
+export const ChevronLeftIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M15.7 5.3a1 1 0 0 1 0 1.4L10.41 12l5.3 5.3a1 1 0 0 1-1.42 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.42 0z" />
+  </Svg>
+)
+
+export const ChevronRightIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8.3 5.3a1 1 0 0 0 0 1.4l5.29 5.3-5.3 5.3a1 1 0 0 0 1.42 1.4l6-6a1 1 0 0 0 0-1.4l-6-6a1 1 0 0 0-1.42 0z" />
+  </Svg>
+)

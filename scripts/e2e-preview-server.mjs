@@ -1,5 +1,6 @@
 // Serves a production build for the service worker e2e tests (e2e/pwa.spec.ts, REQ-UI-011).
-// Usage: node scripts/e2e-preview-server.mjs <dist dir> <port>
+// Usage: node scripts/e2e-preview-server.mjs <dist dir> <port> [base path, e.g. /local-tune/]
+// With a base path the build is served under it only, as on GitHub Pages (REQ-NFR-004).
 //
 // Like `vite preview`, plus one test hook: a request carrying the cookie `e2e-sw-version=<n>` gets a sw.js
 // with a different byte content, which the browser treats as a newly published version of the app.
@@ -8,8 +9,8 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
 
-const [dir, port] = process.argv.slice(2)
-if (!dir || !port) throw new Error('usage: e2e-preview-server.mjs <dist dir> <port>')
+const [dir, port, base = '/'] = process.argv.slice(2)
+if (!dir || !port) throw new Error('usage: e2e-preview-server.mjs <dist dir> <port> [base path]')
 const root = normalize(join(process.cwd(), dir))
 
 const TYPES = {
@@ -23,7 +24,9 @@ const TYPES = {
 }
 
 createServer(async (req, res) => {
-  const { pathname } = new URL(req.url ?? '/', 'http://localhost')
+  const url = new URL(req.url ?? '/', 'http://localhost')
+  if (!url.pathname.startsWith(base)) return res.writeHead(404).end()
+  const pathname = '/' + url.pathname.slice(base.length)
   const path = normalize(join(root, decodeURIComponent(pathname === '/' ? '/index.html' : pathname)))
   if (path !== root && !path.startsWith(root + sep)) return res.writeHead(403).end()
   let body

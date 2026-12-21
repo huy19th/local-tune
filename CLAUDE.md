@@ -2,6 +2,7 @@
 
 A browser-based local audio player. Requirements: [`docs/srs/00-overview.md`](docs/srs/00-overview.md).
 Implementation plan and phase results: [`docs/implementation-plan.md`](docs/implementation-plan.md).
+UI work follows [`docs/design-system.md`](docs/design-system.md) (colors, type, button sizes; see `.claude/rules/ui-design.md`).
 
 ## Commands
 
@@ -13,11 +14,12 @@ Implementation plan and phase results: [`docs/implementation-plan.md`](docs/impl
   Port 4173 by default; in a git worktree, set a unique `E2E_PORT` so parallel runs don't share a dev server.
   The service worker / offline tests (`e2e/pwa.spec.ts`, project `chromium-build`) run against a fresh production
   build served on `E2E_PORT + 1000` (`scripts/e2e-preview-server.mjs`), since the dev server has no service worker.
+  Project `chromium-pages` (`e2e/pages.spec.ts`) checks a build under GitHub Pages' `/local-tune/` on `E2E_PORT + 1001`.
   Project `chromium-visualizer` re-runs the player and Media Session specs with the visualizer on (REQ-UI-009), and
   `chromium-sound` with the equalizer, the Reverb effect and the Mood strip on (REQ-AUD-001, REQ-AUD-002, REQ-UI-013)
 - In a worktree under `.claude/worktrees/`, run Vitest from a shell whose path starts with `D:\` (PowerShell):
   from `/d/...` (Git Bash) the drive letter is lower case and every test file fails with "reading 'config'"
-- `npm run icons` — regenerate the app icons in `public/icons/` from `public/favicon.svg` (committed)
+- `npm run icons` — redraw the app icon: writes `public/favicon.svg` and `public/icons/*.png` (committed; the drawing lives in `scripts/make-icons.mjs`)
 - `npm run fixtures` — regenerate `tests/fixtures/` (committed; only needed when the fixture set changes)
 
 E2E tests can't drive the native folder picker: use `copyFolderToOpfs()` from `e2e/helpers/opfs.ts` to get

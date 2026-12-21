@@ -8,7 +8,7 @@
          src/ui/styles.css. With the System theme each tag keeps its scheme's color; with Light or Dark (REQ-UI-005)
          both show the chosen theme's color (src/app/theme.ts, and the script below before the first paint). -->
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#121216" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)" />
     <!-- REQ-UI-005: apply the saved theme before the first paint, so there is no flash of the other one.
          Same logic as applyTheme() in src/app/theme.ts (keep in sync); unreadable storage means System. -->
     <script>
@@ -16,7 +16,7 @@
         var theme = localStorage.getItem('local-tune:theme')
         if (theme === 'light' || theme === 'dark') {
           document.documentElement.setAttribute('data-theme', theme)
-          var color = theme === 'dark' ? '#121216' : '#ffffff'
+          var color = theme === 'dark' ? '#121212' : '#ffffff'
           document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
             meta.setAttribute('content', color)
           })

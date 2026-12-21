@@ -34,8 +34,8 @@ export const AA_CONTRAST = 4.5
  * enough to read on a dark page and dark enough to carry white text.
  */
 export const THEME_COLORS: Record<Theme, { backgrounds: readonly string[]; onAccent: string }> = {
-  light: { backgrounds: ['#ffffff', '#f4f4f6', '#f2f2f2', '#e6e6e6'], onAccent: '#ffffff' },
-  dark: { backgrounds: ['#121216', '#1c1c22', '#2a2a2d', '#3f3f42'], onAccent: '#121216' },
+  light: { backgrounds: ['#ffffff', '#f5f5f5', '#f2f2f2', '#e6e6e6'], onAccent: '#ffffff' },
+  dark: { backgrounds: ['#121212', '#1c1c1c', '#2a2a2a', '#3f3f3f'], onAccent: '#121212' },
 }
 
 
@@ -152,8 +152,8 @@ export function fitToTheme(color: Rgb | string, theme: Theme): AccentPair {
  * `--muted` in `src/ui/styles.css`.
  */
 export const HEADER_TEXT: Record<Theme, readonly string[]> = {
-  light: ['#1b1b1f', '#6b6b76'],
-  dark: ['#ececf1', '#9a9aa6'],
+  light: ['#171717', '#6b6b6b'],
+  dark: ['#ededed', '#a3a3a3'],
 }
 
 /**

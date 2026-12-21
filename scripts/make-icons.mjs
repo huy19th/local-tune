@@ -1,25 +1,68 @@
-// Renders the app icons of the web app manifest (REQ-UI-011) from public/favicon.svg into public/icons/.
-// The PNGs are committed; run `npm run icons` again only when the favicon changes. Uses Playwright's
-// Chromium (already a dev dependency) to rasterize the SVG, so nothing here reaches the app bundle.
-import { mkdirSync, readFileSync } from 'node:fs'
+// Draws the app icon (REQ-UI-023) and writes it as public/favicon.svg and the PNG icons of the web app manifest
+// (REQ-UI-011) in public/icons/. All of them are committed; run `npm run icons` again only when the drawing changes.
+// Uses Playwright's Chromium (already a dev dependency) to rasterize the SVG, so nothing here reaches the app bundle.
+//
+// The drawing is "Wave sound" from Flaticon (https://www.flaticon.com/free-icon/wave-sound_6707113), redrawn as
+// vector shapes from the 512px original: seven round-ended bars of a sound wave. Free Flaticon icons need an
+// attribution: see docs/credits.md and Settings → About.
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 
 const ROOT = join(import.meta.dirname, '..')
 const OUT = join(ROOT, 'public', 'icons')
-const favicon = readFileSync(join(ROOT, 'public', 'favicon.svg'), 'utf8')
 
-// A maskable icon is cropped to a shape chosen by the system (circle, squircle...): fill the whole square
-// with the background and keep the drawing inside the central safe zone (a circle of 40% of the size).
-const maskable = favicon
-  .replace(/<rect [^>]*\/>/, '<rect width="64" height="64" fill="url(#bg)" />')
-  .replace(/(<!--[^]*?-->\s*)([^]*)<\/svg>/, '$1<g transform="translate(32 32) scale(0.72) translate(-32 -32)">$2</g></svg>')
-if (maskable === favicon) throw new Error('could not build the maskable icon: favicon.svg changed shape')
+// Measured on the 512px original, scaled to a 64-unit box (1/8): bars 47px wide, 77.5px apart, centered on the
+// middle line, of these heights (px).
+const S = 64 / 512
+const BAR_WIDTH = 47 * S
+const BAR_PITCH = 77.5 * S
+const BAR_HEIGHTS = [78, 252, 512, 338, 164, 338, 78]
 
+const bars = BAR_HEIGHTS.map((h, i) => {
+  const x = (32 + (i - 3) * BAR_PITCH).toFixed(2)
+  const half = ((h * S) / 2 - BAR_WIDTH / 2).toFixed(2)
+  return `<line x1="${x}" y1="${(32 - half).toFixed(2)}" x2="${x}" y2="${(32 + +half).toFixed(2)}" />`
+})
+
+/**
+ * The icon: the bars in `color`; `outline` draws a thin edge around them, `background` fills the square behind
+ * them, `scale` shrinks them.
+ */
+function icon({ color, outline, background, scale = 1, style = '' }) {
+  const transform = scale === 1 ? '' : ` transform="translate(32 32) scale(${scale}) translate(-32 -32)"`
+  const group = (stroke, width) =>
+    `<g class="bars" stroke="${stroke}" stroke-width="${width.toFixed(2)}" stroke-linecap="round">
+      ${bars.join('\n      ')}
+    </g>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- REQ-UI-023: "Wave sound" from Flaticon, redrawn by scripts/make-icons.mjs (npm run icons). -->${style}${
+    background ? `\n  <rect width="64" height="64" fill="${background}" />` : ''
+  }
+  <g${transform}>${outline ? `\n    ${group(outline, BAR_WIDTH + 1.5).replace('class="bars" ', '')}` : ''}
+    ${group(color, outline ? BAR_WIDTH - 0.5 : BAR_WIDTH)}
+  </g>
+</svg>
+`
+}
+
+// The tab icon: near-black on a light browser and near-white on a dark one (Chromium applies the media query of an
+// SVG favicon). The sidebar draws it as a mask in the text color instead. Drawn to the edges, as the original.
+const favicon = icon({
+  color: '#171717',
+  style: `
+  <style>@media (prefers-color-scheme: dark) { .bars { stroke: #ededed; } }</style>`,
+})
+writeFileSync(join(ROOT, 'public', 'favicon.svg'), favicon)
+console.log('public/favicon.svg')
+
+// Installed app icons sit on any taskbar or desktop: a light edge shows the bars on dark ones. A maskable icon is
+// cropped to a shape the system picks: a white square with the bars inside the central safe zone (a circle of 40%
+// of the size; the tallest bar's ends are the farthest out).
 const ICONS = [
-  { file: 'icon-192.png', size: 192, svg: favicon },
-  { file: 'icon-512.png', size: 512, svg: favicon },
-  { file: 'icon-maskable-512.png', size: 512, svg: maskable },
+  { file: 'icon-192.png', size: 192, svg: icon({ color: '#171717', outline: '#ffffff', scale: 0.96 }) },
+  { file: 'icon-512.png', size: 512, svg: icon({ color: '#171717', outline: '#ffffff', scale: 0.96 }) },
+  { file: 'icon-maskable-512.png', size: 512, svg: icon({ color: '#171717', background: '#fff', scale: 0.74 }) },
 ]
 
 mkdirSync(OUT, { recursive: true })

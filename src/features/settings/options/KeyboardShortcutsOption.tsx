@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { NAVIGATION_SHORTCUTS } from '../../../app/navigation'
 import { Dialog } from '../../../ui/Dialog'
 import { keyCapOf, PLAYER_SHORTCUTS, type PlayerShortcut } from '../../player/keyboard'
 
@@ -8,6 +9,7 @@ import { keyCapOf, PLAYER_SHORTCUTS, type PlayerShortcut } from '../../player/ke
  * left out there).
  *
  * @requirement REQ-UI-017
+ * @requirement REQ-UI-021
  * @see docs/srs/07-ui.md
  */
 export function KeyboardShortcutsOption() {
@@ -48,6 +50,21 @@ export function KeyboardShortcutsDialog({ onClose }: { onClose: () => void }) {
           </dl>
         </section>
       ))}
+      <section aria-label="Navigation">
+        <h3>Navigation</h3>
+        <dl className="shortcuts">
+          {NAVIGATION_SHORTCUTS.map((s) => (
+            <div key={s.label}>
+              <dt>{s.label}</dt>
+              <dd>
+                {s.keys.map((key) => (
+                  <kbd key={key}>{keyCapOf(key)}</kbd>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </Dialog>
   )
 }
