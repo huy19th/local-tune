@@ -14,8 +14,8 @@ UI work follows [`docs/design-system.md`](docs/design-system.md) (colors, type, 
   The service worker / offline tests (`e2e/pwa.spec.ts`, project `chromium-build`) run against a fresh production
   build served on `E2E_PORT + 1000` (`scripts/e2e-preview-server.mjs`), since the dev server has no service worker.
   Project `chromium-pages` (`e2e/pages.spec.ts`) checks a build under GitHub Pages' `/local-tune/` on `E2E_PORT + 1001`.
-  Project `chromium-visualizer` re-runs the player and Media Session specs with the visualizer on (REQ-UI-009), and
-  `chromium-sound` with the equalizer, the Reverb effect and the Mood strip on (REQ-AUD-001, REQ-AUD-002, REQ-UI-013)
+  Project `chromium-sound` re-runs the player and Media Session specs with the equalizer and the Reverb effect on
+  (REQ-AUD-001, REQ-AUD-002), so the sound goes through the Web Audio graph the visualizer also reads (REQ-UI-026)
 - In a worktree under `.claude/worktrees/`, run Vitest from a shell whose path starts with `D:\` (PowerShell):
   from `/d/...` (Git Bash) the drive letter is lower case and every test file fails with "reading 'config'"
 - `npm run icons` — redraw the app icon: writes `public/favicon.svg` and `public/icons/*.png` (committed; the drawing lives in `scripts/make-icons.mjs`)

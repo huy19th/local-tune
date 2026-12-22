@@ -22,9 +22,7 @@ export type LyricsStatus = 'idle' | 'loading' | 'ready' | 'none' | 'error'
 
 export interface LyricsState {
   open: boolean
-  /** The Now playing panel shows the lyrics' first lines (REQ-UI-018), so they are read while it is open too. */
-  preview: boolean
-  /** The lyrics are shown large in the main area (REQ-LYR-004). Not remembered. */
+  /** The lyrics are shown large, in the full-screen player's Lyrics view (REQ-UI-026). Not remembered. */
   expanded: boolean
   /** The song the lyrics belong to. */
   songId: string | null
@@ -34,7 +32,6 @@ export interface LyricsState {
 
 export const lyricsStore = createStore<LyricsState>()(() => ({
   open: readPreference(LYRICS_OPEN),
-  preview: false,
   expanded: false,
   songId: null,
   status: 'idle',
@@ -82,27 +79,21 @@ export function toggleLyrics(open = !lyricsStore.getState().open) {
   if (open && lyricsStore.getState().songId !== currentSongId()) void load(currentSongId())
 }
 
-/** Whether the playing song's lyrics are wanted: the panel or the Now playing panel's card shows them. */
+/** Whether the playing song's lyrics are wanted: the panel or the full-screen player shows them. */
 const wanted = () => {
-  const { open, preview, expanded } = lyricsStore.getState()
-  return open || preview || expanded
+  const { open, expanded } = lyricsStore.getState()
+  return open || expanded
 }
 
 /**
- * Shows the lyrics large in the main area, over the page (which stays as it was), or goes back to the page.
+ * The lyrics are shown large in the full-screen player (REQ-UI-026), or no longer: call from its store.
  *
- * @requirement REQ-LYR-004
- * @see docs/srs/08-lyrics.md
+ * @requirement REQ-UI-026
+ * @see docs/srs/07-ui.md
  */
 export function setLyricsExpanded(expanded: boolean) {
   lyricsStore.setState({ expanded })
   if (expanded && lyricsStore.getState().songId !== currentSongId()) void load(currentSongId())
-}
-
-/** Reads the lyrics while the Now playing panel (REQ-UI-018) is open, for its lyrics card. */
-export function setLyricsPreview(preview: boolean) {
-  lyricsStore.setState({ preview })
-  if (preview && lyricsStore.getState().songId !== currentSongId()) void load(currentSongId())
 }
 
 /** Reads the lyrics again, e.g. after they were edited (REQ-LYR-003), if `songId` is the song shown. */

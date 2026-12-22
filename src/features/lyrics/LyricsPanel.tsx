@@ -5,7 +5,8 @@ import { useMediaQuery } from '../../ui/useMediaQuery'
 import { audioElement, playerStore, useCurrentSong, usePlayer } from '../player/player'
 import { openTagEditor } from '../tags/editor'
 import { currentLineIndex, type LyricsLine } from './lrc'
-import { setLyricsExpanded, toggleLyrics, useLyrics } from './store'
+import { openFullPlayer } from '../full-player/store'
+import { toggleLyrics, useLyrics } from './store'
 import './lyrics.css'
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
@@ -54,14 +55,14 @@ export function LyricsPanel() {
       <div className="queue-header">
         <h2>Lyrics</h2>
         <span className="lyrics-header-buttons">
-          {/* REQ-LYR-004: not on phones, where the panel already fills the screen. */}
+          {/* REQ-UI-026: opens the full-screen player on Lyrics; not on phones, where the panel already fills the screen. */}
           {!isPhone && (
             <button
               type="button"
               className="icon-button"
               aria-label="Expand lyrics"
               title="Expand"
-              onClick={() => setLyricsExpanded(true)}
+              onClick={() => openFullPlayer('lyrics')}
             >
               <ExpandIcon size={20} />
             </button>
@@ -77,13 +78,14 @@ export function LyricsPanel() {
 }
 
 /**
- * The playing song's lyrics, or why there are none: in the panel, or large (`large`, REQ-LYR-004), where timed lines
- * keep the current one at 40% of the height and aren't clickable.
+ * The playing song's lyrics, or why there are none: in the panel, or large (`large`, in the full-screen player,
+ * REQ-UI-026), where timed lines keep the current one at 40% of the height and aren't clickable.
  *
  * @requirement REQ-LYR-001
  * @requirement REQ-LYR-002
- * @requirement REQ-LYR-004
+ * @requirement REQ-UI-026
  * @see docs/srs/08-lyrics.md
+ * @see docs/srs/07-ui.md
  */
 export function LyricsContent({ large = false }: { large?: boolean }) {
   const status = useLyrics((s) => s.status)

@@ -18,7 +18,6 @@ export function KeyboardShortcutsOption() {
     <div className="option option-switch">
       <div className="option-text">
         <div className="option-label">Keyboard shortcuts</div>
-        <p className="option-description muted">The keys that control playback and volume.</p>
       </div>
       <button type="button" onClick={() => setOpen(true)}>
         Show

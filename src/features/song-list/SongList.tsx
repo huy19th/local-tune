@@ -36,6 +36,7 @@ import { sortSongs, type SortKey } from '../library/sort'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import { openBatchTagEditor } from '../tags/editor'
+import { EqualizerIcon } from '../../ui/EqualizerIcon'
 import { fileNameOf, useIsUnavailable } from './availability'
 import { columnClass, isPlaceholder, songTableStyle, type ListSong, type TrackColumn } from './songColumns'
 import { ActionMenu } from './ActionMenu'
@@ -639,16 +640,6 @@ export function PlayButton({
     >
       {unavailable ? <LockIcon size={16} /> : <PlayIcon size={16} />}
     </button>
-  )
-}
-
-function EqualizerIcon() {
-  return (
-    <span className="equalizer" aria-hidden="true">
-      <span />
-      <span />
-      <span />
-    </span>
   )
 }
 

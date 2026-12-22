@@ -2,8 +2,8 @@
 // (REQ-UI-011) in public/icons/. All of them are committed; run `npm run icons` again only when the drawing changes.
 // Uses Playwright's Chromium (already a dev dependency) to rasterize the SVG, so nothing here reaches the app bundle.
 //
-// The drawing, made for Local Tune: a sound wave shaped like a Play button. Five round-ended bars, tallest on the
-// left and shorter step by step to a dot on the right, so their outline is the Play triangle.
+// The drawing, made for Local Tune: a sound wave. Five round-ended bars of uneven heights, centered on one line,
+// like the level of a song as it plays (sketch B of four, picked by the user on 2026-12-22).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
@@ -12,10 +12,10 @@ const ROOT = join(import.meta.dirname, '..')
 const OUT = join(ROOT, 'public', 'icons')
 
 // In a 64-unit box: bars 8 wide, 12 apart, centered on the middle line, of these lengths (round ends included).
-// The ends of the bars lie on the two sides of a triangle; the last bar is as long as it is wide: a dot.
+// Uneven on purpose: low, high, middle, highest, low.
 const BAR_WIDTH = 8
 const BAR_PITCH = 12
-const BAR_HEIGHTS = [56, 44, 32, 20, 8]
+const BAR_HEIGHTS = [24, 48, 32, 56, 20]
 
 const MIDDLE = (BAR_HEIGHTS.length - 1) / 2
 const bars = BAR_HEIGHTS.map((h, i) => {
@@ -57,11 +57,11 @@ console.log('public/favicon.svg')
 
 // Installed app icons sit on any taskbar or desktop: a light edge shows the bars on dark ones. A maskable icon is
 // cropped to a shape the system picks: a white square with the bars inside the central safe zone (a circle of 40%
-// of the size, 25.6 units; the round ends of the tallest bar are the farthest out, 37.9 units: at most 0.675).
+// of the size, 25.6 units; the round ends of the tallest bar are the farthest out, 30.8 units: at most 0.83).
 const ICONS = [
   { file: 'icon-192.png', size: 192, svg: icon({ color: '#171717', outline: '#ffffff', scale: 0.96 }) },
   { file: 'icon-512.png', size: 512, svg: icon({ color: '#171717', outline: '#ffffff', scale: 0.96 }) },
-  { file: 'icon-maskable-512.png', size: 512, svg: icon({ color: '#171717', background: '#fff', scale: 0.66 }) },
+  { file: 'icon-maskable-512.png', size: 512, svg: icon({ color: '#171717', background: '#fff', scale: 0.8 }) },
 ]
 
 mkdirSync(OUT, { recursive: true })

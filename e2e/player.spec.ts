@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { installFsStubs, pickFolder, setPermission } from './helpers/fs-stubs'
 import { copyFolderToOpfs, FIXTURE_LIBRARY } from './helpers/opfs'
-import { readTable } from './helpers/setup'
+import { readTable, showAllPlayerButtons } from './helpers/setup'
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const songList = (page: Page) => page.getByRole('list', { name: 'Songs' })
@@ -30,6 +30,7 @@ const audioState = (page: Page) =>
 
 test.beforeEach(async ({ page }) => {
   await installFsStubs(page)
+  await showAllPlayerButtons(page) // REQ-UI-025: these tests use Speed and Sleep timer
   await page.goto('/')
   await copyFolderToOpfs(page, FIXTURE_LIBRARY, 'My Music')
   await pickFolder(page, 'My Music')

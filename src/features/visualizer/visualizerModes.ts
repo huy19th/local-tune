@@ -1,21 +1,20 @@
 import { choicePreference } from '../../app/preferences'
 
 /**
- * The visualizer option and its drawing: frequency bars or a waveform, in one color.
+ * The visualizer's style (chosen in the full-screen player, REQ-UI-026) and its drawing: frequency bars or a
+ * waveform, in one color; Mood draws its own scene (`moodScene.ts`).
  *
  * @requirement REQ-UI-009
  * @requirement REQ-UI-013
  * @see docs/srs/07-ui.md
  */
 
-export const VISUALIZER_MODES = ['off', 'bars', 'wave', 'mood'] as const
-export type VisualizerMode = (typeof VISUALIZER_MODES)[number]
+export const VISUALIZER_STYLES = ['bars', 'wave', 'mood'] as const
+export type VisualizerStyle = (typeof VISUALIZER_STYLES)[number]
 
-export const VISUALIZER = choicePreference('visualizer', VISUALIZER_MODES, 'off')
+export const VISUALIZER_STYLE = choicePreference('visualizer-style', VISUALIZER_STYLES, 'bars')
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
-/** Windows of 900px and less have no room for it: the player bar's controls need it (REQ-AUD-003 added one). */
-export const VISUALIZER_HIDDEN_QUERY = '(max-width: 900px)'
 
 /** The part of a 2D canvas context the drawing uses. */
 export type Canvas2D = Pick<CanvasRenderingContext2D, 'clearRect' | 'fillRect' | 'beginPath' | 'moveTo' | 'lineTo' | 'stroke'> & {
@@ -62,7 +61,7 @@ export function drawWave(ctx: Canvas2D, data: Uint8Array, width: number, height:
 }
 
 /** What shows while paused: nothing for bars, a flat line for the wave. */
-export function drawIdle(ctx: Canvas2D, mode: VisualizerMode, width: number, height: number, color: string, lineWidth = 2) {
+export function drawIdle(ctx: Canvas2D, mode: VisualizerStyle, width: number, height: number, color: string, lineWidth = 2) {
   ctx.clearRect(0, 0, width, height)
   if (mode !== 'wave') return
   ctx.strokeStyle = color

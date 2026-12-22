@@ -4,6 +4,28 @@ The rules every screen follows (`REQ-UI-020`, `REQ-UI-024`). The values live as 
 [`src/ui/styles.css`](../src/ui/styles.css): use them instead of new numbers. When a rule here doesn't fit a new
 component, change this file first, then the code.
 
+## Principles
+
+Local Tune is a simple music player. It does the basics well: browse the library, play, queue, favorites,
+playlists. Every design decision starts from these rules (decided 2026-12-22, user):
+
+1. **The music comes first.** Covers, titles and the song that is playing are the loudest things on screen; controls
+   stay quiet (grey icons, no color of their own).
+2. **One job per screen.** Each page, panel and dialog has one main purpose. A feature that doesn't serve it
+   lives somewhere else, or not at all.
+3. **Fewer buttons.** Show a control only if most listeners use it most of the time. Rarely used features are
+   hidden by default and turned on in Settings (e.g. playback speed, sleep timer) instead of sitting in a bar.
+4. **Fewer words.** Icons over labels where the icon is well known (with a tooltip and an `aria-label`). No
+   descriptions, hints or helper text that repeat what the control already says; a short message only when
+   something went wrong or the screen is empty.
+5. **No duplicates.** One feature has one place. Two ways into it are fine (a button and a shortcut), two views of
+   it are not.
+6. **Quiet until asked.** Extras such as the visualizer and large lyrics open on demand, in the full-screen player,
+   never on their own.
+
+When a new feature is proposed, ask first: can the app do without it? Then: can it go in an existing place instead
+of a new button?
+
 ## Color
 
 Black, white and neutral greys only (`REQ-UI-020`). Color comes from the music: covers, the header tint of album and
@@ -86,8 +108,9 @@ page title is the one exception).
 
 Before a UI change is done, screenshot the changed pages in both themes and check:
 
-1. Only the tokens above (grep the diff for raw `px` font sizes, weights and hex colors).
-2. Buttons in the same row have the same height and shape; icons before labels are 16px.
-3. One `h1` per page; weights follow the table.
-4. Contrast: text ≥ 4.5:1, icons and control borders ≥ 3:1, in both themes.
-5. Keyboard: every control reachable, visible focus ring.
+1. Principles: is there a button, label or line of text that could go? Does the feature already live somewhere else?
+2. Only the tokens above (grep the diff for raw `px` font sizes, weights and hex colors).
+3. Buttons in the same row have the same height and shape; icons before labels are 16px.
+4. One `h1` per page; weights follow the table.
+5. Contrast: text ≥ 4.5:1, icons and control borders ≥ 3:1, in both themes.
+6. Keyboard: every control reachable, visible focus ring.

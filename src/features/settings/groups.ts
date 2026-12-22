@@ -4,7 +4,7 @@ import { DensityOption } from './options/DensityOption'
 import { TextSizeOption } from './options/TextSizeOption'
 import { AccentFromCoverOption } from './options/AccentFromCoverOption'
 import { SkinOption } from './options/SkinOption'
-import { VisualizerOption } from './options/VisualizerOption'
+import { PlayerButtonsOption } from './options/PlayerButtonsOption'
 import { KeyboardShortcutsOption } from './options/KeyboardShortcutsOption'
 
 /**
@@ -30,14 +30,19 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     id: 'appearance',
     title: 'Appearance',
     options: [
-      // REQ-UI-005 to REQ-UI-009, in requirement order.
+      // REQ-UI-005 to REQ-UI-008, in requirement order. The visualizer's style is chosen in the full-screen
+      // player (REQ-UI-026).
       ThemeOption, // REQ-UI-005
       TextSizeOption, // REQ-UI-006
       DensityOption, // REQ-UI-006
       AccentFromCoverOption, // REQ-UI-007
       SkinOption, // REQ-UI-008
-      VisualizerOption, // REQ-UI-009
     ],
+  },
+  {
+    id: 'player',
+    title: 'Player',
+    options: [PlayerButtonsOption], // REQ-UI-025
   },
   {
     id: 'keyboard',

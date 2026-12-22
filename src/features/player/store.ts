@@ -38,11 +38,6 @@ export interface PlayerState {
   queue: string[]
   /** Position of the current song in `queue`; -1 when nothing has been played. */
   index: number
-  /**
-   * For each queue position, whether the song was added with Play next or Add to queue and hasn't played yet
-   * (REQ-PLAY-015).
-   */
-  added: boolean[]
   status: PlayerStatus
   currentTime: number
   duration: number
@@ -178,7 +173,6 @@ function shuffledOrder(length: number, first: number, random: () => number): num
  * @requirement REQ-PLAY-010
  * @requirement REQ-PLAY-012
  * @requirement REQ-PLAY-013
- * @requirement REQ-PLAY-015
  * @requirement REQ-TAG-001
  * @requirement REQ-TAG-002
  * @see docs/srs/03-playback.md
@@ -197,8 +191,6 @@ export function createPlayerStore(deps: PlayerDeps) {
     let listOrder: string[] = []
     /** For each queue position, the song's position in `listOrder`. */
     let positions: number[] = []
-    /** For each position in `listOrder`, whether that song was added and hasn't played yet (REQ-PLAY-015). */
-    let addedList: boolean[] = []
     /** The loaded file is not the current song's (it was removed from the queue): Play must load it first. */
     let stale = false
     /** Where the song being loaded starts, applied once its duration is known; null to start at 0:00. */
@@ -229,28 +221,15 @@ export function createPlayerStore(deps: PlayerDeps) {
 
     const saveQueue = () => {
       const { queue, index } = get()
-      const added = addedList.flatMap((on, i) => (on ? [i] : []))
-      const session: SavedSession | null = queue.length > 0 ? { list: listOrder, positions, index, added } : null
+      const session: SavedSession | null = queue.length > 0 ? { list: listOrder, positions, index } : null
       void deps.settings.set('session', session)
       savePosition()
-    }
-
-    /** The "Added" labels of the queue's positions, from `addedList`: call after the queue changes. */
-    const publishAdded = () => set({ added: positions.map((p) => addedList[p] === true) })
-
-    /** The song at queue position `index` became the current one: it is no longer just added (REQ-PLAY-015). */
-    const markPlayed = (index: number) => {
-      const p = positions[index]
-      if (p === undefined || !addedList[p]) return
-      addedList = addedList.map((on, i) => on && i !== p)
-      publishAdded()
     }
 
     /** Sets the queue from `listOrder`, shuffled or not, with the song at list position `current` as the current one. */
     const arrange = (current: number) => {
       positions = get().shuffle ? shuffledOrder(listOrder.length, current, random) : listOrder.map((_, i) => i)
       set({ queue: positions.map((i) => listOrder[i]!), index: current < 0 ? -1 : positions.indexOf(current) })
-      publishAdded()
     }
 
     /** The position after `index`, wrapping round when the queue loops; -1 when there is none. */
@@ -301,7 +280,6 @@ export function createPlayerStore(deps: PlayerDeps) {
       audio.pause()
       stale = true
       set({ index: nextIndex, status: 'paused', currentTime: 0, duration: 0 })
-      markPlayed(nextIndex)
     }
 
     const fail =(index: number, token: number, err: unknown) => {
@@ -325,7 +303,6 @@ export function createPlayerStore(deps: PlayerDeps) {
       stale = false
       pendingStart = position > 0 ? position : null
       set({ index, status: 'loading', currentTime: position, duration: 0 })
-      markPlayed(index)
 
       if (fromClick && !(await deps.ensureAccess(songId))) {
         if (token !== loadToken) return
@@ -357,7 +334,6 @@ export function createPlayerStore(deps: PlayerDeps) {
     return {
       queue: [],
       index: -1,
-      added: [],
       status: 'idle',
       currentTime: 0,
       duration: 0,
@@ -391,7 +367,6 @@ export function createPlayerStore(deps: PlayerDeps) {
           const currentTime = typeof savedTime === 'number' && savedTime > 0 && Number.isFinite(savedTime) ? savedTime : 0
           listOrder = session.list
           positions = session.positions
-          addedList = listOrder.map((_, i) => session.added.includes(i))
           lastSavedTime = currentTime
           set({
             queue: positions.map((i) => listOrder[i]!),
@@ -399,7 +374,6 @@ export function createPlayerStore(deps: PlayerDeps) {
             status: 'paused',
             currentTime,
           })
-          publishAdded()
         }
 
         api.subscribe((state, previous) => {
@@ -459,7 +433,6 @@ export function createPlayerStore(deps: PlayerDeps) {
       async playList(songIds, start) {
         failuresInARow = 0
         listOrder = [...songIds]
-        addedList = songIds.map(() => false)
         arrange(start) // REQ-PLAY-003: when shuffled, the chosen song plays first
         set({ error: null })
         await load(get().index, true)
@@ -471,13 +444,8 @@ export function createPlayerStore(deps: PlayerDeps) {
         const { queue, index } = get()
         positions = [...positions, ...songIds.map((_, i) => listOrder.length + i)]
         listOrder = [...listOrder, ...songIds]
-        addedList = [...addedList, ...songIds.map(() => true)]
         set({ queue: [...queue, ...songIds] })
-        publishAdded()
-        if (index < 0) {
-          set({ index: 0, status: 'paused', currentTime: 0, duration: 0 })
-          markPlayed(0)
-        }
+        if (index < 0) set({ index: 0, status: 'paused', currentTime: 0, duration: 0 })
       },
 
       // Inserted after the current song in both the queue and the list order, so they stay next when shuffle
@@ -490,9 +458,7 @@ export function createPlayerStore(deps: PlayerDeps) {
         const shifted = positions.map((p) => (p >= at ? p + songIds.length : p))
         positions = [...shifted.slice(0, index + 1), ...songIds.map((_, i) => at + i), ...shifted.slice(index + 1)]
         listOrder = [...listOrder.slice(0, at), ...songIds, ...listOrder.slice(at)]
-        addedList = [...addedList.slice(0, at), ...songIds.map(() => true), ...addedList.slice(at)]
         set({ queue: [...queue.slice(0, index + 1), ...songIds, ...queue.slice(index + 1)] })
-        publishAdded()
       },
 
       // With shuffle off the queue is the list order, so the new order stays when shuffle is toggled; with shuffle
@@ -508,8 +474,7 @@ export function createPlayerStore(deps: PlayerDeps) {
         const reordered = move(queue)
         if (shuffle) positions = move(positions)
         else {
-          // The list order becomes the queue's: the labels follow their songs.
-          addedList = move(positions.map((p) => addedList[p] === true))
+          // The list order becomes the queue's.
           listOrder = reordered
           positions = reordered.map((_, i) => i)
         }
@@ -518,7 +483,6 @@ export function createPlayerStore(deps: PlayerDeps) {
         else if (from < index && to >= index) newIndex = index - 1
         else if (from > index && to <= index) newIndex = index + 1
         set({ queue: reordered, index: newIndex })
-        publishAdded()
       },
 
       removeFromQueue(at) {
@@ -526,9 +490,7 @@ export function createPlayerStore(deps: PlayerDeps) {
         if (at < 0 || at >= queue.length) return
         const listPosition = positions[at]!
         listOrder = listOrder.filter((_, i) => i !== listPosition)
-        addedList = addedList.filter((_, i) => i !== listPosition)
         positions = positions.filter((_, i) => i !== at).map((p) => (p > listPosition ? p - 1 : p))
-        publishAdded()
         const rest = queue.filter((_, i) => i !== at)
         if (at !== index) {
           set({ queue: rest, index: at < index ? index - 1 : index })

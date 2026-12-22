@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { installFsStubs, pickFolder, setPermission } from './helpers/fs-stubs'
 import { copyFolderToOpfs, FIXTURE_LIBRARY } from './helpers/opfs'
+import { showAllPlayerButtons } from './helpers/setup'
 
 /**
  * REQ-PLAY-014: what the app hands the operating system's media controls, read from `navigator.mediaSession`.
@@ -67,6 +68,7 @@ async function slowDown(page: Page) {
 test.beforeEach(async ({ page }) => {
   await installFsStubs(page)
   await recordMediaSession(page)
+  await showAllPlayerButtons(page) // REQ-UI-025: these tests use Speed and Sleep timer
   await page.goto('/')
   await copyFolderToOpfs(page, FIXTURE_LIBRARY, 'My Music')
   await pickFolder(page, 'My Music')

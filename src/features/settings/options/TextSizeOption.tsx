@@ -18,8 +18,7 @@ export function TextSizeOption() {
   const [value, setValue] = usePreference(TEXT_SIZE)
   return (
     <ChoiceGroup
-      label="Text size"
-      description="Makes text and the controls around it larger. The browser's zoom still works on top."
+      label="Text size"
       choices={CHOICES}
       value={value}
       onChange={setValue}

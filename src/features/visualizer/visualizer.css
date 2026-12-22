@@ -1,14 +1,9 @@
-/* Visualizer in the player bar (REQ-UI-009): gone in windows of 900px and less, where the controls need the room. */
-.visualizer {
-  display: block; width: 7.5rem; height: 2rem; margin-right: 0.25rem; color: var(--accent);
-}
-@media (max-width: 900px) {
-  .visualizer { display: none; }
-}
-
-/* REQ-UI-013: a strip along the bottom of the window, over the player bar (and the phone tab bar), that never takes
-   pointer events. Under the queue and lyrics panels (z-index 4). */
-.mood-visualizer {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; width: 100%; height: calc(var(--player-height) * 3);
-  pointer-events: none;
-}
+/* REQ-UI-026: the Visualizer view of the full-screen player: the animation fills the view, the style choice under it.
+   Drawn in the accent color (REQ-UI-009); Mood draws its own colors (REQ-UI-013). */
+.full-visualizer { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; height: 100%; min-height: 0; }
+.full-visualizer-canvas { display: block; flex: 1; min-height: 0; width: 100%; color: var(--accent); }
+.full-visualizer-still { display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; }
+.full-visualizer-still .cover { width: min(100%, 40vh) !important; height: auto !important; aspect-ratio: 1; border-radius: 10px; }
+.full-visualizer .option { flex: none; padding: 0; border: 0; }
+.full-visualizer .option-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.full-visualizer .option-choice .choice-group { margin-top: 0; }

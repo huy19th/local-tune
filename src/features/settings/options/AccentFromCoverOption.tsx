@@ -12,8 +12,7 @@ export function AccentFromCoverOption() {
   const [checked, setChecked] = usePreference(ACCENT_FROM_COVER)
   return (
     <Switch
-      label="Accent from cover art"
-      description="Buttons, the seek bar and highlights take their color from the cover of the song that is playing."
+      label="Accent from cover art"
       checked={checked}
       onChange={setChecked}
     />

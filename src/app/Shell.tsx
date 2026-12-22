@@ -7,8 +7,7 @@ import { ArtistPage } from '../features/library/ArtistPage'
 import { ArtistsView } from '../features/library/ArtistsView'
 import { SongsView } from '../features/library/SongsView'
 import { libraryStore } from '../features/library/store'
-import { LyricsStage } from '../features/lyrics/LyricsStage'
-import { useLyrics } from '../features/lyrics/store'
+import { FullPlayer } from '../features/full-player/FullPlayer'
 import { PlayerBar } from '../features/player/PlayerBar'
 import { PlaylistPage } from '../features/playlists/PlaylistPage'
 import { PlaylistsView } from '../features/playlists/PlaylistsView'
@@ -33,7 +32,6 @@ export function Shell() {
   const sourcesStatus = useSources((s) => s.status)
   const hasSources = useSources((s) => s.sources.length > 0)
   const mainRef = useRef<HTMLElement>(null)
-  const lyricsExpanded = useLyrics((s) => s.expanded)
   const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed()
   const phone = useIsPhone()
 
@@ -55,10 +53,6 @@ export function Shell() {
     }
   }, [sourcesStatus, hasSources])
 
-  // REQ-LYR-004: the page stays under the large lyrics, as it was, out of reach until they close.
-  useEffect(() => {
-    mainRef.current?.toggleAttribute('inert', lyricsExpanded)
-  }, [lyricsExpanded])
 
   // Each page starts at the top.
   useEffect(() => {
@@ -108,7 +102,8 @@ export function Shell() {
         <NoticeBar />
         {route && <Page route={route} />}
       </main>
-      <LyricsStage />
+      {/* REQ-UI-026: a modal dialog, so the page under it is out of reach while it is open. */}
+      <FullPlayer />
       <Toast />
       <TagEditor />
       <PlayerBar />

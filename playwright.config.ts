@@ -61,20 +61,8 @@ export default defineConfig({
   ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(pwa|pages)\.spec\.ts/ },
-    // The player's tests again with the visualizer on (REQ-UI-009): its audio graph changes the audio path.
-    {
-      name: 'chromium-visualizer',
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: {
-          cookies: [],
-          origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: 'local-tune:visualizer', value: 'bars' }] }],
-        },
-      },
-      testMatch: /(player|media-session)\.spec\.ts/,
-    },
-    // And with the equalizer, an effect and the Mood strip on (REQ-AUD-001, REQ-AUD-002, REQ-UI-013): the sound
-    // goes through the whole chain, and the strip lies over the player bar the tests click.
+    // The player's tests again with the equalizer and an effect on (REQ-AUD-001, REQ-AUD-002): the sound goes through
+    // the whole Web Audio chain, the same graph the visualizer (REQ-UI-009, REQ-UI-026) reads from.
     {
       name: 'chromium-sound',
       use: {
@@ -88,13 +76,12 @@ export default defineConfig({
                 { name: 'local-tune:equalizer', value: 'true' },
                 { name: 'local-tune:equalizer-settings', value: '-5,5,4,3,1,-1,-1,1,3,4,5' },
                 { name: 'local-tune:effect', value: 'reverb' },
-                { name: 'local-tune:visualizer', value: 'mood' },
               ],
             },
           ],
         },
       },
-      testMatch: /(player|media-session)\.spec\.ts/,
+      testMatch: /(^|[\\/])(player|media-session)\.spec\.ts$/,
     },
     // Service worker, install and offline tests run against the production build (REQ-UI-011).
     {

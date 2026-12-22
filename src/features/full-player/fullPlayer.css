@@ -1,0 +1,62 @@
+/* REQ-UI-026: the full-screen player. A modal dialog over the whole window (player bar included) that slides up
+   from the bottom, and back down when it closes; no motion with reduced motion. Three rows: the top bar (close,
+   views), the stage (cover, lyrics or visualizer), the controls (laid out as the player bar on wide windows,
+   stacked on phones). */
+.full-player {
+  position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0;
+  padding: calc(16px + env(safe-area-inset-top)) var(--page-x) calc(16px + env(safe-area-inset-bottom));
+  /* Opaque even with the Glass and Cover skins (REQ-UI-008), whose surfaces are see-through: the page must not show. */
+  border: 0; background: var(--full-player-bg, var(--plain-surface, var(--surface))); color: var(--text);
+  animation: full-player-up 0.3s ease;
+}
+.full-player[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 16px; }
+.full-player::backdrop { background: transparent; }
+.full-player.is-closing { animation: full-player-down 0.25s ease forwards; }
+@keyframes full-player-up { from { transform: translateY(100%); } }
+@keyframes full-player-down { to { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .full-player, .full-player.is-closing { animation: none; }
+}
+
+.full-player-top { display: flex; align-items: center; justify-content: space-between; }
+.full-player-top .icon-button { color: var(--muted); }
+.full-player-top .icon-button:hover { color: var(--text); }
+.full-player-views { display: flex; gap: 8px; }
+
+.full-player-stage { display: flex; align-items: center; justify-content: center; min-height: 0; }
+.full-player-cover > .cover {
+  width: auto !important; height: 100% !important; max-width: 100%; max-height: 640px; aspect-ratio: 1; object-fit: cover;
+  border-radius: 10px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+}
+.full-player-lyrics { align-items: stretch; }
+
+/* As the player bar: song left, transport in the middle, extras and volume right. */
+.full-player-bottom {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); align-items: center; gap: 16px;
+}
+.full-player-song { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.full-player-text { display: flex; flex-direction: column; min-width: 0; }
+.full-player-text > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.full-player-title { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.full-player-meta { font-size: var(--text-sm); color: var(--muted); }
+.full-player-meta .link-button { font-weight: var(--weight-regular); color: inherit; }
+.full-player-meta .link-button:hover { color: var(--text); }
+.full-player-song .favorite-button { flex: none; color: var(--muted); }
+.full-player-transport { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.full-player-extras { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: var(--muted); }
+.full-player-extras > * { flex: none; }
+.full-player-extras input { width: 110px; }
+
+/* Phones (REQ-UI-012): the controls stacked, the transport spread out with a larger Play. */
+@media (max-width: 640px) {
+  .full-player { padding-left: 16px; padding-right: 16px; }
+  .full-player-bottom { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .full-player-text { flex: 1; }
+  .full-player-transport { flex-direction: column-reverse; gap: 12px; }
+  .full-player .seek { max-width: none; }
+  .full-player .transport-buttons { width: 100%; justify-content: space-between; }
+  .full-player .play-button { width: 64px; height: 64px; }
+  .full-player-extras { justify-content: space-around; }
+  .full-player-extras input { flex: 1; width: auto; }
+  .full-player-cover > .cover { width: 100% !important; height: auto !important; }
+}

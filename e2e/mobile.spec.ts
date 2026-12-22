@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { installFsStubs } from './helpers/fs-stubs'
-import { addFixtureLibrary, nav, nowPlaying, player, slowDown, songList } from './helpers/setup'
+import { addFixtureLibrary, nav, nowPlaying, player, showAllPlayerButtons, slowDown, songList } from './helpers/setup'
 
 const PHONE = { width: 390, height: 844 }
 const tabBar = (page: Page) => page.locator('.tab-bar')
@@ -132,7 +132,9 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       await expect(entry.getByRole('button', { name: 'Reorder Sunrise' })).toBeHidden()
     })
 
-    test('the compact player opens the full controls in a sheet, closed by ×, Escape or Back', async ({ page }) => {
+    test('the compact player opens the full-screen player (REQ-UI-026), closed by its chevron, Escape or Back', async ({ page }) => {
+      await showAllPlayerButtons(page)
+      await page.reload()
       await tabBar(page).getByRole('button', { name: 'Songs' }).tap()
       await slowDown(page)
       await songList(page).getByRole('listitem').filter({ hasText: 'Dusk' }).tap()
@@ -155,8 +157,8 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       await expect.poll(async () => Math.round((await dialog.boundingBox())!.y)).toBe(0)
       const { x, width, height } = (await dialog.boundingBox())!
       expect([x, Math.round(width), Math.round(height)]).toEqual([0, PHONE.width, PHONE.height])
-      await expect(dialog.locator('.sheet-title')).toHaveText('Dusk')
-      for (const name of ['Shuffle', 'Previous', 'Play', 'Next', 'Loop: off', 'Queue', 'Close']) {
+      await expect(dialog.getByTestId('full-player-title')).toHaveText('Dusk')
+      for (const name of ['Shuffle', 'Previous', 'Play', 'Next', 'Loop: off', 'Queue', 'Close player', 'Cover', 'Lyrics', 'Visualizer']) {
         await expect(dialog.getByRole('button', { name, exact: true })).toBeVisible()
       }
       await expect(dialog.getByRole('slider', { name: 'Seek' })).toBeVisible()
@@ -167,9 +169,9 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       await dialog.getByRole('button', { name: 'Play', exact: true }).tap()
       await expect(dialog.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
       await dialog.getByRole('button', { name: 'Next' }).tap()
-      await expect(dialog.locator('.sheet-title')).toHaveText('Morning')
+      await expect(dialog.getByTestId('full-player-title')).toHaveText('Morning')
       await dialog.getByRole('button', { name: 'Previous' }).tap()
-      await expect(dialog.locator('.sheet-title')).toHaveText('Dusk')
+      await expect(dialog.getByTestId('full-player-title')).toHaveText('Dusk')
       await dialog.getByRole('button', { name: 'Shuffle' }).tap()
       await expect(dialog.getByRole('button', { name: 'Shuffle' })).toHaveAttribute('aria-pressed', 'true')
       await dialog.getByRole('button', { name: 'Loop: off' }).tap()
@@ -177,7 +179,7 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       await dialog.getByRole('slider', { name: 'Volume' }).fill('0.5')
       await expect.poll(() => page.evaluate(() => document.querySelector('audio')!.volume)).toBeCloseTo(0.5)
 
-      // Menus open inside the sheet; Escape closes only the menu.
+      // Menus open inside the full-screen player; Escape closes only the menu.
       await dialog.getByRole('button', { name: /^Playback speed/ }).tap()
       await dialog.getByRole('menu', { name: 'Playback speed' }).getByRole('menuitemradio', { name: '1.5x' }).tap()
       await expect(dialog.getByRole('button', { name: 'Playback speed: 1.5x' })).toBeVisible()
@@ -191,8 +193,8 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       await sleepMenu.getByRole('menuitemradio', { name: '15 minutes' }).tap()
       await expect(dialog.getByRole('button', { name: /^Sleep timer: \d+:\d+ left/ })).toBeVisible()
 
-      // ×, Escape and Back close it; Back leaves no extra history entry behind.
-      await dialog.getByRole('button', { name: 'Close' }).tap()
+      // The chevron, Escape and Back close it; Back leaves no extra history entry behind.
+      await dialog.getByRole('button', { name: 'Close player' }).tap()
       await expect(dialog).toBeHidden()
       await expect(openPlayer(page)).toHaveAttribute('aria-expanded', 'false')
       await expect.poll(() => page.evaluate(() => history.state?.playerSheet ?? false)).toBe(false)
@@ -206,7 +208,7 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       await expect(dialog).toBeHidden()
       await expect(page.getByRole('heading', { name: 'Songs', level: 1 })).toBeVisible()
 
-      // The queue opens over the whole screen, from the sheet.
+      // The queue opens over the whole screen, from the full-screen player.
       await openPlayer(page).tap()
       await dialog.getByRole('button', { name: 'Queue' }).tap()
       await expect(dialog).toBeHidden()
@@ -217,7 +219,9 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       await expect(queue).toBeHidden()
     })
 
-    test('menus opened from the sheet stay on the screen', async ({ page }) => {
+    test('menus opened from the full-screen player stay on the screen', async ({ page }) => {
+      await showAllPlayerButtons(page)
+      await page.reload()
       await tabBar(page).getByRole('button', { name: 'Songs' }).tap()
       await slowDown(page)
       await songList(page).getByRole('listitem').filter({ hasText: 'Dusk' }).tap()

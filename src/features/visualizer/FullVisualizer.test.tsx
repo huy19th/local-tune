@@ -1,10 +1,10 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { writePreference } from '../../app/preferences'
 import { playerStore } from '../player/player'
 import type { AudioGraphDeps } from './audioGraph'
-import { Visualizer } from './Visualizer'
-import { drawBars, drawIdle, drawWave, REDUCED_MOTION_QUERY, VISUALIZER, VISUALIZER_HIDDEN_QUERY, type Canvas2D } from './visualizerModes'
+import { FullVisualizer } from './FullVisualizer'
+import { drawBars, drawIdle, drawWave, REDUCED_MOTION_QUERY, VISUALIZER_STYLE, type Canvas2D } from './visualizerModes'
 
 function fakeCanvas2D() {
   return { clearRect: vi.fn(), fillRect: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), fillStyle: '', strokeStyle: '', lineWidth: 1 }
@@ -53,17 +53,18 @@ function setVisibility(state: DocumentVisibilityState) {
   act(() => void document.dispatchEvent(new Event('visibilitychange')))
 }
 
-/** Renders the visualizer for a new audio element and starts a song (the `play` event routes the sound). */
+/** Shows the Visualizer view for a new audio element and starts a song. */
 async function renderPlaying(deps: AudioGraphDeps) {
   const audio = document.createElement('audio')
-  render(<Visualizer audio={audio} graphDeps={deps} />)
+  render(<FullVisualizer audio={audio} graphDeps={deps} />)
+  await flush()
   setStatus('playing')
   act(() => void audio.dispatchEvent(new Event('play')))
   await flush()
   return audio
 }
 
-describe('REQ-UI-009: visualizer', () => {
+describe('REQ-UI-026: the Visualizer view of the full-screen player (REQ-UI-009, REQ-UI-013)', () => {
   beforeEach(() => {
     mockMedia([])
     ctx2d = fakeCanvas2D()
@@ -85,27 +86,20 @@ describe('REQ-UI-009: visualizer', () => {
     act(() => playerStore.setState({ status: 'idle' }))
   })
 
-  it('shows nothing and builds no audio graph when off (the default)', async () => {
-    const { deps } = fakeGraphDeps()
-    await renderPlaying(deps)
-    expect(canvas()).not.toBeInTheDocument()
-    expect(deps.createContext).not.toHaveBeenCalled()
-  })
-
-  it('waits for Play before routing the sound, and stays still while paused', async () => {
-    writePreference(VISUALIZER, 'bars')
+  it('routes the sound through the analyser as soon as it is shown, and stays still while paused', async () => {
     const { deps } = fakeGraphDeps()
     const audio = document.createElement('audio')
-    render(<Visualizer audio={audio} graphDeps={deps} />)
+    render(<FullVisualizer audio={audio} graphDeps={deps} />)
+    await flush()
+    expect(deps.createContext).toHaveBeenCalledTimes(1)
     expect(canvas()).toHaveAttribute('data-state', 'idle')
-    expect(deps.createContext).not.toHaveBeenCalled()
     expect(frames.size).toBe(0)
   })
 
-  it('animates from the analyser while playing, and stops when paused', async () => {
-    writePreference(VISUALIZER, 'bars')
+  it('animates Bars (the default) from the analyser while playing, and stops when paused', async () => {
     const { deps, analyser } = fakeGraphDeps()
     await renderPlaying(deps)
+    expect(canvas()).toHaveAttribute('data-style', 'bars')
     expect(canvas()).toHaveAttribute('data-state', 'drawing')
     runFrames()
     expect(analyser.getByteFrequencyData).toHaveBeenCalledTimes(1)
@@ -121,7 +115,7 @@ describe('REQ-UI-009: visualizer', () => {
   })
 
   it('stops while the tab is hidden', async () => {
-    writePreference(VISUALIZER, 'wave')
+    writePreference(VISUALIZER_STYLE, 'wave')
     const { deps, analyser } = fakeGraphDeps()
     await renderPlaying(deps)
     runFrames()
@@ -132,26 +126,35 @@ describe('REQ-UI-009: visualizer', () => {
     expect(frames.size).toBe(1)
   })
 
-  it('keeps the audio graph when turned off, and only stops drawing', async () => {
-    writePreference(VISUALIZER, 'bars')
-    const { deps, context } = fakeGraphDeps()
+  it('the style is chosen under the animation and remembered', async () => {
+    const { deps } = fakeGraphDeps()
     await renderPlaying(deps)
-    act(() => writePreference(VISUALIZER, 'off'))
-    expect(canvas()).not.toBeInTheDocument()
-    expect(frames.size).toBe(0)
+    expect(screen.getByRole('radio', { name: 'Bars' })).toBeChecked()
+    fireEvent.click(screen.getByText('Wave'))
+    expect(canvas()).toHaveAttribute('data-style', 'wave')
+    expect(localStorage.getItem('local-tune:visualizer-style')).toBe('wave')
+  })
+
+  it('keeps the audio graph when the view goes away', async () => {
+    const { deps, context } = fakeGraphDeps()
+    const { unmount } = render(<FullVisualizer audio={document.createElement('audio')} graphDeps={deps} />)
+    await flush()
+    unmount()
     expect(context.close).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['the user prefers reduced motion', REDUCED_MOTION_QUERY],
-    ['the window is narrow', VISUALIZER_HIDDEN_QUERY],
-  ])('is not shown when %s', async (_, query) => {
-    mockMedia([query])
-    writePreference(VISUALIZER, 'bars')
+  it('shows the cover instead, with the style choice disabled, when the user prefers reduced motion', async () => {
+    mockMedia([REDUCED_MOTION_QUERY])
     const { deps } = fakeGraphDeps()
     await renderPlaying(deps)
     expect(canvas()).not.toBeInTheDocument()
+    expect(deps.createContext).not.toHaveBeenCalled()
     expect(frames.size).toBe(0)
+    expect(screen.getByRole('radio', { name: 'Bars' })).toBeDisabled()
+    expect(screen.getByRole('radiogroup', { name: 'Visualizer style' })).toHaveAttribute(
+      'title',
+      'Off because your system is set to reduce motion.',
+    )
   })
 })
 

@@ -25,30 +25,53 @@ export interface Choice<T extends string> {
 
 export interface ChoiceGroupProps<T extends string> {
   label: string
-  /** A short help text under the label, e.g. why the option is disabled. */
+  /** A short help text under the label. Not used on the Settings page (REQ-UI-027), only in popovers. */
   description?: ReactNode
+  /** A tooltip on the whole option, e.g. why it is disabled (REQ-UI-027: no help text on the Settings page). */
+  hint?: string
   choices: readonly Choice<T>[]
   value: T
   onChange(value: T): void
   disabled?: boolean
 }
 
-/** One value out of a few, e.g. Theme: System / Light / Dark. Exposed as a radio group named by `label`. */
-export function ChoiceGroup<T extends string>({ label, description, choices, value, onChange, disabled }: ChoiceGroupProps<T>) {
+/**
+ * One value out of a few, e.g. Theme: System / Light / Dark. Exposed as a radio group named by `label`. The label
+ * and the choices are siblings, so the Settings page can set them on one row (REQ-UI-027); elsewhere the choices
+ * sit under the label.
+ *
+ * @requirement REQ-UI-027
+ * @see docs/srs/07-ui.md
+ */
+export function ChoiceGroup<T extends string>({
+  label,
+  description,
+  hint,
+  choices,
+  value,
+  onChange,
+  disabled,
+}: ChoiceGroupProps<T>) {
   const id = useId()
   return (
-    <fieldset
-      className="option"
+    <div
+      className="option option-choice"
       role="radiogroup"
-      disabled={disabled}
+      aria-labelledby={`${id}-label`}
       aria-describedby={description ? `${id}-description` : undefined}
+      aria-disabled={disabled || undefined}
+      title={hint}
     >
-      <legend className="option-label">{label}</legend>
-      {description && (
-        <p id={`${id}-description`} className="option-description muted">
-          {description}
-        </p>
-      )}
+      <div className="option-text">
+        <span id={`${id}-label`} className="option-label">
+          {label}
+        </span>
+        {description && (
+          <p id={`${id}-description`} className="option-description muted">
+            {description}
+          </p>
+        )}
+      </div>
       <div className="choice-group" onKeyDown={keepOwnKeys}>
         {choices.map((choice) => (
           <label key={choice.value} className="choice">
@@ -57,6 +80,7 @@ export function ChoiceGroup<T extends string>({ label, description, choices, val
               name={id}
               value={choice.value}
               checked={choice.value === value}
+              disabled={disabled}
               onChange={() => onChange(choice.value)}
             />
             {choice.preview}
@@ -64,7 +88,7 @@ export function ChoiceGroup<T extends string>({ label, description, choices, val
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
   )
 }
 
@@ -104,6 +128,41 @@ export function Switch({ label, description, checked, onChange, disabled }: Swit
       >
         <span className="switch-thumb" />
       </button>
+    </div>
+  )
+}
+
+export interface Toggle {
+  key: string
+  label: string
+  checked: boolean
+  onChange(checked: boolean): void
+}
+
+/**
+ * Several on/off choices under one name, e.g. Player buttons: Speed / Sleep timer / Sound / Lyrics. Looks like a
+ * ChoiceGroup, but each choice is a checkbox of its own, so any number can be on. Exposed as a group named by `label`.
+ *
+ * @requirement REQ-UI-025
+ * @see docs/srs/07-ui.md
+ */
+export function ToggleGroup({ label, toggles }: { label: string; toggles: readonly Toggle[] }) {
+  const id = useId()
+  return (
+    <div className="option option-choice" role="group" aria-labelledby={`${id}-label`}>
+      <div className="option-text">
+        <span id={`${id}-label`} className="option-label">
+          {label}
+        </span>
+      </div>
+      <div className="choice-group" onKeyDown={keepOwnKeys}>
+        {toggles.map((toggle) => (
+          <label key={toggle.key} className="choice">
+            <input type="checkbox" checked={toggle.checked} onChange={(e) => toggle.onChange(e.currentTarget.checked)} />
+            <span>{toggle.label}</span>
+          </label>
+        ))}
+      </div>
     </div>
   )
 }

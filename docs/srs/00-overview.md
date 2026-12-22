@@ -1,6 +1,6 @@
 # Local Tune — SRS Overview
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-22
 **Owner:** _(TBD)_
 **Source:** [`draft.md`](../../draft.md)
 
@@ -53,7 +53,7 @@ before writing code.
 * [x] Playback speed — `REQ-PLAY-012`
 * [x] Sleep timer — `REQ-PLAY-013`
 * [x] OS media keys / Media Session integration — `REQ-PLAY-014`
-* [x] Queue with headings (played, now playing, next) and "Added" labels — `REQ-PLAY-015`
+* [x] Queue as one list, playing song highlighted — `REQ-PLAY-016` (replaces `REQ-PLAY-015`)
 
 ### Favorites
 * [x] Mark / unmark a song as favorite — `REQ-FAV-001`
@@ -89,20 +89,21 @@ before writing code.
 * [x] Clear on/off state for toggle buttons — `REQ-UI-015`
 * [x] Readable text on accent-colored buttons — `REQ-UI-016`
 * [x] Keyboard shortcuts list — `REQ-UI-017`
-* [x] Now Playing panel — `REQ-UI-018`
 * [x] Header for album and playlist pages — `REQ-UI-019`
 * [x] Black-and-white look — `REQ-UI-020`
 * [x] Top bar with Back, Next and a centered search — `REQ-UI-021`
 * [x] Pages scroll as a whole under a sticky top bar — `REQ-UI-022` (replaces `REQ-UI-003`)
 * [x] New app icon — `REQ-UI-023`
 * [x] Consistent buttons and type — `REQ-UI-024`
+* [x] Simpler player bar, extra buttons chosen in Settings — `REQ-UI-025`
+* [x] Full-screen player (cover, lyrics, visualizer) — `REQ-UI-026` (replaces `REQ-UI-018`, `REQ-LYR-004`)
+* [x] Compact Settings page — `REQ-UI-027`
 
 ### Lyrics
 * [x] Lyrics
   * [x] Show a song's lyrics (tag or `.lrc` file) — `REQ-LYR-001`
   * [x] Highlight the current line of timed lyrics — `REQ-LYR-002`
   * [x] Edit a song's lyrics (paste LRC, links to external tools) — `REQ-LYR-003`
-  * [x] Large lyrics view (expanded and full screen) — `REQ-LYR-004`
 
 ### Audio processing
 * [x] Equalizer (bass, treble…) — `REQ-AUD-001`

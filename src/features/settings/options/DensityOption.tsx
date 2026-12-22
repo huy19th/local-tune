@@ -17,8 +17,7 @@ export function DensityOption() {
   const [value, setValue] = usePreference(DENSITY)
   return (
     <ChoiceGroup
-      label="Density"
-      description="Compact fits more songs and albums on screen."
+      label="Density"
       choices={CHOICES}
       value={value}
       onChange={setValue}

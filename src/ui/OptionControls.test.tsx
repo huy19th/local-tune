@@ -75,6 +75,23 @@ describe('REQ-UI-004: option controls', () => {
     expect(screen.getByRole('radio', { name: 'Off' })).toBeDisabled()
   })
 
+  it('REQ-UI-027: ChoiceGroup says why it is disabled in a tooltip, not in help text', () => {
+    render(
+      <ChoiceGroup
+        label="Visualizer"
+        hint="Off because your system is set to reduce motion."
+        choices={[{ value: 'off', label: 'Off' }]}
+        value="off"
+        onChange={() => {}}
+        disabled
+      />,
+    )
+    const group = screen.getByRole('radiogroup', { name: 'Visualizer' })
+    expect(group).toHaveAttribute('title', 'Off because your system is set to reduce motion.')
+    expect(group).toHaveAttribute('aria-disabled', 'true')
+    expect(group).toHaveTextContent(/^VisualizerOff$/)
+  })
+
   it('Switch is a named switch showing its state, toggled by its button and its label', () => {
     render(<TestSwitch />)
     const toggle = screen.getByRole('switch', { name: 'Accent from cover art' })

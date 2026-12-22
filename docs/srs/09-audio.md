@@ -33,7 +33,7 @@ Changing how the music sounds: equalizer and sound effects. Sound path: `<audio>
 ### REQ-AUD-002: Sound effects
 
 **Status:** Tested
-**Implementation:** `src/features/audio/effects.ts → EFFECTS, EFFECT, EFFECT_AMOUNT, effectSpeed()`, `src/features/audio/soundChain.ts → createSoundChain()`, `src/features/audio/sound.ts → startSound()`, `src/features/player/store.ts → setSpeedOverride()`, `src/features/player/PlayerBar.tsx → SpeedControl`, `src/features/audio/SoundButton.tsx → SoundButton, EqualizerSettings, EffectSettings`
+**Implementation:** `src/features/audio/effects.ts → EFFECTS, EFFECT, EFFECT_AMOUNT, effectSpeed()`, `src/features/audio/soundChain.ts → createSoundChain()`, `src/features/audio/sound.ts → startSound()`, `src/features/player/store.ts → setSpeedOverride()`, `src/features/player/controls.tsx → SpeedControl`, `src/features/audio/SoundButton.tsx → SoundButton, EqualizerSettings, EffectSettings`
 **Tests:** `src/features/audio/audio.test.ts`, `src/features/player/store.test.ts`, `e2e/sound.spec.ts`, `e2e/player.spec.ts` + `e2e/media-session.spec.ts` (project `chromium-sound`)
 
 **As a** listener
@@ -56,8 +56,8 @@ Changing how the music sounds: equalizer and sound effects. Sound path: `<audio>
 ### REQ-AUD-003: Sound button in the player bar
 
 **Status:** Tested
-**Implementation:** `src/features/audio/SoundButton.tsx → SoundButton, EqualizerSettings, EffectSettings`, `src/features/audio/effects.ts → soundSummary(), EFFECT_AMOUNT_HINTS`, `src/ui/Popover.tsx → Popover`, `src/features/audio/sound.css`, `src/features/player/PlayerBar.tsx`, `src/features/settings/groups.ts`, `src/ui/styles.css`, `src/ui/icons.tsx → SlidersIcon`
-**Tests:** `src/features/audio/audio.test.ts`, `e2e/sound.spec.ts`, `e2e/display.spec.ts`, `e2e/visualizer.spec.ts`
+**Implementation:** `src/features/audio/SoundButton.tsx → SoundButton, EqualizerSettings, EffectSettings`, `src/features/audio/effects.ts → soundSummary(), EFFECT_AMOUNT_HINTS`, `src/ui/Popover.tsx → Popover`, `src/features/audio/sound.css`, `src/features/player/controls.tsx → PlayerExtras`, `src/features/settings/groups.ts`, `src/ui/styles.css`, `src/ui/icons.tsx → SlidersIcon`
+**Tests:** `src/features/audio/audio.test.ts`, `e2e/sound.spec.ts`, `e2e/display.spec.ts`, `e2e/full-player.spec.ts`
 
 **As a** listener
 **I want** every sound setting behind one button in the player bar

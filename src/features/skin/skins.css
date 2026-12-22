@@ -40,7 +40,7 @@
 /* Surfaces that float over the page show whatever is under them, not just the backdrop: nearly opaque, over a
    blur. Each is a single element (REQ-UI-022: the page scrolls under the top bar, which blurs it). A dialog's blur goes
    on its ::backdrop instead: a backdrop-filter on the dialog would make it the containing block of the fixed menus
-   opened inside it (REQ-UI-012's player sheet) and misplace them. */
+   opened inside it (the full-screen player, REQ-UI-026) and misplace them. */
 :root:is([data-skin='glass'], [data-skin='cover']) :is(.menu, .dialog, .queue-panel, .top-bar, .player-error) {
   --bg: color-mix(in srgb, var(--plain-bg) 94%, transparent);
 }

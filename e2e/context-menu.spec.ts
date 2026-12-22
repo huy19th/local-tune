@@ -42,7 +42,7 @@ test.describe('REQ-LIB-009: right-click menu', () => {
     await expect(menu(page)).toHaveCount(0)
     await expect(dusk).not.toHaveClass(/menu-open/)
     await player(page).getByRole('button', { name: 'Queue' }).click()
-    await expect(queue(page).locator('[aria-current="true"] + .queue-heading + .queue-entry .queue-title')).toHaveText('Dusk')
+    await expect(queue(page).locator('[aria-current="true"] + .queue-entry .queue-title')).toHaveText('Dusk')
   })
 
   test('Escape and a click elsewhere close it; Add to playlist turns it into the playlist menu', async ({ page }) => {

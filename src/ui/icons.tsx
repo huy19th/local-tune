@@ -248,24 +248,31 @@ export const LyricsIcon = (p: IconProps) => (
   </Svg>
 )
 
-/** Four corners pointing out, to expand the lyrics (REQ-LYR-004). */
+/** Four corners pointing out: the lyrics panel opens the full-screen player on Lyrics (REQ-UI-026). */
 export const ExpandIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z" />
   </Svg>
 )
 
-/** Four corners pointing in, to leave full screen (REQ-LYR-004). */
-export const ShrinkIcon = (p: IconProps) => (
+/** A picture: the full-screen player's Cover view (REQ-UI-026). */
+export const CoverIcon = (p: IconProps) => (
   <Svg {...p}>
-    <path d="M8 4h2v6H4V8h4V4zm6 0h2v4h4v2h-6V4zM4 14h6v6H8v-4H4v-2zm10 0h6v2h-4v4h-2v-6z" />
+    <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v10.6l3.3-3.3a1 1 0 0 1 1.4 0l2.8 2.8 4.3-4.3a1 1 0 0 1 1.4 0L19 11.6V5H5zm3.5 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" />
   </Svg>
 )
 
-/** A panel with a cover in it, for the Now playing panel (REQ-UI-018). */
-export const NowPlayingIcon = (p: IconProps) => (
+/** Bars of different heights: the full-screen player's Visualizer view (REQ-UI-026). */
+export const VisualizerIcon = (p: IconProps) => (
   <Svg {...p}>
-    <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5zm2 2h10v6H7V7zm0 8h10v1.8H7V15z" />
+    <path d="M4 9a1 1 0 0 1 2 0v6a1 1 0 0 1-2 0V9zm4-4a1 1 0 0 1 2 0v14a1 1 0 0 1-2 0V5zm4 3a1 1 0 0 1 2 0v8a1 1 0 0 1-2 0V8zm4-5a1 1 0 0 1 2 0v18a1 1 0 0 1-2 0V3zm4 7a1 1 0 0 1 2 0v4a1 1 0 0 1-2 0v-4z" />
+  </Svg>
+)
+
+/** Closes the full-screen player, which slides down (REQ-UI-026). */
+export const ChevronDownIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5.3 8.3a1 1 0 0 1 1.4 0l5.3 5.29 5.3-5.3a1 1 0 0 1 1.4 1.42l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 0-1.42z" />
   </Svg>
 )
 

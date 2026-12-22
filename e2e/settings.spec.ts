@@ -114,3 +114,23 @@ test.describe('REQ-UI-017: keyboard shortcuts list', () => {
     await expect(page.getByRole('region', { name: 'Keyboard' })).toHaveCount(0)
   })
 })
+
+test.describe('REQ-UI-027: compact settings page', () => {
+  test('each option is one row, name left and control right, with no help text', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/')
+    await settingsButton(page).click()
+    await expect(heading(page)).toBeVisible()
+    const options = page.locator('.settings-view .option')
+    expect(await options.count()).toBeGreaterThan(3)
+    for (const option of await options.all()) {
+      const label = (await option.locator('.option-label').boundingBox())!
+      const control = (await option.locator('.choice-group, .switch, button').first().boundingBox())!
+      // Same row: the two overlap vertically; the control sits to the right of the name.
+      expect(control.y).toBeLessThan(label.y + label.height)
+      expect(label.y).toBeLessThan(control.y + control.height)
+      expect(control.x).toBeGreaterThan(label.x + label.width)
+    }
+    await expect(page.locator('.settings-view .option-description')).toHaveCount(0)
+  })
+})

@@ -94,12 +94,12 @@ test.describe('REQ-UI-020: black-and-white look', () => {
 })
 
 test.describe('REQ-UI-023: app icon', () => {
-  test('the Play-shaped sound wave in the tab and the sidebar (no tile)', async ({ page, request }) => {
+  test('the sound wave in the tab and the sidebar (no tile)', async ({ page, request }) => {
     const svg = await (await request.get('/favicon.svg')).text()
-    // Five bars, each shorter than the one before: their outline is the Play triangle.
-    const lengths = [...svg.matchAll(/<line [^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)].map((m) => +m[2] - +m[1])
-    expect(lengths).toHaveLength(5)
-    for (let i = 1; i < lengths.length; i++) expect(lengths[i]).toBeLessThan(lengths[i - 1])
+    // Five bars of uneven heights, centered on one line: low, high, middle, highest, low.
+    const bars = [...svg.matchAll(/<line [^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)].map((m) => [+m[1], +m[2]])
+    expect(bars.map(([y1, y2]) => y2 - y1)).toEqual([16, 40, 24, 48, 12])
+    for (const [y1, y2] of bars) expect((y1 + y2) / 2).toBe(32)
     expect(svg).not.toContain('<rect')
     // The sidebar draws it in the theme's text color.
     const icon = page.locator('.brand-icon')

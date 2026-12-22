@@ -35,27 +35,21 @@
 
 .lyrics-header-buttons { display: flex; align-items: center; gap: 4px; }
 
-/* REQ-LYR-004: the lyrics large, over the main area (the page stays under it); the player bar stays below. The
-   lyrics panel hides meanwhile. */
-.lyrics-stage {
-  grid-row: 1; grid-column: 2; z-index: 3; display: flex; flex-direction: column; min-height: 0;
-  padding: var(--page-top) var(--page-x) 0; background: var(--stage-bg, var(--surface)); color: var(--text);
+/* REQ-UI-026 (was REQ-LYR-004): the Lyrics view of the full-screen player. About 32px, bold, left-aligned; the
+   line being sung in the main text color, the others muted, kept at about 40% of the height. */
+.full-player-lyrics .lyrics-body { width: 100%; max-width: 900px; height: 100%; }
+.full-player-lyrics .lyrics-scroll { padding: 8px 0 50%; scrollbar-color: var(--border) transparent; }
+.full-player-lyrics .lyrics-message { padding: 8px 0; }
+.full-player-lyrics :is(.lyrics-plain p, .lyrics-timed li > span) {
+  display: block; margin: 0 0 0.5em; font-size: 2rem; font-weight: var(--weight-bold); line-height: 1.4; color: var(--text);
 }
-.lyrics-stage:fullscreen { padding-bottom: 24px; }
-.shell:has(.lyrics-stage) .lyrics-panel { visibility: hidden; }
-.lyrics-stage-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.lyrics-stage-song { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lyrics-stage .lyrics-body { max-width: 900px; }
-.lyrics-stage .lyrics-scroll { padding: 8px 0 50%; scrollbar-color: var(--border) transparent; }
-.lyrics-stage .lyrics-message { padding: 8px 0; }
-/* About 32px, bold, left-aligned; the line being sung in the main text color, the others muted. */
-.lyrics-stage :is(.lyrics-plain p, .lyrics-timed li > span) {
-  display: block; margin: 0 0 0.5em; font-size: 2rem; font-weight: 700; line-height: 1.4; color: var(--text);
-}
-.lyrics-stage .lyrics-timed li > span { color: var(--muted); transition: color 0.2s ease; }
-.lyrics-stage .lyrics-timed .is-current > span { color: var(--text); }
+.full-player-lyrics .lyrics-timed li > span { color: var(--muted); transition: color 0.2s ease; }
+.full-player-lyrics .lyrics-timed .is-current > span { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
-  .lyrics-stage .lyrics-timed li > span { transition: none; }
+  .full-player-lyrics .lyrics-timed li > span { transition: none; }
+}
+@media (max-width: 640px) {
+  .full-player-lyrics :is(.lyrics-plain p, .lyrics-timed li > span) { font-size: 1.5rem; }
 }
 
 /* The tag editor's Lyrics field (REQ-LYR-003): a full row under the other fields. */

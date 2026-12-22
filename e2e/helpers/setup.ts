@@ -106,3 +106,16 @@ export async function storedPlaylists(page: Page) {
     .map((p) => ({ name: p.name, files: p.songIds.map((id) => id.slice(id.lastIndexOf('/') + 1)) }))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
+
+/**
+ * Shows every extra player button (REQ-UI-025: Speed and Sleep timer are hidden by default), once per test, before
+ * the first page load: a test can still hide one and reload.
+ */
+export async function showAllPlayerButtons(page: Page) {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('buttons-set')) return
+    sessionStorage.setItem('buttons-set', '1')
+    localStorage.setItem('local-tune:button-speed', 'true')
+    localStorage.setItem('local-tune:button-sleep-timer', 'true')
+  })
+}

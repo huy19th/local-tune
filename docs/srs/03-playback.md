@@ -278,7 +278,7 @@ position. The list order is saved too, because the shuffled queue alone can't br
 ### REQ-PLAY-012: Playback speed
 
 **Status:** Tested
-**Implementation:** `src/features/player/store.ts → PLAYBACK_SPEEDS, setSpeed(), init()`, `src/features/player/PlayerBar.tsx → SpeedControl`, `src/ui/Menu.tsx → PopupMenu`, `src/ui/icons.tsx → SpeedIcon`
+**Implementation:** `src/features/player/store.ts → PLAYBACK_SPEEDS, setSpeed(), init()`, `src/features/player/controls.tsx → SpeedControl`, `src/ui/Menu.tsx → PopupMenu`, `src/ui/icons.tsx → SpeedIcon`
 **Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
 
 **As a** listener
@@ -299,12 +299,15 @@ position. The list order is saved too, because the shuffled queue alone can't br
 
 **Notes:** Requested by the user on 2026-10-31; the requirement and its proposed defaults were approved on 2026-11-01: the fixed list of speeds, one speed for all songs rather than one per song, and no keyboard shortcut, as other shortcuts stay removed at the user's request (`REQ-PLAY-010`). *Changed 2026-11-01 at the user's request:* the button shows a meter icon instead of the speed as text, which was too small to read in a button the size of the other icon buttons. Pitch is kept by the browser (`preservesPitch`, on by default), so this adds no audio processing of our own and doesn't conflict with "audio effects" being Out of Scope in the overview. Loading a new file resets an audio element's `playbackRate` to its `defaultPlaybackRate`, so both are set. The speed is stored in the `settings` table under `playbackRate`. The e2e `slowDown()` helpers force the rate to 0.1 on `loadstart`, so the test of the speed staying across songs doesn't use them.
 
+*Changed 2026-12-22 (`REQ-UI-025`):* the speed button is hidden by default and shown from Settings → Player buttons;
+hiding it sets the speed back to 1x. The control lives in `src/features/player/controls.tsx`.
+
 ---
 
 ### REQ-PLAY-013: Sleep timer
 
 **Status:** Tested
-**Implementation:** `src/features/player/store.ts → SLEEP_MINUTES, setSleepTimer(), seek(), endSong()`, `src/features/player/player.ts → notify`, `src/features/player/PlayerBar.tsx → SleepTimerControl`, `src/ui/icons.tsx → MoonIcon`
+**Implementation:** `src/features/player/store.ts → SLEEP_MINUTES, setSleepTimer(), seek(), endSong()`, `src/features/player/player.ts → notify`, `src/features/player/controls.tsx → SleepTimerControl`, `src/ui/icons.tsx → MoonIcon`
 **Tests:** `src/features/player/store.test.ts`, `e2e/player.spec.ts`
 
 **As a** listener
@@ -326,6 +329,9 @@ position. The list order is saved too, because the shuffled queue alone can't br
 - [x] The timer isn't remembered between sessions: after a reload or reopening the app it is off, and the menu starts with no choice checked. The saved position (`REQ-PLAY-009`) is the one the pause left.
 
 **Notes:** Requested by the user on 2026-11-01; the requirement and its proposed defaults were approved the same day: no fade-out before pausing (it would need volume changes of our own, and "audio effects" are Out of Scope in the overview), no custom duration, no keyboard shortcut (other shortcuts stay removed at the user's request, `REQ-PLAY-010`), and the count not stopping during a pause. "Turn off" means pausing: a web page can't shut down the computer or the browser. The choices start at 15 minutes and go up to 90, on the assumption that this app is for music rather than audiobooks. The time left isn't shown on the button itself because text was too small to read in a button of that size (`REQ-PLAY-012`). The store keeps the end time and compares the clock with it every second, rather than counting ticks, because timers stop while the computer sleeps. A background tab that is playing audio isn't held back by the browser's heavier timer throttling, and a silent one has nothing to pause. After "After this song", the loaded file is still the song that ended, so `seek()` only moves the position of the next song, which Play then starts from. With the app open in two tabs, each tab has its own timer.
+
+*Changed 2026-12-22 (`REQ-UI-025`):* the sleep timer button is hidden by default and shown from Settings → Player buttons;
+hiding it turns a running timer off. The control lives in `src/features/player/controls.tsx`.
 
 ---
 
@@ -355,34 +361,34 @@ Implementation decisions (2026-11-07): the media keys go through the player's ow
 
 ---
 
-### REQ-PLAY-015: Queue with headings and "Added" labels
+_`REQ-PLAY-015` (queue split under Played / Now playing / Next, with "Added" labels) was replaced on 2026-12-22 by
+`REQ-PLAY-016` (user request: one list, the playing song highlighted); its number is not reused._
+
+---
+
+### REQ-PLAY-016: Queue as one list
 
 **Status:** Tested
-**Implementation:** `src/features/player/store.ts → added, addedList, publishAdded(), markPlayed()`, `src/features/player/session.ts → SavedSession.added, parseSession(), keepSongsInLibrary()`, `src/features/player/PlayerBar.tsx → QueuePanel, QueueHeading, QueueEntry`, `src/ui/styles.css → .queue-heading, .queue-entry.played, .queue-added`
-**Tests:** `src/features/player/store.test.ts`, `e2e/queue-sections.spec.ts`, `e2e/context-menu.spec.ts`
+**Implementation:** `src/features/player/PlayerBar.tsx → QueuePanel, QueueEntry`, `src/ui/EqualizerIcon.tsx → EqualizerIcon`, `src/features/player/store.ts` (`added` removed), `src/features/player/session.ts → parseSession()`, `src/ui/styles.css → .queue-cover, .queue-cover-icon`
+**Tests:** `src/features/player/store.test.ts`, `e2e/queue.spec.ts`, `e2e/context-menu.spec.ts`
 
 **As a** listener
-**I want** the queue panel to show clearly what is playing, what comes next, and which songs I added myself
-**So that** I can find my way in a long queue
+**I want** the queue panel to be one plain list with the playing song highlighted
+**So that** I can see the whole queue at once without headings in the way
 
 **Acceptance Criteria:**
-- [x] The queue panel (`REQ-PLAY-002`) is split by headings; an empty part is not shown:
-  1. **Played**: the songs before the current one, in the muted text color (still playable with a click).
-  2. **Now playing**: the current song.
-  3. **Next**: the songs after it, in play order (shuffled order when shuffle is on).
-- [x] The panel opens scrolled so that "Now playing" is at the top.
-- [x] Songs added with "Play next" (`REQ-PLAY-006`) or "Add to queue" (`REQ-PLAY-005`) carry a small "Added" label,
-      wherever they are in the queue; the label stays when they are dragged (`REQ-PLAY-007`) and is gone once they
-      have played.
-- [x] "Play next" and "Add to queue" keep their current behavior (right after the current song / at the end of the
-      queue).
-- [x] The labels are restored with the session (`REQ-PLAY-009`).
+- [x] The queue panel (`REQ-PLAY-002`) is one list in play order, with no headings. Songs above the playing one are
+      the ones already played; they look like the others.
+- [x] The playing song is highlighted as in song lists (`REQ-UI-014`): semibold, with the playing indicator.
+- [x] The panel opens scrolled so the playing song is near the top.
+- [x] Hovering a song (or focusing it with the keyboard) turns its cover into a Play icon, showing that a click plays
+      it; on the playing song it shows the playing indicator / Pause instead.
+- [x] The "Added" labels of `REQ-PLAY-015` are removed; "Play next" and "Add to queue" keep their behavior.
+- [x] Dragging to reorder (`REQ-PLAY-007`) and removing (`REQ-PLAY-008`) work as before.
 
-**Notes:** Proposed 2026-12-14 from the Spotify comparison (`docs/research/spotify/flows.md`, §3). **Decided
-2026-12-14 (user):** keep "Add to queue" adding at the end (option b), so added songs don't form a block of their own
-and there is no "Clear queue". *Defaults chosen (change if needed):* played songs stay in the panel under "Played";
-the "Added" label goes away once the song has played. Measured before: the panel is one flat list (380 songs when
-playing the whole library).
-*Implemented 2026-12-16:* the label goes away as soon as the song becomes the current one (it then shows under "Now playing" in the accent), not only after it ends. Labels belong to songs in the list order, so they follow drags and shuffle. The saved session gets an optional `added` field (positions in its list); sessions saved before have no labels. Headings are `role="presentation"` list items holding an `h3`, so they are not counted as queue entries and cannot be dragged.
+**Notes:** Replaces `REQ-PLAY-015`. Requested 2026-12-22 (user, `task.md`). **Decided 2026-12-22 (user):** played
+songs are not dimmed (their place above the current song says it); no "Added" labels. Sessions saved with an
+`added` field still load; the field is ignored.
+*Implemented 2026-12-22:* the panel opens with the playing song as the second visible row, so the song before it stays in view. Clicking the playing song pauses or resumes it (it used to restart it). The cover overlay is a dark scrim with a white icon, so it reads on any cover in both themes. The equalizer moved to `src/ui/EqualizerIcon.tsx`, shared with the song lists.
 
 ---

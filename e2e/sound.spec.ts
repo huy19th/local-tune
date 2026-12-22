@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addFixtureLibrary, nav, nowPlaying, player, slowDown } from './helpers/setup'
+import { addFixtureLibrary, nav, nowPlaying, player, showAllPlayerButtons, slowDown } from './helpers/setup'
 import { contextCount, eqFilters, loudness, recordWebAudio } from './helpers/webAudio'
 
 /** REQ-AUD-001, REQ-AUD-002, REQ-AUD-003: the sound settings, in the popup of the player bar's Sound button. */
@@ -30,6 +30,7 @@ async function playSunrise(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await recordWebAudio(page)
+  await showAllPlayerButtons(page) // REQ-UI-025: the effects test reads the Speed button
   await addFixtureLibrary(page)
 })
 
@@ -206,7 +207,7 @@ test.describe('REQ-AUD-003: Sound button in the player bar', () => {
     expect(await page.evaluate(() => document.querySelector('audio')!.volume)).toBe(before)
   })
 
-  test('on phones it is in the player sheet and opens full width', async ({ page }) => {
+  test('on phones it is in the full-screen player and opens full width', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.locator('.tab-bar').getByRole('button', { name: 'Songs' }).click()
     await page.getByRole('button', { name: 'Play Sunrise' }).click()
@@ -218,7 +219,7 @@ test.describe('REQ-AUD-003: Sound button in the player bar', () => {
     const box = (await popup.boundingBox())!
     expect(box.x).toBeCloseTo(8, 0)
     expect(box.width).toBeCloseTo(390 - 16, 0)
-    // Escape closes the popup, not the sheet.
+    // Escape closes the popup, not the full-screen player.
     await page.keyboard.press('Escape')
     await expect(popup).toBeHidden()
     await expect(sheet).toBeVisible()
