@@ -1,7 +1,6 @@
 # Local Tune
 
 A browser-based local audio player. Requirements: [`docs/srs/00-overview.md`](docs/srs/00-overview.md).
-Implementation plan and phase results: [`docs/implementation-plan.md`](docs/implementation-plan.md).
 UI work follows [`docs/design-system.md`](docs/design-system.md) (colors, type, button sizes; see `.claude/rules/ui-design.md`).
 
 ## Commands

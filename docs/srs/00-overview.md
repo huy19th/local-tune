@@ -90,7 +90,7 @@ before writing code.
 * [x] Readable text on accent-colored buttons — `REQ-UI-016`
 * [x] Keyboard shortcuts list — `REQ-UI-017`
 * [x] Now Playing panel — `REQ-UI-018`
-* [ ] Header for album and playlist pages — `REQ-UI-019` (slim bar open again since `REQ-UI-022`)
+* [x] Header for album and playlist pages — `REQ-UI-019`
 * [x] Black-and-white look — `REQ-UI-020`
 * [x] Top bar with Back, Next and a centered search — `REQ-UI-021`
 * [x] Pages scroll as a whole under a sticky top bar — `REQ-UI-022` (replaces `REQ-UI-003`)
@@ -138,7 +138,7 @@ _Proposed, needs confirmation — draft.md doesn't cover this._
    cover WAV, or only mp3, m4a and flac?~~ **Default chosen 2026-10-18: only mp3, m4a and flac** (change if needed);
    WAV tags show read-only, with the reason. See `REQ-TAG-002`.
    *Spike S2 (2026-10-11):* writing WAV works and audio is unchanged, but the RIFF INFO chunk gets garbled
-   non-Latin text, which apps like Windows Explorer show. Details in `docs/implementation-plan.md` §8.
+   non-Latin text, which apps like Windows Explorer show.
 3. ~~**Favorites vs playlists:** Is "Favorites" a separate list (current assumption) or a built-in playlist?~~
    **Default chosen 2026-10-13: a separate list** (change if needed). See `REQ-FAV-001`.
 4. ~~**Remove / rescan source** (`REQ-SRC-004`, `REQ-SRC-005`) are inferred from "music source management",
@@ -181,4 +181,3 @@ A `planned` module has no file yet — create it from the module template when w
 
 - Traceability matrix: [`traceability-matrix.md`](./traceability-matrix.md)
 - Non-functional requirements: [`nfr.md`](./nfr.md)
-- Implementation plan: [`../implementation-plan.md`](../implementation-plan.md)

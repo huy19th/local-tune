@@ -67,7 +67,10 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
 
   return (
     <section className="detail-page list-page" aria-labelledby="album-heading">
-      <CoverHeader coverId={album.coverId}>
+      <CoverHeader
+        coverId={album.coverId}
+        bar={{ name: album.name, playing: albumPlaying, playLabel: 'Play album', onPlay: playOrPause }}
+      >
         <Cover coverId={album.coverId} size={200} />
         <div className="detail-info">
           <span className="detail-kind muted">Album</span>

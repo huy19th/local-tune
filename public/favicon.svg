@@ -1,15 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- REQ-UI-023: "Wave sound" from Flaticon, redrawn by scripts/make-icons.mjs (npm run icons). -->
+  <!-- REQ-UI-023: the Local Tune icon, drawn by scripts/make-icons.mjs (npm run icons). -->
   <style>@media (prefers-color-scheme: dark) { .bars { stroke: #ededed; } }</style>
   <g>
-    <g class="bars" stroke="#171717" stroke-width="5.88" stroke-linecap="round">
-      <line x1="2.94" y1="30.06" x2="2.94" y2="33.94" />
-      <line x1="12.63" y1="19.19" x2="12.63" y2="44.81" />
-      <line x1="22.31" y1="2.94" x2="22.31" y2="61.06" />
-      <line x1="32.00" y1="13.81" x2="32.00" y2="50.19" />
-      <line x1="41.69" y1="24.69" x2="41.69" y2="39.31" />
-      <line x1="51.38" y1="13.81" x2="51.38" y2="50.19" />
-      <line x1="61.06" y1="30.06" x2="61.06" y2="33.94" />
+    <g class="bars" stroke="#171717" stroke-width="8.00" stroke-linecap="round">
+      <line x1="8.00" y1="8.00" x2="8.00" y2="56.00" />
+      <line x1="20.00" y1="14.00" x2="20.00" y2="50.00" />
+      <line x1="32.00" y1="20.00" x2="32.00" y2="44.00" />
+      <line x1="44.00" y1="26.00" x2="44.00" y2="38.00" />
+      <line x1="56.00" y1="32.00" x2="56.00" y2="32.00" />
     </g>
   </g>
 </svg>

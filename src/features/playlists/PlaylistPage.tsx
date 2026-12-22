@@ -69,7 +69,10 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 
   return (
     <section className="detail-page list-page" aria-labelledby="playlist-heading">
-      <CoverHeader coverId={coverIds[0]}>
+      <CoverHeader
+        coverId={coverIds[0]}
+        bar={{ name: playlist.name, playing: playlistPlaying, playLabel: 'Play playlist', onPlay: playOrPause }}
+      >
         <CoverMosaic coverIds={coverIds} size={200} />
         <div className="detail-info">
           <span className="detail-kind muted">Playlist</span>

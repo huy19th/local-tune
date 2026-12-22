@@ -94,18 +94,16 @@ test.describe('REQ-UI-020: black-and-white look', () => {
 })
 
 test.describe('REQ-UI-023: app icon', () => {
-  test('the sound wave in the tab and the sidebar (no tile), credited in Settings', async ({ page, request }) => {
+  test('the Play-shaped sound wave in the tab and the sidebar (no tile)', async ({ page, request }) => {
     const svg = await (await request.get('/favicon.svg')).text()
-    expect(svg.match(/<line /g)).toHaveLength(7)
+    // Five bars, each shorter than the one before: their outline is the Play triangle.
+    const lengths = [...svg.matchAll(/<line [^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)].map((m) => +m[2] - +m[1])
+    expect(lengths).toHaveLength(5)
+    for (let i = 1; i < lengths.length; i++) expect(lengths[i]).toBeLessThan(lengths[i - 1])
     expect(svg).not.toContain('<rect')
     // The sidebar draws it in the theme's text color.
     const icon = page.locator('.brand-icon')
     expect(await icon.evaluate((el) => getComputedStyle(el).maskImage)).toContain('favicon.svg')
-
-    await nav(page).getByRole('button', { name: 'Settings' }).click()
-    const about = page.getByRole('region', { name: 'About' })
-    await expect(about).toContainText('Wave sound')
-    await expect(about.getByRole('link', { name: 'Flaticon' })).toHaveAttribute('href', /flaticon\.com\/free-icon\/wave-sound_6707113/)
   })
 })
 

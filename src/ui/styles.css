@@ -666,6 +666,28 @@ button.danger { background: #e03131; border-color: #e03131; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .top-bar { background: var(--bg); }
 }
+/* REQ-UI-019: a page's slim bar hangs just under the top bar, out of the page flow, so showing it moves nothing.
+   Opaque: a blur can't be nested in the top bar's own. Tinted like the page header when it is. */
+.page-bar-slot { position: absolute; left: 0; right: 0; top: 100%; pointer-events: none; }
+.page-bar {
+  display: flex; align-items: center; gap: 12px; height: calc(var(--control-lg) + 16px); padding: 0 var(--page-x);
+  background: var(--bg); border-bottom: 1px solid var(--border);
+  opacity: 0; visibility: hidden; transform: translateY(-6px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s;
+}
+.page-bar.is-shown { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s; }
+.page-bar.is-tinted { background: var(--header-tint); border-bottom-color: transparent; }
+:root[data-skin='cover'] .page-bar.is-tinted { background: var(--bg); border-bottom-color: var(--border); }
+.page-bar-play, .page-bar-play:hover:not(:disabled) {
+  flex: none; width: var(--control-lg); height: var(--control-lg); background: var(--accent); color: var(--on-accent);
+}
+.page-bar-name {
+  min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: var(--text-lg); font-weight: var(--weight-semibold);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-bar, .page-bar.is-shown { transition: none; transform: none; }
+}
 .history-buttons { display: flex; align-items: center; gap: 8px; }
 .history-button { width: var(--control-md); height: var(--control-md); background: var(--surface); }
 .history-button:hover:not(:disabled) { background: var(--border); }

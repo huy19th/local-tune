@@ -59,7 +59,7 @@ duration (±0.05 s), and every changed tag reads back as written with `music-met
 and the user sees why. The file's tags are edited as taglib's property map and written back whole: a removed tag is
 left out of the map, because `applyTags()` writes an empty value or a 0 as an empty frame or "0" (found while testing).
 mp3 files are saved as ID3v2.4 with an ID3v1 tag (spike S2). The E2E tests compare tags with `music-metadata` and the
-audio packets' MD5 with ffmpeg, for mp3, m4a and flac. Writer: `taglib-wasm`, chosen in spike S2 — results and per-format quirks in `docs/implementation-plan.md` §8; the spike test `e2e/spike-tag-write.spec.ts` is the starting point for this requirement's tests. *Fixed 2026-11-30:* saving the song that was playing failed on Windows ("…the state had changed since it was read from disk"), as a file in use can't be replaced; the player now lets go of it during the write (`releaseSong()`).
+audio packets' MD5 with ffmpeg, for mp3, m4a and flac. Writer: `taglib-wasm`, chosen in spike S2; the spike test `e2e/spike-tag-write.spec.ts` is the starting point for this requirement's tests. *Fixed 2026-11-30:* saving the song that was playing failed on Windows ("…the state had changed since it was read from disk"), as a file in use can't be replaced; the player now lets go of it during the write (`releaseSong()`).
 
 ---
 

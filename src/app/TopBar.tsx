@@ -1,11 +1,14 @@
 import { useEffect, type ReactNode } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon } from '../ui/icons'
 import { NAVIGATION_SHORTCUTS, navigationStore, useNavigation } from './navigation'
+import { setPageBarSlot } from './pageBar'
 
 /**
  * The bar at the top of the main area: Back and Next on the left, the search field (when the page has one) in the
- * middle. It stays at the top while the page scrolls, blurring what passes under it (REQ-UI-022).
+ * middle. It stays at the top while the page scrolls, blurring what passes under it (REQ-UI-022). Under it, a page
+ * can show a slim bar of its own (REQ-UI-019).
  *
+ * @requirement REQ-UI-019
  * @requirement REQ-UI-021
  * @requirement REQ-UI-022
  * @see docs/srs/07-ui.md
@@ -51,6 +54,7 @@ export function TopBar({ children }: { children?: ReactNode }) {
         </button>
       </div>
       <div className="top-bar-center">{children}</div>
+      <div className="page-bar-slot" ref={setPageBarSlot} />
     </div>
   )
 }

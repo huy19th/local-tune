@@ -105,4 +105,41 @@ test.describe('REQ-UI-019: header for album and playlist pages', () => {
     await header(page).getByRole('button', { name: 'Shuffle playlist' }).click()
     await expect(player(page).getByRole('button', { name: 'Shuffle' })).toHaveAttribute('aria-pressed', 'true')
   })
+
+  test('once the Play button scrolls under the top bar, a slim bar with Play / Pause and the name shows', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 420 })
+    await openAlbum(page, /First Light/)
+    await expect.poll(() => tintOf(page)).not.toBeNull()
+    const bar = page.getByTestId('page-bar')
+    const main = page.locator('main')
+    await expect(bar).toBeHidden()
+    const contentTop = await page.locator('.cover-header').evaluate((el) => el.getBoundingClientRect().top)
+
+    await main.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await expect(bar).toBeVisible()
+    await expect(bar).toContainText('First Light')
+    // In the header's tint, and showing it moved nothing on the page.
+    expect(await bar.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      await header(page).evaluate((el) => {
+        const probe = document.createElement('span')
+        probe.style.color = getComputedStyle(el).getPropertyValue('--header-tint')
+        document.body.append(probe)
+        const color = getComputedStyle(probe).color
+        probe.remove()
+        return color
+      }),
+    )
+    const topBarBox = (await page.locator('.top-bar').boundingBox())!
+    await expect.poll(async () => Math.round((await bar.boundingBox())!.y)).toBe(Math.round(topBarBox.y + topBarBox.height))
+
+    await slowDown(page)
+    await bar.getByRole('button', { name: 'Play album' }).click()
+    await expect(nowPlaying(page)).not.toBeEmpty()
+    await bar.getByRole('button', { name: 'Pause' }).click()
+    await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+
+    await main.evaluate((el) => el.scrollTo(0, 0))
+    await expect(bar).toBeHidden()
+    expect(await page.locator('.cover-header').evaluate((el) => el.getBoundingClientRect().top)).toBe(contentTop)
+  })
 })
