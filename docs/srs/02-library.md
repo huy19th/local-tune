@@ -83,7 +83,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 - [x] Lists every song in the library with title, artist, album and duration; the artist shows under the title (several artists separated by ", ").
 - [x] Clicking a song's artist opens the artist page (`REQ-LIB-006`); clicking its album opens the album page (`REQ-LIB-005`).
 - [x] Can sort by title, album and duration (the column headers, in sentence case: "Title", "Album", and a clock icon with a "Duration" tooltip).
-- [x] The song count is under the page heading, with an outline "Select" button to its right that turns on row selection; the row checkboxes show only while selection is on ("Done" turns it off and clears the selection).
+- [x] The song count is under the page heading (*changed 2026-12-23 by `REQ-UI-029`:* right after the title), with an outline "Select" button to its right that turns on row selection; the row checkboxes show only while selection is on ("Done" turns it off and clears the selection).
 - [x] Sorted by title, A→Z, by default.
 - [x] When sorted by another column, songs with the same value are sorted by title, A→Z (also when that column is reversed).
 - [x] Playing a song from this list puts the list in the queue in its current order (`REQ-PLAY-002`).
@@ -91,7 +91,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 - [x] Each row offers a favorite toggle (`REQ-FAV-001`) and a "More options" button (three horizontal dots) whose menu has: Play next (`REQ-PLAY-006`), Add to queue (`REQ-PLAY-005`), Add to playlist (`REQ-PL-002`; turns the menu into the playlist menu) and Edit tags (`REQ-TAG-001`).
 - [x] When there are no sources, the view asks the user to add a folder.
 
-**Notes:** Must stay smooth with large libraries — see `REQ-NFR-003`; the list is virtualised (`@tanstack/react-virtual`). Favorite and add to playlist are on every row since phase 5 (shown on hover, a favorite heart always), plus row selection for adding several songs to a playlist; edit tags (a pencil button) joined them in phase 7 (2026-10-18), widening the actions column from 76px to 108px. Play with the row's play button or a double-click. Ties sort by title (A→Z), then artist, album, disc, track (decided 2026-10-14; was artist, album, disc, track — so sorting by artist or album no longer keeps albums in track order; the Albums view does that). The same tie-break applies to Favorites' title/artist/album sorts. *Changed 2026-10-15 at the user's request:* the Artist and Added columns, the "Select all" checkbox and the checkboxes shown on hover were removed; the artist moved under the title, the song count under the heading, and selection is turned on with a "Select" button. A song stores `artists` when its tags name several (`music-metadata` `common.artists`, which `common.artist` joins with " & "); songs scanned before this keep showing `artist` until rescanned with a changed file. Sorting by artist and date added remains in `sortSongs()` but has no column. Same day: 45px covers, 22px checkboxes, a green tick on the "Select" button, and the list's scrollbar at the right edge of the page on the page background. *Changed 2026-10-18 at the user's request:* the add-to-playlist and edit-tags buttons were replaced by a "More options" menu (also on the Favorites, album and artist pages, which share the row actions; the playlist page keeps its own remove button), narrowing the actions column back to 76px; its button stays visible while its menu is open. *Changed 2026-10-28:* the list is the shared `SongList` component, used by every page with a song list (see `REQ-LIB-005`). *Changed 2026-10-31 at the user's request (users mostly use the mouse):* the "More options" menu no longer takes focus, so focus stays on its button, and its items are chosen with the mouse or by touch only. Tab closes the menu and moves on to the element after its button; `Escape` closes the menu and returns focus to its button.
+**Notes:** Must stay smooth with large libraries — see `REQ-NFR-003`; the list is virtualised (`@tanstack/react-virtual`). Favorite and add to playlist are on every row since phase 5 (shown on hover, a favorite heart always), plus row selection for adding several songs to a playlist; edit tags (a pencil button) joined them in phase 7 (2026-10-18), widening the actions column from 76px to 108px. Play with the row's play button or a double-click. *Changed 2026-12-23 by `REQ-LIB-013` / `REQ-LIB-014`:* the play button is on the cover, and one click on a row plays it. Ties sort by title (A→Z), then artist, album, disc, track (decided 2026-10-14; was artist, album, disc, track — so sorting by artist or album no longer keeps albums in track order; the Albums view does that). The same tie-break applies to Favorites' title/artist/album sorts. *Changed 2026-10-15 at the user's request:* the Artist and Added columns, the "Select all" checkbox and the checkboxes shown on hover were removed; the artist moved under the title, the song count under the heading, and selection is turned on with a "Select" button. A song stores `artists` when its tags name several (`music-metadata` `common.artists`, which `common.artist` joins with " & "); songs scanned before this keep showing `artist` until rescanned with a changed file. Sorting by artist and date added remains in `sortSongs()` but has no column. Same day: 45px covers, 22px checkboxes, a green tick on the "Select" button, and the list's scrollbar at the right edge of the page on the page background. *Changed 2026-10-18 at the user's request:* the add-to-playlist and edit-tags buttons were replaced by a "More options" menu (also on the Favorites, album and artist pages, which share the row actions; the playlist page keeps its own remove button), narrowing the actions column back to 76px; its button stays visible while its menu is open. *Changed 2026-10-28:* the list is the shared `SongList` component, used by every page with a song list (see `REQ-LIB-005`). *Changed 2026-10-31 at the user's request (users mostly use the mouse):* the "More options" menu no longer takes focus, so focus stays on its button, and its items are chosen with the mouse or by touch only. Tab closes the menu and moves on to the element after its button; `Escape` closes the menu and returns focus to its button.
 
 ---
 
@@ -134,7 +134,7 @@ The library is the index of all songs found in the music sources (`01-source.md`
 
 **Notes:** Defaults chosen 2026-10-13 for the open questions, revised 2026-10-14 — change if needed:
 - **Artist vs album artist:** a song belongs only to the artist in its *artist* tag; the *album artist* tag is ignored here (it still groups albums, `REQ-LIB-005`). A compilation tagged "Various Artists" shows under each track artist with only their songs, and there is no "Various Artists" entry; a band's album with a guest track ("Band feat. X") shows under the band without that track. *Revised 2026-10-14:* counting the album artist too listed one artist twice when the two tags spell the name differently (e.g. artist "지다", album artist "JIDA"). The album page shows the album artist as a link only when an artist of that name exists.
-- **Several artists in one tag** ("A feat. B", "A; B", "A & B"): not split — the tag is one artist. Splitting would break names like "AC/DC" or "Simon & Garfunkel"; can be revisited later.
+- **Several artists in one tag** ("A feat. B", "A; B", "A & B"): not split — the tag is one artist. Splitting would break names like "AC/DC" or "Simon & Garfunkel"; can be revisited later. *Changed 2026-12-23 by `REQ-LIB-011`:* "A; B" and tags with several values are split; the others still are not.
 
 Counts are the albums and songs the artist appears on by this rule. Names are compared ignoring case and surrounding spaces; "Unknown Artist" sorts last. The artist page lists albums oldest first (undated last); "Play all" plays the artist's songs album by album, in disc + track order. *Changed 2026-10-14 at the user's request:* the artists were a list of rows; now they are a grid like the Albums view, each card with a round cover (the first of the artist's albums that has cover art) above the name and counts. The artist grid is virtualised by row (`REQ-NFR-003`); the artist page's song list is not — to check with the large-library benchmark in phase 8.
 
@@ -275,5 +275,114 @@ disabled until a song is selected; "b": show them only once a song is selected),
 discoverable and the toolbar doesn't shift when the first song is picked; from "b" it keeps Edit tags for one song.
 Changes `REQ-TAG-004` ("Edit tags" from 2 songs).
 *Implemented 2026-12-22:* "Select" / "Done" is a text button too, filled while selection is on. Labels hide at 900px and narrower.
+
+---
+
+### REQ-LIB-011: Several artists in one tag
+
+**Status:** Tested
+**Implementation:** `src/features/library/grouping.ts → splitArtists(), songArtists(), groupArtists()`, `src/features/library/ArtistLinks.tsx → ArtistLinks`, `src/features/song-list/SongList.tsx → SongRow`, `src/features/full-player/FullPlayer.tsx → SongNames`, `src/features/library/AlbumPage.tsx → AlbumPage`
+**Tests:** `src/features/library/grouping.test.ts`, `e2e/album-card.spec.ts`
+
+**As a** listener
+**I want** a song tagged "A; B" to show under artist A and under artist B
+**So that** each artist's page has all of their songs
+
+**Acceptance Criteria:**
+- [x] A song's artists are the values of its artist tag (several values in ID3v2.4 / Vorbis comments, as already
+      read into `artists`), each split at ";" and trimmed; empty parts and repeats (ignoring case) are dropped.
+- [x] The Artists view lists each of them as its own artist, with the song counted under each (`REQ-LIB-006`).
+- [x] Song rows, the full-screen player and the album page show the artists one by one, separated by ", ", and each
+      name opens its own artist page.
+- [x] An album artist written "A; B" is split the same way where it is shown (album page, album card).
+- [x] Nothing else is split: "&", ",", "/", "feat." stay part of the name ("Simon & Garfunkel", "AC/DC").
+- [x] Songs scanned before this change are split too, without a rescan.
+
+**Notes:** Requested 2026-12-23 (user, `task.md`). Findings: ";" is in no tag standard (ID3v2.4 separates values
+with a null character, ID3v2.3 with "/" which `music-metadata` already splits, Vorbis comments repeat the field), but
+it is what Windows Explorer shows and accepts between several artists, and one of Jellyfin's default artist
+separators. **Decided 2026-12-23 (user):** split at ";" only. Changes `REQ-LIB-006` ("A; B" was one artist). Search
+(`REQ-LIB-007`) keeps matching the tag as written.
+
+---
+
+### REQ-LIB-012: Album card with year, artist link and Play
+
+**Status:** Tested
+**Implementation:** `src/features/library/AlbumsView.tsx → AlbumCard`, `src/features/library/albumPlayback.ts → useAlbumPlayback(), playFromAlbum()`, `src/ui/CardGrid.tsx → Card (coverAction)`, `src/ui/styles.css → .card-play`
+**Tests:** `e2e/album-card.spec.ts`, `e2e/albums-artists.spec.ts`
+
+**As a** listener
+**I want** an album card to show its year and artist, open the artist from it, and play the album from it
+**So that** I can start an album without opening its page
+
+**Acceptance Criteria:**
+- [x] The card's second line is "year • artist" (only the artist when the year is unknown). The artist is the album
+      artist (`REQ-LIB-005`), split as in `REQ-LIB-011`.
+- [x] An artist name with an artist page looks and hovers like the artist links in song rows, and opens that page;
+      a name without one (e.g. "Various Artists") is plain text. Clicking it doesn't open the album.
+- [x] Hovering the card (or focusing inside it) shows a round Play button at the bottom right of the cover. It plays
+      the album from its first song, in disc + track order.
+- [x] While the album is playing (`REQ-PLAY-017`) the button shows Pause and stays visible without hovering; it
+      pauses, and Play then resumes the same song.
+- [x] The Play button and the artist links are reachable with the keyboard and have an `aria-label` and a `title`.
+
+**Notes:** Requested 2026-12-23 (user, `task.md`). On touch screens (no hover) the Play button shows only while the
+album plays. Artist cards and the albums on an artist page are cards too and get `REQ-UI-030`; the albums on an
+artist page show the year, and "• artist" only when the album is credited to someone else.
+
+---
+
+### REQ-LIB-013: Play button on a song's cover
+
+**Status:** Tested
+**Implementation:** `src/features/song-list/SongList.tsx → SongRow, PlayButton, SongList (hasLead)`, `src/ui/styles.css → .song-cover`, `src/ui/mobile.css`
+**Tests:** `e2e/song-rows.spec.ts`, `e2e/mobile.spec.ts`, `e2e/highlight.spec.ts`
+
+**As a** listener
+**I want** a song row's Play button to sit on its cover
+**So that** the row is quieter and the button is where I look
+
+**Acceptance Criteria:**
+- [x] Hovering a song row (or focusing it with the keyboard) shows a Play icon over its cover, on a dark scrim, in
+      every song list (Songs, Favorites, album, artist and playlist pages). There is no play column left of the cover.
+- [x] The playing song shows the equalizer over its cover, and Pause on hover; a paused current song resumes from
+      it. A song whose folder needs access shows a lock over its cover at all times.
+- [x] The column left of the cover stays, so the list keeps its room on the left and turning selection on moves
+      nothing: it shows the track number on album pages, the checkbox while selecting (`REQ-LIB-008`), and is empty
+      otherwise. *Changed 2026-12-23 (user review):* it was there only when needed, so rows sat close to the left
+      edge and shifted when selection was turned on. On phones it still shows only while selecting, for room.
+- [x] The button keeps its name ("Play {title}", "Pause {title}") and stays reachable with the keyboard.
+
+**Notes:** Requested 2026-12-23 (user, `task.md`). Same look as the queue panel's covers (`REQ-PLAY-016`). On
+phones, which can't hover, the cover shows only the equalizer or the lock; a tap on the row plays (`REQ-LIB-014`).
+*Implemented 2026-12-23:* a cover without art hides its note icon while the button shows, so the icons don't overlap
+(the queue panel's covers too).
+
+---
+
+### REQ-LIB-014: One click plays a song
+
+**Status:** Tested
+**Implementation:** `src/features/song-list/SongList.tsx → SongList (onRowClick, playRow), SongRow`, `src/ui/mobile.css`
+**Tests:** `e2e/song-rows.spec.ts`, `e2e/selection.spec.ts`, `e2e/mobile.spec.ts`
+
+**As a** listener
+**I want** one click on a song row to play it
+**So that** I don't have to double-click
+
+**Acceptance Criteria:**
+- [x] A click on a song row plays it, the same as its Play button (`REQ-LIB-013`): the list becomes the queue
+      (`REQ-PLAY-002`). A click on the playing song pauses it, and on the paused current song resumes it.
+- [x] A double-click plays the song once (it doesn't pause it again).
+- [x] Clicks on the row's buttons and links (artist, album, favorite, More options, checkbox, drag handle) do only
+      their own action.
+- [x] Ctrl/⌘+click and Shift+click still select (`REQ-LIB-008`); while selecting, a click selects instead of playing.
+- [x] A song no longer in the library doesn't play.
+
+**Notes:** Requested 2026-12-23 (user, `task.md`). Phones already played on one tap (an invisible button over the
+row); now every screen uses the row's click. Changes `REQ-LIB-004` (play with a double-click).
+*Implemented 2026-12-23:* while selecting, a double-click still plays (its two clicks select and unselect). On
+phones the artist names in a row are not links, as before: a tap anywhere but the row's buttons plays it.
 
 ---

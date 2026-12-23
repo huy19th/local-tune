@@ -38,6 +38,11 @@ export interface PlayerState {
   queue: string[]
   /** Position of the current song in `queue`; -1 when nothing has been played. */
   index: number
+  /**
+   * Where the queue was started, e.g. `album:<albumKey>` (REQ-PLAY-017); null when it was started anywhere else.
+   * Only `playList()` sets it; adding to or reordering the queue keeps it.
+   */
+  origin: string | null
   status: PlayerStatus
   currentTime: number
   duration: number
@@ -63,8 +68,11 @@ export interface PlayerState {
    * Call once.
    */
   init(): Promise<void>
-  /** Replaces the queue with `songIds` and plays from `start` (REQ-PLAY-002). Call from a click. */
-  playList(songIds: string[], start: number): Promise<void>
+  /**
+   * Replaces the queue with `songIds` and plays from `start` (REQ-PLAY-002), remembering `origin` as where it was
+   * started (REQ-PLAY-017). Call from a click.
+   */
+  playList(songIds: string[], start: number, origin?: string): Promise<void>
   /**
    * Adds `songIds` to the end of the queue without interrupting playback (REQ-PLAY-005). With nothing queued
    * yet, the first added song becomes the current one, paused, so Play starts it.
@@ -220,8 +228,9 @@ export function createPlayerStore(deps: PlayerDeps) {
     }
 
     const saveQueue = () => {
-      const { queue, index } = get()
-      const session: SavedSession | null = queue.length > 0 ? { list: listOrder, positions, index } : null
+      const { queue, index, origin } = get()
+      const session: SavedSession | null =
+        queue.length > 0 ? { list: listOrder, positions, index, ...(origin !== null && { origin }) } : null
       void deps.settings.set('session', session)
       savePosition()
     }
@@ -334,6 +343,7 @@ export function createPlayerStore(deps: PlayerDeps) {
     return {
       queue: [],
       index: -1,
+      origin: null,
       status: 'idle',
       currentTime: 0,
       duration: 0,
@@ -371,6 +381,7 @@ export function createPlayerStore(deps: PlayerDeps) {
           set({
             queue: positions.map((i) => listOrder[i]!),
             index: session.index,
+            origin: session.origin ?? null,
             status: 'paused',
             currentTime,
           })
@@ -430,8 +441,9 @@ export function createPlayerStore(deps: PlayerDeps) {
         audio.addEventListener('play', () => get().status === 'paused' && set({ status: 'playing' }))
       },
 
-      async playList(songIds, start) {
+      async playList(songIds, start, origin) {
         failuresInARow = 0
+        set({ origin: origin ?? null }) // before the queue changes, so the saved session has it (REQ-PLAY-017)
         listOrder = [...songIds]
         arrange(start) // REQ-PLAY-003: when shuffled, the chosen song plays first
         set({ error: null })
@@ -503,7 +515,7 @@ export function createPlayerStore(deps: PlayerDeps) {
         audio.pause()
         stale = true
         if (rest.length === 0) {
-          set({ queue: [], index: -1, status: 'idle', currentTime: 0, duration: 0, error: null, queueOpen: false })
+          set({ queue: [], index: -1, origin: null, status: 'idle', currentTime: 0, duration: 0, error: null, queueOpen: false })
           return
         }
         const nextIndex = at < rest.length ? at : loop === 'all' ? 0 : -1

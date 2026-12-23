@@ -49,9 +49,11 @@
     --tab-bar-height: 56px;
   }
   .shell > .nav { display: none; }
+  /* Phones draw their scrollbar over the page: no room kept for it (REQ-UI-021 keeps it on desktops). */
   .main {
     padding: var(--page-top) calc(var(--page-x) + env(safe-area-inset-right)) 16px
       calc(var(--page-x) + env(safe-area-inset-left));
+    scrollbar-gutter: auto;
   }
   .player-bar { grid-row: 2; }
   .view-header h1 { font-size: 1.6rem; }
@@ -80,23 +82,24 @@
   .dialog input, .search-field input { min-height: 44px; }
   .search-clear { right: 0; }
 
-  /* Song lists: title (with cover and artist), duration and the row's actions. The play button covers the whole
-     row, invisible, so tapping a row does what clicking its play button does; the actions stay above it. */
+  /* Song lists: title (with cover and artist), duration and the row's actions. A tap on the row plays it
+     (REQ-LIB-014); the cover only shows the equalizer or the lock (REQ-LIB-013), as a phone can't hover. */
   .song-table .song-row { grid-template-columns: minmax(0, 1fr) 3.25rem 5.5rem; }
   .song-table.selecting .song-row { grid-template-columns: 2.75rem minmax(0, 1fr) 3.25rem 5.5rem; }
   .song-row > .col-drag,
   .song-row > [class*='col-']:not(.col-title, .col-duration, .col-lead),
+  .song-table:not(.selecting) .song-row > .col-lead,
   .song-header > .col-lead { display: none; }
   .song-table.selecting .song-header > .col-lead { display: block; }
   /* Over the compact density's shorter header (display.css). */
   :root .song-table .song-header { height: 44px; }
-  .track-list .song-row { position: relative; }
-  .song-table .song-play { position: absolute; inset: 0; }
-  .song-table .song-row .song-play .icon-button {
-    width: 100%; height: 100%; border-radius: 6px; background: transparent; opacity: 1;
-  }
-  .song-table .song-row .song-play .icon-button :is(svg, .equalizer), .song-table .track-number { display: none; }
-  .song-table .song-actions { position: relative; z-index: 1; }
+  .song-cover .icon-button { min-width: 0; min-height: 0; }
+  /* As before REQ-LIB-014: a tap anywhere on a row but its actions plays it, the artist names too. */
+  .song-table .song-artist .song-link { pointer-events: none; }
+  .song-table .song-row:not(.unavailable) .song-cover .icon-button:not(.is-playing) { opacity: 0; }
+  .song-table .song-row .song-cover .is-playing .equalizer { display: inline-flex; }
+  .song-table .song-row .song-cover .is-playing svg { display: none; }
+  .song-table .song-row:not(.unavailable) .song-cover:not(:has(.is-playing)) .cover > svg { visibility: visible; }
   .song-table .song-row:not(.song-header) .song-actions .icon-button { opacity: 1; }
   /* The selection checkbox: a 20px box in a 44px target. */
   .song-select input, .song-select input:checked {

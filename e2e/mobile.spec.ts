@@ -60,7 +60,7 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       await expect(more).not.toHaveAttribute('aria-current')
 
       // An album page stays under Albums.
-      await page.getByRole('button', { name: /First Light/ }).first().tap()
+      await page.getByRole('button', { name: 'First Light', exact: true }).first().tap()
       await expect(page.getByRole('heading', { name: 'First Light', level: 1 })).toBeVisible()
       await expect(bar.getByRole('button', { name: 'Albums' })).toHaveAttribute('aria-current', 'page')
 
@@ -97,7 +97,7 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       expect((await sunrise.boundingBox())!.width).toBeGreaterThan(PHONE.width - 40)
 
       await slowDown(page)
-      // On the title: the row's play button covers it.
+      // On the title: a tap on the row plays it (REQ-LIB-014).
       await sunrise.tap({ position: { x: 120, y: 34 } })
       await expect(nowPlaying(page)).toHaveText('Sunrise')
       await expect(sunrise).toHaveAttribute('aria-current', 'true')
@@ -258,7 +258,7 @@ test.describe('REQ-UI-012: mobile layout with a bottom tab bar', () => {
       expect(await smallTargets(page.locator('body'))).toEqual([])
 
       await tabBar(page).getByRole('button', { name: 'Albums' }).tap()
-      await page.getByRole('button', { name: /First Light/ }).first().tap()
+      await page.getByRole('button', { name: 'First Light', exact: true }).first().tap()
       await expect(page.getByRole('heading', { name: 'First Light', level: 1 })).toBeVisible()
       expect(await smallTargets(page.locator('body'))).toEqual([])
 

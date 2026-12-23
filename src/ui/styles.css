@@ -140,8 +140,11 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .shell, .sidebar-collapsed .nav-label { transition: none; }
 }
+/* REQ-UI-021: the scrollbar's room is kept on every page, so a short page (no scrollbar) and a long one lay out the
+   top bar's search at the same place and width. */
 .main {
-  grid-row: 1; overflow: auto; padding: var(--page-top) var(--page-x) 24px; scrollbar-color: var(--border) var(--bg);
+  grid-row: 1; overflow: auto; scrollbar-gutter: stable; padding: var(--page-top) var(--page-x) 24px;
+  scrollbar-color: var(--border) var(--bg);
 }
 .player-bar {
   grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) max-content;
@@ -272,10 +275,10 @@ button.primary:hover:not(:disabled) { filter: brightness(0.9); }
   display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--header-height);
 }
 .view-header h1 { margin: 0; font-size: var(--text-xl); font-weight: var(--weight-bold); }
-/* REQ-UI-002: the view's sidebar icon left of its title, colored and scaled like an unselected nav item
-   (22px icon and 14px gap beside 16px text). */
-.view-heading { display: flex; align-items: center; gap: calc(14em / 16); }
-.view-heading svg { flex: none; width: calc(22em / 16); height: calc(22em / 16); color: var(--muted); }
+/* REQ-UI-029: the page's count right after its title, muted and regular; "Scanning…" sits at the header's end. */
+.view-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.view-count { font-size: var(--text-lg); font-weight: var(--weight-regular); font-variant-numeric: tabular-nums; }
+.view-status { margin-right: auto; font-size: var(--text-sm); }
 .main .view-header + * { margin-top: var(--header-gap); }
 .view-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -402,27 +405,53 @@ button.primary:hover:not(:disabled) { filter: brightness(0.9); }
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
 .song-link:hover { color: var(--text); text-decoration: underline; }
+/* Several artists, each its own link (REQ-LIB-011), on one line that ends in an ellipsis. */
+.artist-links .song-link, .card-subtitle .song-link { display: inline; }
 .col-duration { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.song-play .icon-button { width: 1.875rem; height: 1.875rem; }
 .empty-view { max-width: 480px; }
 
 /* Albums, Artists and Playlists views (REQ-LIB-005, REQ-LIB-006, REQ-PL-001) */
 .library-scroll { margin-top: 12px; }
 .card-grid { position: relative; list-style: none; margin: 0; padding: 0; }
 .card-grid > li { position: absolute; top: 0; left: 0; }
+/* A card (REQ-UI-030): its title button's click area (::after) covers the whole card; buttons inside the card sit
+   above it. On hover the card gets the neutral row highlight, drawn 8px outside its box, in the gap between cards. */
 .card {
-  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 0; border: 0; border-radius: 8px;
-  background: transparent; text-align: left;
+  position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 2px; width: 100%;
+  border-radius: 8px; text-align: left;
 }
-.card > .cover { border-radius: 8px; margin-bottom: 6px; transition: transform 0.15s; }
-.card:is(:hover, .menu-open) > .cover { transform: scale(1.02); }
+.card::before {
+  content: ''; position: absolute; inset: -8px; z-index: -1; border-radius: var(--radius-md); pointer-events: none;
+}
+.card:is(:hover, .menu-open)::before { background: var(--row-hover); }
+.card:has(.card-open:focus-visible)::before { outline: 2px solid var(--accent); outline-offset: 0; }
+.card-cover { position: relative; display: flex; margin-bottom: 6px; }
+.card-cover > .cover { border-radius: 8px; }
+.card-open {
+  display: block; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit;
+  text-align: inherit; outline: none;
+}
+.card-open::after { content: ''; position: absolute; inset: 0; }
 .card-title, .card-subtitle {
   display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.card-title { font-weight: var(--weight-semibold); }
-.card-subtitle { font-size: var(--text-sm); min-height: 1.2em; }
+/* Above the click area, so its full-name tooltip shows; a click on it still opens the card. */
+.card-title { position: relative; z-index: 1; font-weight: var(--weight-semibold); }
+.card-subtitle { position: relative; font-size: var(--text-sm); min-height: 1.2em; }
+.card-subtitle button { position: relative; z-index: 1; font: inherit; color: inherit; }
 .artist-card { align-items: center; text-align: center; }
-.artist-card > .cover { border-radius: 50%; }
+.artist-card .card-cover > .cover { border-radius: 50%; }
+/* REQ-LIB-012: an album's Play button, at the bottom right of its cover while the card is hovered or focused, and
+   for as long as the album plays. */
+.card-play {
+  position: absolute; right: 8px; bottom: 8px; z-index: 1; width: var(--control-lg); height: var(--control-lg);
+  background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+  opacity: 0; transform: translateY(4px); transition: opacity 0.15s, transform 0.15s;
+}
+.icon-button.card-play:hover:not(:disabled) { background: var(--accent); filter: brightness(0.9); }
+.card:is(:hover, :focus-within, .menu-open) .card-play, .card-play.playing { opacity: 1; transform: none; }
+@media (hover: none) { .card:is(:hover, :focus-within) .card-play:not(.playing) { opacity: 0; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) { .card-play { transition: none; transform: none; } }
 .album-row { display: grid; grid-template-columns: repeat(auto-fill, 160px); gap: 20px; list-style: none; margin: 0 0 24px; padding: 0; }
 
 .detail-header { display: flex; align-items: flex-end; gap: 24px; margin-bottom: 24px; }
@@ -461,20 +490,29 @@ button.primary:hover:not(:disabled) { filter: brightness(0.9); }
 /* The Cover skin already shows the cover behind the app (REQ-UI-008). */
 :root[data-skin='cover'] .cover-header::after { display: none; }
 .col-disc { text-align: center; font-variant-numeric: tabular-nums; }
-.song-play { position: relative; display: flex; align-items: center; justify-content: center; }
-.track-number { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
-/* The play button shows on hover / keyboard focus, and always when it's a lock or the song is playing (an
-   equalizer, a pause button on hover); otherwise the track number, if any. Mouse focus left on the button
-   doesn't count, so a paused song's button hides once the pointer leaves. */
-.song-play .icon-button { opacity: 0; }
-.song-row:is(:hover, :has(:focus-visible), .menu-open, .unavailable) .song-play .icon-button,
-.song-play .icon-button.is-playing { opacity: 1; }
-.song-row:is(:hover, :has(:focus-visible), .menu-open) .song-play .icon-button:disabled { opacity: 0.35; }
-.song-row:is(:hover, :has(:focus-visible), .menu-open, .unavailable) .track-number,
-.song-play:has(.is-playing) .track-number { visibility: hidden; }
-.song-play .is-playing svg,
-.song-row:is(:hover, :has(:focus-visible), .menu-open) .song-play .is-playing .equalizer { display: none; }
-.song-row:is(:hover, :has(:focus-visible), .menu-open) .song-play .is-playing svg { display: block; }
+.track-number { text-align: center; font-variant-numeric: tabular-nums; }
+/* REQ-LIB-013: the row's Play button covers its cover, as in the queue panel (REQ-PLAY-016): shown on hover /
+   keyboard focus, and always when it's a lock or the song is playing (an equalizer, a pause button on hover). Mouse
+   focus left on the button doesn't count, so a paused song's button hides once the pointer leaves. The icon sits on
+   a dark scrim, so it is white in both themes. */
+.song-cover { position: relative; flex: none; display: flex; }
+.song-cover .icon-button {
+  position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px;
+  background: rgb(0 0 0 / 0.55); color: #fff; opacity: 0;
+}
+.song-cover .icon-button:hover:not(:disabled) { background: rgb(0 0 0 / 0.65); }
+.song-cover .icon-button .equalizer { color: #fff; }
+.song-row:is(:hover, :has(:focus-visible), .menu-open, .unavailable) .song-cover .icon-button,
+.song-cover .icon-button.is-playing { opacity: 1; }
+.song-row:is(:hover, :has(:focus-visible), .menu-open) .song-cover .icon-button:disabled { opacity: 0.35; }
+.song-cover .is-playing svg,
+.song-row:is(:hover, :has(:focus-visible), .menu-open) .song-cover .is-playing .equalizer { display: none; }
+.song-row:is(:hover, :has(:focus-visible), .menu-open) .song-cover .is-playing svg { display: block; }
+/* A cover without art: its note icon gives way to the button's, so the two don't overlap (also in the queue). */
+.song-row:is(:hover, :has(:focus-visible), .menu-open, .unavailable) .song-cover .cover > svg,
+.song-cover:has(.is-playing) .cover > svg,
+.queue-entry:is(:hover, :has(:focus-visible), .menu-open) .queue-cover .cover > svg,
+.queue-cover.is-playing .cover > svg { visibility: hidden; }
 
 @media (max-width: 900px) {
   .detail-header { flex-direction: column; align-items: flex-start; }
@@ -716,9 +754,10 @@ button.danger { background: #e03131; border-color: #e03131; }
 .nav .nav-settings + .nav-toggle { margin-top: 2px; }
 .settings-view { max-width: 720px; }
 .settings-group { margin-top: 28px; }
-.settings-group h2 {
-  margin: 0 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: var(--text-lg); font-weight: var(--weight-semibold);
-}
+.settings-group h2 { margin: 0 0 12px; font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+/* REQ-UI-028: a group's options in a card; the line under each row but the last runs the card's full width. */
+.settings-card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.settings-card > .option:last-child { border-bottom: 0; }
 .settings-group > p { margin: 12px 0 0; }
 /* One option: a ChoiceGroup (label above its choices) or a Switch (label left, switch right). */
 .option { margin: 0; padding: 14px 0; border: 0; border-bottom: 1px solid var(--border); min-width: 0; }
@@ -729,7 +768,7 @@ button.danger { background: #e03131; border-color: #e03131; }
 .option-text { min-width: 0; }
 /* REQ-UI-027: on the Settings page every option is one row, its name left and its control right; the control
    wraps under the name when the row is too narrow. */
-.settings-group .option { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; }
+.settings-group .option { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; }
 .settings-group .option-choice .choice-group { margin-top: 0; }
 /* REQ-UI-017: the keyboard shortcuts list, each key drawn as a key cap. */
 .shortcuts-dialog { width: min(420px, calc(100vw - 32px)); }

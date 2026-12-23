@@ -34,7 +34,7 @@ test.describe('REQ-FAV-001: mark a song as favorite', () => {
 
   test('toggles from an album page', async ({ page }) => {
     await nav(page).getByRole('button', { name: 'Albums' }).click()
-    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: 'First Light', exact: true }).click()
     await page.getByRole('list', { name: 'Album songs' }).getByRole('button', { name: 'Favorite Dusk' }).click()
     await nav(page).getByRole('button', { name: 'Favorites' }).click()
     await expect(favoriteList(page).getByRole('listitem')).toHaveText([/Dusk/])

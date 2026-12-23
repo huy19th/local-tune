@@ -7,7 +7,7 @@ import { albumColumn } from '../song-list/songColumns'
 import { SongList } from '../song-list/SongList'
 import { openBatchTagEditor } from '../tags/editor'
 import { AlbumCard } from './AlbumsView'
-import { artistKeyOf } from './grouping'
+import { artistKeyOf, splitArtists } from './grouping'
 import { useArtists } from './store'
 
 /**
@@ -59,7 +59,7 @@ export function ArtistPage({ artistKey }: { artistKey: string }) {
               album={album}
               coverSize={160}
               // Only worth showing when the album is credited to someone else (compilations, guest tracks).
-              subtitle={artistKeyOf(album.artist) === artist.key ? (album.year?.toString() ?? '') : album.artist}
+              showArtist={!splitArtists([album.artist]).some((name) => artistKeyOf(name) === artist.key)}
             />
           </li>
         ))}

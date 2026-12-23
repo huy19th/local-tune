@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SongRecord } from '../../db/schema'
-import { groupAlbums, groupArtists, UNKNOWN_ALBUM, UNKNOWN_ARTIST } from './grouping'
+import { groupAlbums, groupArtists, songArtists, splitArtists, UNKNOWN_ALBUM, UNKNOWN_ARTIST } from './grouping'
 import { albumKeyOf } from './scanner'
 
 let nextId = 0
@@ -108,9 +108,35 @@ describe('REQ-LIB-006: group albums into artists', () => {
     expect(titles(byName.get('지다')!.songs)).toEqual(['k'])
   })
 
-  it('does not split tags naming several artists', () => {
-    const artists = groupArtists(groupAlbums([song('x', { artist: 'A feat. B' }), song('y', { artist: 'A; B' })]))
-    expect(artists.map((a) => a.name)).toEqual(['A feat. B', 'A; B'])
+  it('does not split "feat.", "&" or "/" in an artist name', () => {
+    const artists = groupArtists(
+      groupAlbums([song('x', { artist: 'A feat. B' }), song('y', { artist: 'Simon & Garfunkel' }), song('z', { artist: 'AC/DC' })]),
+    )
+    expect(artists.map((a) => a.name)).toEqual(['A feat. B', 'AC/DC', 'Simon & Garfunkel'])
+  })
+})
+
+describe('REQ-LIB-011: several artists in one tag', () => {
+  it('splits each value at ";", trims, and drops empty parts and repeats ignoring case', () => {
+    expect(splitArtists(['A; B'])).toEqual(['A', 'B'])
+    expect(splitArtists([' A ;;B; a ', 'C'])).toEqual(['A', 'B', 'C'])
+    expect(splitArtists(['Simon & Garfunkel'])).toEqual(['Simon & Garfunkel'])
+    expect(splitArtists([' ; '])).toEqual([UNKNOWN_ARTIST])
+  })
+
+  it("uses the tag's several values when there are some", () => {
+    expect(songArtists({ artist: 'A & B', artists: ['A', 'B; C'] })).toEqual(['A', 'B', 'C'])
+    expect(songArtists({ artist: 'A;B' })).toEqual(['A', 'B'])
+  })
+
+  it('lists a song under each of its artists', () => {
+    const artists = groupArtists(
+      groupAlbums([song('duet', { album: 'X', artist: 'A; B' }), song('solo', { album: 'Y', artist: 'b' })]),
+    )
+    expect(artists.map((a) => [a.name, a.albums.map((al) => al.name), titles(a.songs)])).toEqual([
+      ['A', ['X'], ['duet']],
+      ['B', ['X', 'Y'], ['duet', 'solo']],
+    ])
   })
 
   it('orders an artist\'s albums oldest first, and their songs album by album', () => {

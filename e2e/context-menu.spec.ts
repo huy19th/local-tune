@@ -82,11 +82,11 @@ test.describe('REQ-LIB-009: right-click menu', () => {
   test('an album card opens Play, Play next, Add to queue and Add to playlist for its songs', async ({ page }) => {
     await nav(page).getByRole('button', { name: 'Albums' }).click()
     await slowDown(page)
-    const card = page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ })
+    const card = page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: 'First Light', exact: true })
     await card.click({ button: 'right' })
     await expect(menu(page)).toHaveAccessibleName('Options for First Light')
     await expect(menu(page).getByRole('menuitem')).toHaveText(['Play', 'Play next', 'Add to queue', 'Add to playlist'])
-    await expect(card).toHaveClass(/menu-open/)
+    await expect(page.locator('.card.menu-open')).toContainText('First Light')
     await menu(page).getByRole('menuitem', { name: 'Play', exact: true }).click()
     await expect(nowPlaying(page)).toHaveText('Sunrise')
     // Still on the Albums view: the right-click didn't open the album.
@@ -97,7 +97,7 @@ test.describe('REQ-LIB-009: right-click menu', () => {
 
   test('a queue entry opens Play next, Remove from queue and Add to playlist', async ({ page }) => {
     await nav(page).getByRole('button', { name: 'Albums' }).click()
-    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: 'First Light', exact: true }).click()
     await slowDown(page)
     await page.getByRole('button', { name: 'Play album' }).click()
     await expect(nowPlaying(page)).toHaveText('Sunrise')

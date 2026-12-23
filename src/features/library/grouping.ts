@@ -32,6 +32,34 @@ const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: tr
 
 export const artistKeyOf = (name: string) => name.trim().toLowerCase()
 
+/**
+ * The artists named by an artist tag's values: each value split at ";" (what Windows writes between several
+ * artists), trimmed, without empty parts or repeats (ignoring case). "&", ",", "/" and "feat." are not split, so
+ * "Simon & Garfunkel" and "AC/DC" stay whole. Never empty: no name at all gives "Unknown Artist".
+ *
+ * @requirement REQ-LIB-011
+ * @see docs/srs/02-library.md
+ */
+export function splitArtists(values: readonly string[]): string[] {
+  const names = new Map<string, string>()
+  for (const value of values) {
+    for (const part of value.split(';')) {
+      const name = part.trim()
+      if (name && !names.has(artistKeyOf(name))) names.set(artistKeyOf(name), name)
+    }
+  }
+  return names.size > 0 ? [...names.values()] : [UNKNOWN_ARTIST]
+}
+
+/**
+ * A song's artists: its artist tag's values (`artists` when the tag has several), split as in `splitArtists()`.
+ *
+ * @requirement REQ-LIB-011
+ * @see docs/srs/02-library.md
+ */
+export const songArtists = (song: Pick<SongRecord, 'artist' | 'artists'>): string[] =>
+  splitArtists(song.artists ?? [song.artist])
+
 /** Alphabetical, with the "Unknown …" fallback names last. */
 const compareNames = (a: string, b: string, unknown: string) =>
   Number(a === unknown) - Number(b === unknown) || collator.compare(a, b)
@@ -70,10 +98,12 @@ export function groupAlbums(songs: readonly SongRecord[]): Album[] {
 /**
  * Groups albums into artists. A song belongs only to the artist in its artist tag; the album artist tag
  * is ignored, so a compilation shows under each of its track artists and an album artist spelled
- * differently from the track artists ("JIDA" vs "지다") doesn't add a second artist. Tags naming several
- * artists ("A feat. B") are not split. Sorted alphabetically.
+ * differently from the track artists ("JIDA" vs "지다") doesn't add a second artist. A song whose tag
+ * names several artists ("A; B", or several values) goes under each of them; "A feat. B" is one artist.
+ * Sorted alphabetically.
  *
  * @requirement REQ-LIB-006
+ * @requirement REQ-LIB-011
  * @see docs/srs/02-library.md
  */
 export function groupArtists(albums: readonly Album[]): Artist[] {
@@ -86,7 +116,7 @@ export function groupArtists(albums: readonly Album[]): Artist[] {
     artist.songs.add(song)
   }
   for (const album of albums) {
-    for (const song of album.songs) add(song.artist, album, song)
+    for (const song of album.songs) for (const name of songArtists(song)) add(name, album, song)
   }
 
   const artists = [...byKey].map(([key, { name, albums, songs }]): Artist => {

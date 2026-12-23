@@ -22,7 +22,6 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { songRowMetrics, useDisplayMetrics } from '../../app/display'
-import { navigationStore } from '../../app/navigation'
 import { useIsPhone } from '../../app/phone'
 import type { SongRecord } from '../../db/schema'
 import { Cover } from '../../ui/Cover'
@@ -31,7 +30,8 @@ import { CheckIcon, ClockIcon, CloseIcon, DragIcon, EditIcon, LockIcon, PauseIco
 import { contextMenuPoint, type MenuPoint } from '../../ui/contextMenu'
 import { offsetInPage, usePageScroll, visibleTopOf } from '../../ui/usePageScroll'
 import { FavoriteButton } from '../favorites/FavoriteButton'
-import { artistKeyOf } from '../library/grouping'
+import { ArtistLinks } from '../library/ArtistLinks'
+import { songArtists } from '../library/grouping'
 import { sortSongs, type SortKey } from '../library/sort'
 import { playerStore, usePlayer } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
@@ -56,11 +56,12 @@ function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly L
 }
 
 /**
- * The song list of every page (Songs, Favorites, album, artist, playlist), in one form: play button (or track
- * number), cover, title with the artists under it, the page's columns, duration and row actions. Headers sort
+ * The song list of every page (Songs, Favorites, album, artist, playlist), in one form: track number (album pages),
+ * cover with a play button over it, title with the artists under it, the page's columns, duration and row actions. Headers sort
  * the list; the "Select" button turns on row selection (shift-click for a range) and shows the selection toolbar at
  * once: "Add to playlist", "Edit tags" and "Clear selection", disabled until a song is selected (REQ-LIB-010). Artist and album names open their pages. Highlights the current song and
- * marks unavailable ones. Playing a song plays the list in its shown order from that song on.
+ * marks unavailable ones. Playing a song (one click on its row, REQ-LIB-014, or the Play button over its cover,
+ * REQ-LIB-013) plays the list in its shown order from that song on.
  *
  * Long lists (`virtual`) render only the rows in view; every list scrolls with its page (REQ-UI-022). Lists with
  * an order of their own (no `defaultSort`) keep it until a header is clicked, and a third click on a header restores
@@ -80,6 +81,8 @@ function sortList(songs: readonly ListSong[], sort: SongSort | null): readonly L
  * @requirement REQ-LIB-008
  * @requirement REQ-LIB-009
  * @requirement REQ-LIB-010
+ * @requirement REQ-LIB-013
+ * @requirement REQ-LIB-014
  * @requirement REQ-SRC-003
  * @requirement REQ-FAV-001
  * @requirement REQ-PL-002
@@ -141,6 +144,18 @@ export function SongList({
 }) {
   const currentId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
   const isUnavailable = useIsUnavailable()
+  /**
+   * What a row's Play button does (REQ-LIB-013), and a click on the row (REQ-LIB-014): pauses or resumes the current
+   * song, otherwise plays the list from the row.
+   */
+  const playRow = (index: number) => {
+    const song = sorted[index]!
+    if (isPlaceholder(song) && song.placeholder === 'missing') return
+    const unavailable = isPlaceholder(song) || isUnavailable(song)
+    const { status, togglePlay } = playerStore.getState()
+    if (song.id === currentId && !unavailable && (status === 'playing' || status === 'paused')) togglePlay()
+    else onPlay(sortedIds, index)
+  }
   const [sort, setSort] = useState<SongSort | null>(defaultSort)
   const sorted = useMemo(() => sortList(songs, sort), [songs, sort])
   const sortedIds = useMemo(() => sorted.map((s) => s.id), [sorted])
@@ -182,11 +197,17 @@ export function SongList({
   // REQ-LIB-008: clicking a row, as in a file manager. Ctrl/Cmd and Shift turn selection on (not on phones, where
   // the "Select" button does); while it is on, a plain click toggles the row. Links and buttons keep their action.
   const isPhone = useIsPhone()
+  // REQ-LIB-014: a click on a row plays it, as its Play button does; while selecting, or with Ctrl/⌘/Shift, it
+  // selects (REQ-LIB-008). Clicks on the row's own buttons and links do only their action.
   const onRowClick = (index: number, e: MouseEvent<HTMLLIElement>) => {
     const target = e.target as Element
     if (!e.currentTarget.contains(target) || target.closest('button, a, input, select, textarea, label')) return
     const modified = !isPhone && (e.ctrlKey || e.metaKey || e.shiftKey)
-    if (!selecting && !modified) return
+    if (!selecting && !modified) {
+      // The second click of a double-click would pause the song the first one started.
+      if (e.detail <= 1) playRow(index)
+      return
+    }
     if (!selecting) {
       setSelecting(true)
       anchor.current = null
@@ -298,12 +319,14 @@ export function SongList({
     return <SongRow key={song.id} {...props} dragHandle={onMove ? null : undefined} />
   }
 
-  const leadHeader = trackNumbers ? '#' : ''
+  // REQ-LIB-013: the column left of the cover is always there, so turning selection on only shows its checkboxes
+  // there; it holds the track number on album pages and is empty otherwise.
+  const leading = [...(onMove ? ['1.5rem'] : []), '2.25rem']
   const table = (
-    <div className={selecting ? 'song-table selecting' : 'song-table'} style={songTableStyle(onMove ? ['1.5rem', '2.25rem'] : ['2.25rem'], columns)}>
+    <div className={selecting ? 'song-table selecting' : 'song-table'} style={songTableStyle(leading, columns)}>
       <div className="song-row song-header" role="presentation">
         {onMove && <span className="col-drag" />}
-        <span className="col-lead">{leadHeader}</span>
+        <span className="col-lead">{trackNumbers ? '#' : ''}</span>
         <SortButton className="col-title" label="Title" sortKey="title" sort={sort} onSort={toggleSort} />
         {columns.map((c) =>
           c.sortKey ? (
@@ -457,10 +480,10 @@ interface SongRowProps {
   trackNumbers: boolean
   current: boolean
   unavailable: boolean
-  /** Set in selection mode: the checkbox takes the play button's place, so the columns don't move. */
+  /** Set in selection mode: a checkbox in the column left of the cover (the track number's place). */
   selection?: { selected: boolean; onToggle: (range: boolean) => void }
   onPlay: () => void
-  /** A click on the row (REQ-LIB-008: selecting it). */
+  /** A click on the row: playing it (REQ-LIB-014), or selecting it (REQ-LIB-008). */
   onClick?: (e: MouseEvent<HTMLLIElement>) => void
   /** A right-click on the row (REQ-LIB-009: its menu). */
   onContextMenu?: (e: MouseEvent<HTMLLIElement>) => void
@@ -524,9 +547,6 @@ function SongRow({
   const record = isPlaceholder(song) ? undefined : song
   const missing = isPlaceholder(song) && song.placeholder === 'missing'
   const title = record?.title ?? fileNameOf(song.id)
-  // Artist pages group by the artist tag (REQ-LIB-006).
-  const openArtist = (artist: string) =>
-    navigationStore.getState().open({ view: 'Artists', artistKey: artistKeyOf(artist) })
   const classes = ['song-row', current && 'current', unavailable && 'unavailable', selection?.selected && 'selected', menuOpen && 'menu-open']
   if (dragHandle !== undefined) classes.push('reorderable-row', dragging && 'dragging')
 
@@ -538,16 +558,17 @@ function SongRow({
       aria-current={current ? 'true' : undefined}
       onClick={onClick}
       onContextMenu={onContextMenu}
+      // While selecting, a click selects (REQ-LIB-008), so a double-click plays: its two clicks undo each other.
+      onDoubleClick={selection && !missing ? onPlay : undefined}
       // Shift+click selects a range of rows, not their text.
       onMouseDown={(e) => {
         if (e.shiftKey && !(e.target as Element).closest('input, textarea')) e.preventDefault()
       }}
-      onDoubleClick={missing ? undefined : onPlay}
       title={missing ? 'No longer in your library' : unavailable ? 'Its folder needs access — play to restore it' : undefined}
     >
       {dragHandle !== undefined && <span className="song-select col-drag">{dragHandle}</span>}
       {selection ? (
-        <span className="song-select">
+        <span className="song-select col-lead">
           {record && (
             <input
               type="checkbox"
@@ -561,28 +582,23 @@ function SongRow({
           )}
         </span>
       ) : (
-        <span className="song-play">
-          {trackNumbers && (
-            <span className="track-number muted" aria-hidden="true">
-              {record?.track ?? ''}
-            </span>
-          )}
-          <PlayButton title={title} current={current} unavailable={unavailable && !missing} disabled={missing} onPlay={onPlay} />
+        <span className="col-lead track-number muted" aria-hidden="true">
+          {trackNumbers ? (record?.track ?? '') : ''}
         </span>
       )}
       <span className="col-title">
-        <Cover coverId={record?.coverId} size={coverSize} />
+        {/* REQ-LIB-013: Play / Pause over the cover. */}
+        <span className="song-cover">
+          <Cover coverId={record?.coverId} size={coverSize} />
+          <PlayButton title={title} current={current} unavailable={unavailable && !missing} disabled={missing} onPlay={onPlay} />
+        </span>
         <span className="song-text">
           <span className="song-title">{title}</span>
           {record ? (
-            <button
-              type="button"
-              className="song-link song-artist muted"
-              onClick={() => openArtist(record.artist)}
-              onDoubleClick={(e) => e.stopPropagation()}
-            >
-              {record.artists?.join(', ') ?? record.artist}
-            </button>
+            // Artist pages group by the artist tag, one page per artist it names (REQ-LIB-006, REQ-LIB-011).
+            <span className="song-artist artist-links muted">
+              <ArtistLinks names={songArtists(record)} />
+            </span>
           ) : (
             <span className="song-artist muted">{missing ? 'Not in your library' : ''}</span>
           )}
@@ -601,12 +617,14 @@ function SongRow({
 }
 
 /**
- * A row's play button, shown on hover or keyboard focus (a lock, always shown, when its folder needs access).
- * While the row's song plays it shows an equalizer, and a pause button on hover; once paused it hides again,
- * and playing it resumes the song instead of restarting it.
+ * A row's play button, over its cover: shown on hover or keyboard focus (a lock, always shown, when its folder needs
+ * access). While the row's song plays it shows an equalizer, and a pause button on hover; once paused it hides
+ * again, and playing it resumes the song instead of restarting it.
  *
  * @requirement REQ-PLAY-001
+ * @requirement REQ-LIB-013
  * @see docs/srs/03-playback.md
+ * @see docs/srs/02-library.md
  */
 export function PlayButton({
   title,

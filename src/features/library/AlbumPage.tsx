@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { navigationStore } from '../../app/navigation'
 import { Cover } from '../../ui/Cover'
 import { formatDuration } from '../../ui/format'
 import { AddToQueueIcon, EditIcon, PauseIcon, PlayIcon, ShuffleIcon } from '../../ui/icons'
 import { showToast } from '../../ui/toastStore'
-import { playerStore, playShuffled, playSongs, usePlayer } from '../player/player'
+import { playerStore, playShuffled } from '../player/player'
 import { AddToPlaylistMenu } from '../playlists/AddToPlaylistMenu'
 import type { TrackColumn } from '../song-list/songColumns'
 import { SongList } from '../song-list/SongList'
 import { openBatchTagEditor } from '../tags/editor'
 import { CoverHeader } from './CoverHeader'
-import { artistKeyOf } from './grouping'
+import { playFromAlbum, useAlbumPlayback } from './albumPlayback'
+import { ArtistLinks } from './ArtistLinks'
+import { splitArtists } from './grouping'
 import { useAlbums, useArtists } from './store'
 
 /**
@@ -22,6 +23,8 @@ import { useAlbums, useArtists } from './store'
  * @requirement REQ-UI-022
  * @requirement REQ-UI-019
  * @requirement REQ-TAG-004
+ * @requirement REQ-PLAY-017
+ * @requirement REQ-LIB-011
  * @see docs/srs/02-library.md
  * @see docs/srs/07-ui.md
  * @see docs/srs/06-tags.md
@@ -31,8 +34,8 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
   // The list's "Select" button goes with the page's action buttons.
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
   const artists = useArtists()
-  const currentId = usePlayer((s) => (s.index >= 0 ? s.queue[s.index] : undefined))
-  const status = usePlayer((s) => s.status)
+  // REQ-PLAY-017: the album plays when its queue was started from it, from here or from its card.
+  const { playing: albumPlaying, playOrPause } = useAlbumPlayback(album)
 
   if (!album) {
     return (
@@ -45,21 +48,11 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
 
   const duration = album.songs.reduce((total, song) => total + (song.duration ?? 0), 0)
   const discs = new Set(album.songs.map((s) => s.disc ?? 1)).size
-  const showArtist = (artist: string) => () =>
-    navigationStore.getState().open({ view: 'Artists', artistKey: artistKeyOf(artist) })
   // Artists come from track artist tags only (REQ-LIB-006), so an album artist such as "Various Artists"
   // may have no artist page to open.
-  const albumArtistKey = artistKeyOf(album.artist)
-  const hasArtistPage = artists.some((a) => a.key === albumArtistKey)
+  const hasArtistPage = (artistKey: string) => artists.some((a) => a.key === artistKey)
 
   const songIds = album.songs.map((s) => s.id)
-  // While one of the album's songs is current, the button pauses and resumes it instead of restarting the album.
-  const currentInAlbum = currentId !== undefined && songIds.includes(currentId)
-  const albumPlaying = currentInAlbum && (status === 'playing' || status === 'loading')
-  const playOrPause = () => {
-    if (currentInAlbum && status !== 'idle') playerStore.getState().togglePlay()
-    else playSongs(album.songs)
-  }
   const addToQueue = () => {
     playerStore.getState().addToQueue(songIds)
     showToast(`Added “${album.name}” to the queue.`)
@@ -76,13 +69,9 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
           <span className="detail-kind muted">Album</span>
           <h1 id="album-heading">{album.name}</h1>
           <p className="detail-meta">
-            {hasArtistPage ? (
-              <button type="button" className="link-button" onClick={showArtist(album.artist)}>
-                {album.artist}
-              </button>
-            ) : (
-              <span>{album.artist}</span>
-            )}
+            <span>
+              <ArtistLinks names={splitArtists([album.artist])} linkClassName="link-button" hasPage={hasArtistPage} />
+            </span>
             <span className="muted">
               {album.year && ` · ${album.year}`} · {album.songs.length} {album.songs.length === 1 ? 'song' : 'songs'} ·{' '}
               {formatDuration(duration)}
@@ -103,7 +92,7 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
               className="icon-button shuffle-play"
               aria-label="Shuffle album"
               title="Shuffle play"
-              onClick={() => playShuffled(songIds)}
+              onClick={() => playShuffled(songIds, (ids, index) => playFromAlbum(album.key, ids, index))}
             >
               <ShuffleIcon size={22} />
             </button>
@@ -136,6 +125,7 @@ export function AlbumPage({ albumKey }: { albumKey: string }) {
         songs={album.songs}
         label="Album songs"
         trackNumbers
+        onPlay={(ids, index) => playFromAlbum(album.key, ids, index)}
         // Disc number only on multi-disc albums.
         columns={discs > 1 ? [discColumn] : []}
       />

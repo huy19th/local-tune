@@ -37,6 +37,10 @@ before writing code.
 * [x] Select songs with Ctrl+click and Shift+click — `REQ-LIB-008`
 * [x] Right-click menu on songs and albums — `REQ-LIB-009`
 * [x] Selection toolbar — `REQ-LIB-010`
+* [x] Several artists in one tag ("A; B") — `REQ-LIB-011`
+* [x] Album card with year, artist link and Play — `REQ-LIB-012`
+* [x] Play button on a song's cover — `REQ-LIB-013`
+* [x] One click plays a song — `REQ-LIB-014`
 
 ### Playback
 * [x] Play a song (play/pause, seek, volume) — `REQ-PLAY-001`
@@ -54,6 +58,7 @@ before writing code.
 * [x] Sleep timer — `REQ-PLAY-013`
 * [x] OS media keys / Media Session integration — `REQ-PLAY-014`
 * [x] Queue as one list, playing song highlighted — `REQ-PLAY-016` (replaces `REQ-PLAY-015`)
+* [x] Remember where the queue was started (album Play / Pause) — `REQ-PLAY-017`
 
 ### Favorites
 * [x] Mark / unmark a song as favorite — `REQ-FAV-001`
@@ -75,7 +80,6 @@ before writing code.
 
 ### App shell & UI
 * [x] Collapsible sidebar — `REQ-UI-001`
-* [x] View icon in page headings — `REQ-UI-002`
 * [x] Settings page — `REQ-UI-004`
 * [x] Choose light, dark or system theme — `REQ-UI-005`
 * [x] Text size and list density — `REQ-UI-006`
@@ -98,6 +102,9 @@ before writing code.
 * [x] Simpler player bar, extra buttons chosen in Settings — `REQ-UI-025`
 * [x] Full-screen player (cover, lyrics, visualizer) — `REQ-UI-026` (replaces `REQ-UI-018`, `REQ-LYR-004`)
 * [x] Compact Settings page — `REQ-UI-027`
+* [x] Settings groups as cards — `REQ-UI-028`
+* [x] Page title with its count — `REQ-UI-029` (replaces `REQ-UI-002`)
+* [x] Card hover and full names — `REQ-UI-030`
 
 ### Lyrics
 * [x] Lyrics

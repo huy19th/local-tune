@@ -22,7 +22,7 @@ async function openSettings(page: Page) {
 
 async function playFirstLight(page: Page) {
   await nav(page).getByRole('button', { name: 'Albums' }).click()
-  await page.getByRole('button', { name: /First Light/ }).click()
+  await page.getByRole('button', { name: 'First Light', exact: true }).click()
   await page.getByRole('button', { name: 'Play album' }).click()
   await expect(nowPlaying(page)).toHaveText('Sunrise')
 }

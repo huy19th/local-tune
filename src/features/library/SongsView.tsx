@@ -29,7 +29,7 @@ export function SongsView() {
       headingId="songs-heading"
       listLabel="Songs"
       filter={query}
-      status={scanning ? ' · scanning…' : undefined}
+      scanning={scanning}
       empty={
         allSongs.length > 0 ? (
           <NoResults query={query} />

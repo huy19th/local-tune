@@ -99,9 +99,19 @@ export function CardGrid<T>({
   )
 }
 
-/** A cover with a title and a muted subtitle under it. */
+/**
+ * A cover with a title and a muted subtitle under it. The title is the card's button and its click area covers the
+ * whole card, so the subtitle and `coverAction` can hold buttons of their own (an artist link, Play).
+ *
+ * Hovering the card highlights it, drawn outside its box so the grid doesn't move; hovering the title shows it in full
+ * as a tooltip.
+ *
+ * @requirement REQ-UI-030
+ * @see docs/srs/07-ui.md
+ */
 export function Card({
   cover,
+  coverAction,
   title,
   subtitle,
   onClick,
@@ -109,18 +119,27 @@ export function Card({
   className = '',
 }: {
   cover: ReactNode
+  /** Shown over the bottom right of the cover, e.g. an album's Play button (REQ-LIB-012). */
+  coverAction?: ReactNode
   title: string
-  subtitle: string
+  subtitle: ReactNode
   onClick: () => void
   /** A right-click on the card (REQ-LIB-009). */
-  onContextMenu?: (e: MouseEvent<HTMLButtonElement>) => void
+  onContextMenu?: (e: MouseEvent<HTMLElement>) => void
   className?: string
 }) {
   return (
-    <button type="button" className={`card ${className}`} onClick={onClick} onContextMenu={onContextMenu}>
-      {cover}
-      <span className="card-title">{title}</span>
+    <div className={`card ${className}`} onContextMenu={onContextMenu}>
+      <div className="card-cover">
+        {cover}
+        {coverAction}
+      </div>
+      <button type="button" className="card-open" onClick={onClick}>
+        <span className="card-title" title={title}>
+          {title}
+        </span>
+      </button>
       <span className="card-subtitle muted">{subtitle}</span>
-    </button>
+    </div>
   )
 }

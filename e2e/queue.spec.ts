@@ -16,7 +16,7 @@ const visible = (page: Page, title: string, part: string) =>
 
 async function playAlbum(page: Page, songTitle: string) {
   await nav(page).getByRole('button', { name: 'Albums' }).click()
-  await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
+  await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: 'First Light', exact: true }).click()
   await slowDown(page)
   await page.getByRole('list', { name: 'Album songs' }).getByRole('button', { name: `Play ${songTitle}` }).click()
   await expect(nowPlaying(page)).toHaveText(songTitle)

@@ -32,7 +32,7 @@ test.describe('REQ-UI-022: pages scroll as a whole under a sticky top bar', () =
     await expectPageScrolls(page, songList(page), 'Songs')
 
     await nav(page).getByRole('button', { name: 'Albums' }).click()
-    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: 'First Light', exact: true }).click()
     await expectPageScrolls(page, page.getByRole('list', { name: 'Album songs' }), 'First Light')
   })
 

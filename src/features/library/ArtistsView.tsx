@@ -19,6 +19,8 @@ const scroll: { offset: number; filter?: string } = { offset: 0 }
  *
  * @requirement REQ-LIB-006
  * @requirement REQ-LIB-007
+ * @requirement REQ-UI-029
+ * @see docs/srs/07-ui.md
  * @see docs/srs/02-library.md
  */
 export function ArtistsView() {
@@ -33,11 +35,8 @@ export function ArtistsView() {
   return (
     <section className="library-view" aria-labelledby="artists-heading">
       <header className="view-header">
-        <ViewHeading view="Artists" id="artists-heading" />
-        <span className="muted">
-          {artists.length.toLocaleString()} {artists.length === 1 ? 'artist' : 'artists'}
-          {scanning && ' · scanning…'}
-        </span>
+        <ViewHeading view="Artists" id="artists-heading" count={artists.length} />
+        {scanning && <span className="view-status muted">Scanning…</span>}
       </header>
 
       {allArtists.length === 0 ? (

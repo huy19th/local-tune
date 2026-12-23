@@ -13,7 +13,7 @@ test.describe('REQ-UI-021: top bar with Back, Next and a centered search', () =>
   test('Back and Next move through the pages opened, as in a browser', async ({ page }) => {
     await nav(page).getByRole('button', { name: 'Songs' }).click()
     await nav(page).getByRole('button', { name: 'Albums' }).click()
-    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: 'First Light', exact: true }).click()
     await expect(heading(page, 'First Light')).toBeVisible()
     await expect(next(page)).toBeDisabled()
 

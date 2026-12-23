@@ -207,7 +207,7 @@ test.describe('REQ-PLAY-007, REQ-PLAY-008: reorder and remove songs in the queue
   test.beforeEach(async ({ page }) => {
     await slowDown(page)
     await nav(page).getByRole('button', { name: 'Albums' }).click()
-    await page.getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('button', { name: 'First Light', exact: true }).click()
     await page.getByRole('button', { name: 'Play album' }).click()
     await expect(nowPlaying(page)).toHaveText('Sunrise')
     await player(page).getByRole('button', { name: 'Queue' }).click()

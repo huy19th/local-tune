@@ -18,9 +18,9 @@ function near(actual: string | null, expected: string, tolerance = 6) {
   return Math.abs(a.r - b.r) <= tolerance && Math.abs(a.g - b.g) <= tolerance && Math.abs(a.b - b.b) <= tolerance
 }
 
-async function openAlbum(page: Page, name: RegExp) {
+async function openAlbum(page: Page, name: string) {
   await nav(page).getByRole('button', { name: 'Albums' }).click()
-  await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name }).click()
+  await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name, exact: true }).click()
 }
 
 test.beforeEach(async ({ page }) => {
@@ -31,7 +31,7 @@ test.describe('REQ-UI-019: header for album and playlist pages', () => {
   for (const theme of ['dark', 'light'] as const) {
     test(`tints the header with the cover's color, readable in the ${theme} theme`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme })
-      await openAlbum(page, /First Light/)
+      await openAlbum(page, 'First Light')
       await expect.poll(() => tintOf(page)).not.toBeNull()
       const tint = (await tintOf(page))!
       expect(near(tint, headerTint('#3b5bdb', theme))).toBe(true)
@@ -45,7 +45,7 @@ test.describe('REQ-UI-019: header for album and playlist pages', () => {
   }
 
   test('a cover without color, or no cover, gives a neutral header; the Cover skin has no tint', async ({ page }) => {
-    await openAlbum(page, /Tuyển tập/)
+    await openAlbum(page, 'Tuyển tập')
     await expect(page.getByRole('heading', { name: 'Tuyển tập', level: 1 })).toBeVisible()
     await page.waitForTimeout(300)
     expect(await tintOf(page)).toBeNull()
@@ -53,13 +53,13 @@ test.describe('REQ-UI-019: header for album and playlist pages', () => {
 
     await page.evaluate(() => (document.documentElement.dataset.skin = 'cover'))
     await nav(page).getByRole('button', { name: 'Albums' }).click()
-    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: 'First Light', exact: true }).click()
     await expect.poll(() => tintOf(page)).not.toBeNull()
     expect(await header(page).evaluate((el) => getComputedStyle(el, '::after').display)).toBe('none')
   })
 
   test('a large round Play / Pause in the accent, and Shuffle play', async ({ page }) => {
-    await openAlbum(page, /First Light/)
+    await openAlbum(page, 'First Light')
     await slowDown(page)
     const play = header(page).getByRole('button', { name: 'Play album', exact: true })
     const box = (await play.boundingBox())!
@@ -108,7 +108,7 @@ test.describe('REQ-UI-019: header for album and playlist pages', () => {
 
   test('once the Play button scrolls under the top bar, a slim bar with Play / Pause and the name shows', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 420 })
-    await openAlbum(page, /First Light/)
+    await openAlbum(page, 'First Light')
     await expect.poll(() => tintOf(page)).not.toBeNull()
     const bar = page.getByTestId('page-bar')
     const main = page.locator('main')

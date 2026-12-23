@@ -76,7 +76,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Music sources' })).toContainText('9 songs', { timeout: 20_000 })
   await slowDown(page)
   await nav(page).getByRole('button', { name: 'Albums' }).click()
-  await page.getByRole('button', { name: /First Light/ }).click()
+  await page.getByRole('button', { name: 'First Light', exact: true }).click()
 })
 
 test.describe('REQ-PLAY-014: OS media keys and Media Session', () => {
@@ -188,7 +188,7 @@ test.describe('REQ-PLAY-014: OS media keys and Media Session', () => {
     await page.reload()
     await slowDown(page)
     await nav(page).getByRole('button', { name: 'Albums' }).click()
-    await page.getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('button', { name: 'First Light', exact: true }).click()
     await page.getByRole('button', { name: 'Play album' }).click()
     await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible()
     await player(page).getByRole('button', { name: /^Sleep timer/ }).click()

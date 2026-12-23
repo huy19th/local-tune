@@ -35,7 +35,7 @@ test.describe('REQ-LIB-007: library search', () => {
 
     await searchBox(page).fill('MUA THU')
     await expect(songs).toHaveText([/Mùa thu Hà Nội/])
-    await expect(page.getByText('1 song', { exact: true })).toBeVisible()
+    await expect(page.locator('.view-count')).toHaveText('(1)')
 
     await searchBox(page).fill('tones sunrise')
     await expect(songs).toHaveText([/Sunrise/])
@@ -59,12 +59,12 @@ test.describe('REQ-LIB-007: library search', () => {
 
     await show(page, 'Albums')
     await expect(searchBox(page)).toHaveValue('light')
-    await expect(albumGrid(page).getByRole('button')).toHaveText([/First Light/])
+    await expect(albumGrid(page).getByRole('listitem')).toHaveText([/First Light/])
 
     await searchBox(page).fill('tones')
     await expect(page.getByText('No results for “tones”')).toBeVisible()
     await show(page, 'Artists')
-    await expect(artistGrid(page).getByRole('button')).toHaveText([/The Test Tones/])
+    await expect(artistGrid(page).getByRole('listitem')).toHaveText([/The Test Tones/])
     await show(page, 'Songs')
     await expect(songList(page).getByRole('listitem')).toHaveCount(5)
 
@@ -95,7 +95,7 @@ test.describe('REQ-LIB-007: library search', () => {
       await show(page, 'Playlists')
     }
     await searchBox(page).fill('road')
-    await expect(page.getByRole('list', { name: 'Playlists' }).getByRole('button')).toHaveText([/Road trip/])
+    await expect(page.getByRole('list', { name: 'Playlists' }).getByRole('listitem')).toHaveText([/Road trip/])
   })
 
   test('playing a filtered song queues only the shown songs', async ({ page }) => {
@@ -112,20 +112,20 @@ test.describe('REQ-LIB-007: library search', () => {
 
   test('on an album page, typing goes back to Albums, filtered', async ({ page }) => {
     await show(page, 'Albums')
-    await albumGrid(page).getByRole('button', { name: /First Light/ }).click()
+    await albumGrid(page).getByRole('button', { name: 'First Light', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'First Light', level: 1 })).toBeVisible()
     await expect(searchBox(page)).toHaveAttribute('placeholder', 'Search albums')
 
     await searchBox(page).fill('tuyen')
     await expect(page.getByRole('heading', { name: 'Albums', level: 1 })).toBeVisible()
-    await expect(albumGrid(page).getByRole('button')).toHaveText([/Tuyển tập/])
+    await expect(albumGrid(page).getByRole('listitem')).toHaveText([/Tuyển tập/])
     await expect(searchBox(page)).toBeFocused()
 
     // Opening an album keeps the text, and Back returns to the filtered grid.
-    await albumGrid(page).getByRole('button', { name: /Tuyển tập/ }).click()
+    await albumGrid(page).getByRole('button', { name: 'Tuyển tập', exact: true }).click()
     await expect(searchBox(page)).toHaveValue('tuyen')
     await page.getByRole('button', { name: 'Back', exact: true }).click()
-    await expect(albumGrid(page).getByRole('button')).toHaveText([/Tuyển tập/])
+    await expect(albumGrid(page).getByRole('listitem')).toHaveText([/Tuyển tập/])
   })
 
   test('Escape clears the field and keeps focus in it; the clear button empties it', async ({ page }) => {

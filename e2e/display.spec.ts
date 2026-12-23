@@ -140,7 +140,7 @@ test.describe('REQ-UI-006: text size and list density', () => {
     await addFixtureLibrary(page)
     await addBulkSongs(page)
     await openSongs(page)
-    await expect(page.getByText(`${TOTAL} songs`)).toBeVisible()
+    await expect(page.locator('.view-count')).toHaveText(`(${TOTAL.toLocaleString('en-US')})`)
 
     // Comfortable, Normal: 68px rows.
     const row300 = await scrollToRow(page, 300, 68)

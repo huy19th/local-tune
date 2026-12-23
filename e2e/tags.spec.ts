@@ -453,7 +453,7 @@ test.describe('REQ-TAG-004: batch-edit tags for several songs', () => {
 
   test('sets one cover on a whole album from its page, skipping the WAV song', async ({ page }) => {
     await nav(page).getByRole('button', { name: 'Albums' }).click()
-    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /First Light/ }).click()
+    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: 'First Light', exact: true }).click()
     await page.getByRole('button', { name: 'Edit album tags' }).click()
     await expect(batchEditor(page)).toHaveAccessibleName('Edit tags of 4 songs')
     await expect(batchEditor(page)).toContainText("1 WAV song can't be edited here and will be skipped.")

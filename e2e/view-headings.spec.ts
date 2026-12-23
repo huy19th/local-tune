@@ -1,37 +1,50 @@
 import { expect, test, type Page } from '@playwright/test'
-import { installFsStubs, pickFolder } from './helpers/fs-stubs'
+import { installFsStubs } from './helpers/fs-stubs'
+import { addFixtureLibrary, nav } from './helpers/setup'
 
-const VIEWS = ['Songs', 'Albums', 'Artists', 'Favorites', 'Playlists', 'Sources'] as const
+const heading = (page: Page, view: string) => page.getByRole('heading', { name: view, exact: true, level: 1 })
+const count = (page: Page) => page.locator('.view-header .view-count')
 
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
-
-/** The page heading shows the same icon as the view's sidebar button, before its title. */
-async function expectHeadingIcon(page: Page, view: string) {
+async function open(page: Page, view: string) {
   await nav(page).getByRole('button', { name: view, exact: true }).click()
-  const heading = page.getByRole('heading', { name: view, exact: true, level: 1 })
-  await expect(heading).toBeVisible()
-  const sidebarIcon = await nav(page).getByRole('button', { name: view, exact: true }).locator('svg').innerHTML()
-  await expect(heading.locator('svg')).toHaveCount(1)
-  expect(await heading.locator('svg').innerHTML()).toBe(sidebarIcon)
-  const [icon, text] = await Promise.all([heading.locator('svg').boundingBox(), heading.boundingBox()])
-  expect(icon!.x).toBeLessThan(text!.x + 8)
+  await expect(heading(page, view)).toBeVisible()
 }
 
-test.beforeEach(async ({ page }) => {
-  await installFsStubs(page)
-  await page.goto('/')
-  await expect(nav(page).getByRole('button', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
-})
+test.describe('REQ-UI-029: page title with its count', () => {
+  test('list pages show their count right after the title, with no icon, and no separate count line; Sources has none', async ({ page }) => {
+    await addFixtureLibrary(page)
+    const expected = { Songs: '(9)', Albums: '(5)', Artists: '(4)', Favorites: '(0)', Playlists: '(0)' }
+    for (const [view, value] of Object.entries(expected)) {
+      await open(page, view)
+      await expect(heading(page, view).locator('svg')).toHaveCount(0)
+      await expect(count(page)).toHaveText(value)
+      // In brackets, muted, regular, smaller than the title (18px), on the title's line, just after it.
+      const [title, number] = await Promise.all([heading(page, view).boundingBox(), count(page).boundingBox()])
+      expect(number!.x).toBeGreaterThan(title!.x + title!.width)
+      expect(number!.x).toBeLessThan(title!.x + title!.width + 24)
+      expect(number!.y).toBeGreaterThan(title!.y)
+      expect(number!.y + number!.height).toBeLessThanOrEqual(title!.y + title!.height + 1)
+      await expect(count(page)).toHaveCSS('font-weight', '400')
+      await expect(count(page)).toHaveCSS('font-size', '18px')
+      await expect(page.getByText(/^\d+ (songs?|albums?|artists?)$/)).toHaveCount(0)
+    }
 
-test.describe('REQ-UI-002: view icon in page headings', () => {
-  test('the "add a music folder" empty states show the view icon', async ({ page }) => {
-    for (const view of ['Songs', 'Albums', 'Artists']) await expectHeadingIcon(page, view)
+    await open(page, 'Sources')
+    await expect(count(page)).toHaveCount(0)
+
+    // The count follows the search.
+    await open(page, 'Albums')
+    await page.getByRole('searchbox').fill('light')
+    await expect(count(page)).toHaveText('(1)')
   })
 
-  test('every sidebar view shows its icon left of the title', async ({ page }) => {
-    await pickFolder(page, 'Jazz')
-    await page.getByRole('button', { name: 'Choose music folder' }).click()
-    await expect(page.getByRole('list', { name: 'Music sources' })).toBeVisible()
-    for (const view of VIEWS) await expectHeadingIcon(page, view)
+  test('Settings and the "add a music folder" pages have no count and no icon', async ({ page }) => {
+    await installFsStubs(page)
+    await page.goto('/')
+    for (const view of ['Songs', 'Albums', 'Artists', 'Settings']) {
+      await open(page, view)
+      await expect(heading(page, view).locator('svg')).toHaveCount(0)
+      await expect(count(page)).toHaveCount(0)
+    }
   })
 })

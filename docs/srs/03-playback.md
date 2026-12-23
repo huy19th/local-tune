@@ -392,3 +392,30 @@ songs are not dimmed (their place above the current song says it); no "Added" la
 *Implemented 2026-12-22:* the panel opens with the playing song as the second visible row, so the song before it stays in view. Clicking the playing song pauses or resumes it (it used to restart it). The cover overlay is a dark scrim with a white icon, so it reads on any cover in both themes. The equalizer moved to `src/ui/EqualizerIcon.tsx`, shared with the song lists.
 
 ---
+
+### REQ-PLAY-017: Remember where the queue was started
+
+**Status:** Tested
+**Implementation:** `src/features/player/store.ts → origin, playList()`, `src/features/player/session.ts → SavedSession.origin, parseSession(), keepSongsInLibrary()`, `src/features/library/albumPlayback.ts → albumOrigin(), playFromAlbum(), useAlbumPlayback()`, `src/features/library/AlbumPage.tsx → AlbumPage`
+**Tests:** `src/features/player/store.test.ts`, `e2e/album-card.spec.ts`, `e2e/page-header.spec.ts`
+
+**As a** listener
+**I want** an album to count as playing only when I started it from that album
+**So that** its Play button shows Pause when it should, and not while I listen to a playlist with one of its songs
+
+**Acceptance Criteria:**
+- [x] Starting playback from an album (its card, its page's Play or Shuffle, a song row on its page, its
+      right-click "Play") remembers that album as where the queue was started. Starting from anywhere else (Songs,
+      Favorites, an artist, a playlist, search) clears it.
+- [x] An album is playing when it is where the queue was started, the current song is one of its songs, and the
+      player is playing (or loading). Adding to the queue, Play next, reordering, shuffle and loop don't change it.
+- [x] The album page's Play button (`REQ-LIB-005`) and the album card (`REQ-LIB-012`) use this rule: while the album
+      is where the queue was started and its song is current, they pause / resume; otherwise they start the album.
+- [x] It is saved with the listening session (`REQ-PLAY-009`); a session saved before this has none.
+
+**Notes:** Requested 2026-12-23 (user, `task.md`). **Decided 2026-12-23 (user):** "playing" only when started from
+that album; playing one of its songs from the Songs page doesn't count (Spotify, which the user compared, plays a
+searched song in its album, so it does count there). Changes the album page, which used to show Pause whenever the
+current song was on the album.
+
+---

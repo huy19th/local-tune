@@ -73,9 +73,11 @@ const scroll: { offset: number; filter?: string } = { offset: 0 }
  * Grid of every playlist with its albums' covers, song count and length, filtered by name by the search bar.
  *
  * @requirement REQ-PL-001
+ * @requirement REQ-UI-029
  * @requirement REQ-PL-005
  * @requirement REQ-LIB-007
  * @see docs/srs/05-playlists.md
+ * @see docs/srs/07-ui.md
  */
 export function PlaylistsView() {
   const allPlaylists = usePlaylists((s) => s.playlists)
@@ -87,7 +89,7 @@ export function PlaylistsView() {
   return (
     <section className="library-view" aria-labelledby="playlists-heading">
       <header className="view-header">
-        <ViewHeading view="Playlists" id="playlists-heading" />
+        <ViewHeading view="Playlists" id="playlists-heading" count={playlists.length} />
         <div className="view-actions">
           <ImportPlaylistButton />
           <NewPlaylistButton className="primary new-playlist" />

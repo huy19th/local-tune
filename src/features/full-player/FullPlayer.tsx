@@ -8,7 +8,8 @@ import { useMediaQuery } from '../../ui/useMediaQuery'
 import { ACCENT_FROM_COVER } from '../accent/coverAccent'
 import { useHeaderTint } from '../accent/headerTint'
 import { FavoriteButton } from '../favorites/FavoriteButton'
-import { artistKeyOf } from '../library/grouping'
+import { ArtistLinks } from '../library/ArtistLinks'
+import { songArtists } from '../library/grouping'
 import { LyricsContent } from '../lyrics/LyricsPanel'
 import { PlayerExtras, SeekBar, TransportButtons, VolumeControl } from '../player/controls'
 import { useCloseOnBack } from '../player/useCloseOnBack'
@@ -134,21 +135,17 @@ function FullPlayerDialog() {
 }
 
 function SongNames({ song, go }: { song: SongRecord; go: (route: Route) => void }) {
-  const artists = song.artists ?? [song.artist]
   return (
     <span className="full-player-text">
       <span className="full-player-title" data-testid="full-player-title">
         {song.title}
       </span>
       <span className="full-player-meta">
-        {artists.map((artist, i) => (
-          <span key={artist}>
-            {i > 0 && ', '}
-            <button type="button" className="link-button" onClick={() => go({ view: 'Artists', artistKey: artistKeyOf(artist) })}>
-              {artist}
-            </button>
-          </span>
-        ))}
+        <ArtistLinks
+          names={songArtists(song)}
+          linkClassName="link-button"
+          onOpen={(artistKey) => go({ view: 'Artists', artistKey })}
+        />
         {song.album && (
           <>
             {' · '}

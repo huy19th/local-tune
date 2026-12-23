@@ -33,22 +33,22 @@ test.describe('REQ-LIB-005: Albums view', () => {
   })
 
   test('shows every album with its name, artist and cover or placeholder', async ({ page }) => {
-    const cards = albumGrid(page).getByRole('button')
+    const cards = albumGrid(page).getByRole('listitem')
     await expect(cards).toHaveCount(5)
-    await expect(cards.nth(0)).toHaveText(/First Light\s*The Test Tones/)
-    await expect(cards.nth(1)).toHaveText(/Tuyển tập\s*山田 花子/)
+    await expect(cards.nth(0)).toHaveText(/First Light\s*2021 • The Test Tones/)
+    await expect(cards.nth(1)).toHaveText(/Tuyển tập\s*2019 • 山田 花子/)
     await expect(cards.nth(2)).toHaveText(/夜\s*Nguyễn Văn Ánh/)
     // Same album name, different artists: two albums, "Unknown" names last.
     await expect(cards.nth(3)).toHaveText(/Unknown Album\s*The Test Tones/)
     await expect(cards.nth(4)).toHaveText(/Unknown Album\s*Unknown Artist/)
 
-    await expect(cards.nth(0).locator('img')).toHaveCount(1)
-    await expect(cards.nth(1).locator('img')).toHaveCount(0)
-    await expect(cards.nth(1).locator('svg')).toHaveCount(1)
+    await expect(cards.nth(0).locator('.cover img')).toHaveCount(1)
+    await expect(cards.nth(1).locator('.cover img')).toHaveCount(0)
+    await expect(cards.nth(1).locator('.cover svg')).toHaveCount(1)
   })
 
   test('opens an album with its songs in disc + track order, and plays it', async ({ page }) => {
-    await albumGrid(page).getByRole('button', { name: /First Light/ }).click()
+    await albumGrid(page).getByRole('button', { name: 'First Light', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'First Light', level: 1 })).toBeVisible()
     await expect(page.getByText('2021 · 4 songs')).toBeVisible()
     const songs = page.getByRole('list', { name: 'Album songs' }).getByRole('listitem')
@@ -70,7 +70,7 @@ test.describe('REQ-LIB-005: Albums view', () => {
   })
 
   test('adds an album to the queue without interrupting the current song', async ({ page }) => {
-    await albumGrid(page).getByRole('button', { name: /First Light/ }).click()
+    await albumGrid(page).getByRole('button', { name: 'First Light', exact: true }).click()
     await page.getByRole('list', { name: 'Album songs' }).getByRole('button', { name: 'Play Noon' }).click()
     await expect(nowPlaying(page)).toHaveText('Noon')
 
@@ -81,7 +81,7 @@ test.describe('REQ-LIB-005: Albums view', () => {
   })
 
   test('goes from an album to its artist and back', async ({ page }) => {
-    await albumGrid(page).getByRole('button', { name: /First Light/ }).click()
+    await albumGrid(page).getByRole('button', { name: 'First Light', exact: true }).click()
     await page.locator('.detail-header').getByRole('button', { name: 'The Test Tones' }).click()
     await expect(page.getByRole('heading', { name: 'The Test Tones', level: 1 })).toBeVisible()
     await expect(nav(page).getByRole('button', { name: 'Artists' })).toHaveAttribute('aria-current', 'page')
@@ -92,7 +92,7 @@ test.describe('REQ-LIB-005: Albums view', () => {
   })
 
   test('sorts and selects album songs like the Songs view, and goes back to track order', async ({ page }) => {
-    await albumGrid(page).getByRole('button', { name: /First Light/ }).click()
+    await albumGrid(page).getByRole('button', { name: 'First Light', exact: true }).click()
     const list = page.getByRole('list', { name: 'Album songs' })
     const songs = list.getByRole('listitem')
     await page.getByRole('button', { name: 'Sort by title' }).click()
@@ -116,7 +116,7 @@ test.describe('REQ-LIB-006: Artists view', () => {
   })
 
   test('lists artists alphabetically with album and song counts', async ({ page }) => {
-    await expect(artistList(page).getByRole('button')).toHaveText([
+    await expect(artistList(page).getByRole('listitem')).toHaveText([
       /Nguyễn Văn Ánh\s*1 album · 1 song/,
       /The Test Tones\s*2 albums · 5 songs/,
       /山田 花子\s*1 album · 1 song/,
@@ -127,7 +127,7 @@ test.describe('REQ-LIB-006: Artists view', () => {
   test('opens an artist with their albums and songs, and plays them all', async ({ page }) => {
     await artistList(page).getByRole('button', { name: /The Test Tones/ }).click()
     await expect(page.getByRole('heading', { name: 'The Test Tones', level: 1 })).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Albums' }).getByRole('button')).toHaveText([/First Light/, /Unknown Album/])
+    await expect(page.getByRole('list', { name: 'Albums' }).getByRole('listitem')).toHaveText([/First Light/, /Unknown Album/])
     const songs = page.getByRole('list', { name: 'Artist songs' }).getByRole('listitem')
     await expect(songs).toHaveText([/Sunrise/, /Morning/, /Noon/, /Dusk/, /Upper Case Extension/])
 
@@ -136,7 +136,7 @@ test.describe('REQ-LIB-006: Artists view', () => {
     await expect(await queueItems(page)).toHaveCount(5)
 
     // An album card on the artist page opens that album.
-    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: /Unknown Album/ }).click()
+    await page.getByRole('list', { name: 'Albums' }).getByRole('button', { name: 'Unknown Album', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Unknown Album', level: 1 })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Album songs' }).getByRole('listitem')).toHaveText([/Upper Case Extension/])
   })

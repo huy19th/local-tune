@@ -16,7 +16,7 @@ test.describe('REQ-UI-004: settings page', () => {
     await expect(nav(page).getByRole('button', { name: 'Sources' })).toHaveAttribute('aria-current', 'page')
   })
 
-  test('opens from a gear item below the other views, with the same icon in its heading and no search bar', async ({
+  test('opens from a gear item below the other views, with a plain heading (REQ-UI-029) and no search bar', async ({
     page,
   }) => {
     // Below Sources (the last view) and set apart from it.
@@ -29,8 +29,7 @@ test.describe('REQ-UI-004: settings page', () => {
     await settingsButton(page).click()
     await expect(settingsButton(page)).toHaveAttribute('aria-current', 'page')
     await expect(heading(page)).toBeVisible()
-    await expect(heading(page).locator('svg')).toHaveCount(1)
-    expect(await heading(page).locator('svg').innerHTML()).toBe(await settingsButton(page).locator('svg').innerHTML())
+    await expect(heading(page).locator('svg')).toHaveCount(0)
 
     await expect(page.getByRole('search')).toHaveCount(0)
     const appearance = page.getByRole('region', { name: 'Appearance' })
@@ -132,5 +131,34 @@ test.describe('REQ-UI-027: compact settings page', () => {
       expect(control.x).toBeGreaterThan(label.x + label.width)
     }
     await expect(page.locator('.settings-view .option-description')).toHaveCount(0)
+  })
+})
+
+test.describe('REQ-UI-028: settings groups as cards', () => {
+  test('each group is its title then a card of rows, a full-width line under every row but the last', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/')
+    await settingsButton(page).click()
+    await expect(heading(page)).toBeVisible()
+    const groups = page.locator('.settings-group')
+    expect(await groups.count()).toBeGreaterThan(1)
+    for (const group of await groups.all()) {
+      const title = group.getByRole('heading', { level: 2 })
+      await expect(title).toHaveCSS('border-bottom-style', 'none')
+      const card = group.locator('.settings-card')
+      await expect(card).toHaveCSS('border-top-style', 'solid')
+      const cardBox = (await card.boundingBox())!
+      expect(cardBox.y).toBeGreaterThan((await title.boundingBox())!.y)
+
+      const rows = await card.locator(':scope > .option').all()
+      expect(rows.length).toBeGreaterThan(0)
+      for (const [i, row] of rows.entries()) {
+        const box = (await row.boundingBox())!
+        // The row (and its line) spans the card, inside its 1px border.
+        expect(Math.abs(box.x - (cardBox.x + 1))).toBeLessThan(1)
+        expect(Math.abs(box.width - (cardBox.width - 2))).toBeLessThan(1)
+        await expect(row).toHaveCSS('border-bottom-style', i === rows.length - 1 ? 'none' : 'solid')
+      }
+    }
   })
 })

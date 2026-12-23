@@ -3,10 +3,11 @@ import { ViewHeading } from '../../app/ViewHeading'
 import { SETTINGS_GROUPS, type SettingsGroup } from './groups'
 
 /**
- * The Settings page: per-device preferences, grouped under headings. Each option saves itself on change; there
- * is no Save button and no search bar.
+ * The Settings page: per-device preferences, grouped under headings, each group's options in a card. Each option
+ * saves itself on change; there is no Save button and no search bar.
  *
  * @requirement REQ-UI-004
+ * @requirement REQ-UI-028
  * @see docs/srs/07-ui.md
  */
 export function SettingsView({ groups = SETTINGS_GROUPS }: { groups?: SettingsGroup[] }) {
@@ -23,7 +24,11 @@ export function SettingsView({ groups = SETTINGS_GROUPS }: { groups?: SettingsGr
           {group.options.length === 0 ? (
             <p className="muted">No options here yet.</p>
           ) : (
-            group.options.map((Option, i) => <Option key={i} />)
+            <div className="settings-card">
+              {group.options.map((Option, i) => (
+                <Option key={i} />
+              ))}
+            </div>
           )}
         </section>
       ))}

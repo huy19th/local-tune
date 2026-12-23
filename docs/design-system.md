@@ -58,7 +58,7 @@ Sizes:
 | `--text-xs` | 12px | Times in the player, badges |
 | `--text-sm` | 14px | Buttons, menus, secondary text (artist under a title, meta lines), labels, column headers |
 | `--text-md` | 16px | Body, song titles, nav items |
-| `--text-lg` | 18px | Section headings (`h2`), dialog titles |
+| `--text-lg` | 18px | Section headings (`h2`), dialog titles, the count after a view title, in brackets (`--muted`, regular) |
 | `--text-xl` | 28px | View titles (`h1`: Songs, Albums…) |
 | — | `clamp(1.6rem, 4vw, 2.6rem)` | Album / playlist / artist name in a page header |
 
@@ -80,7 +80,7 @@ page title is the one exception).
 |---|---|---|
 | `--control-sm` | 32px | Icon buttons inside rows, panels and dialogs |
 | `--control-md` | 36px | Text buttons, icon buttons in bars (top bar, player bar), the search field |
-| `--control-lg` | 40px | Main actions: Shuffle play, the player's Play |
+| `--control-lg` | 40px | Main actions: Shuffle play, the player's Play, the Play over an album card's cover |
 | — | 56px | The round Play of an album or playlist header only |
 
 - **Text button** (any `<button>` without a class, `.primary`, `.danger`): `--control-md` high, 14px side padding,
@@ -95,6 +95,12 @@ page title is the one exception).
 
 - Radius: `--radius-sm` (6px) rows, inputs, small surfaces; `--radius-md` (10px) nav items, cards, panels, dialogs;
   `--radius-pill` buttons, chips and the search field. Covers: 4px in rows, 8px on cards, 10px in headers.
+- Cards (albums, artists, playlists): on hover a `--row-hover` background with `--radius-md`, drawn 8px outside
+  the card so the grid doesn't move. An album card's round Play (accent fill) sits 8px from the cover's bottom right.
+- Song rows and the queue: the Play / Pause / lock button covers the song's cover, on a dark scrim with a white icon
+  (the one place white is drawn on a fixed dark color, so it reads on any cover). One click on a row plays it.
+- Settings: each group is its `h2` and a card (`--surface`, `--border`, `--radius-md`); rows inside have 16px side
+  padding and a `--border` line under each but the last, across the card's full width.
 - Spacing steps: 4, 8, 12, 16, 24, 32px. Gaps between buttons in a row: 8px.
 - Page side padding: 32px (`--page-x`), 16px on phones.
 

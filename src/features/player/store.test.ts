@@ -1458,3 +1458,42 @@ describe('REQ-PLAY-016: queue as one list', () => {
     expect(settings.get('session')).toEqual({ list: ['a', 'c', 'b'], positions: [0, 1, 2], index: 0 })
   })
 })
+
+describe('REQ-PLAY-017: remember where the queue was started', () => {
+  it('playList() sets the origin, or clears it when none is given', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    expect(store.getState().origin).toBeNull()
+    await store.getState().playList(['a', 'b'], 0, 'album:x')
+    expect(store.getState().origin).toBe('album:x')
+    await store.getState().playList(['c'], 0)
+    expect(store.getState().origin).toBeNull()
+  })
+
+  it('keeps the origin while the queue is added to, reordered, shuffled or moved through', async () => {
+    const { store } = setup(songs())
+    await store.getState().init()
+    await store.getState().playList(['a', 'b'], 0, 'album:x')
+    store.getState().addToQueue(['c'])
+    store.getState().playNext(['c'])
+    store.getState().moveInQueue(1, 2)
+    store.getState().toggleShuffle()
+    await store.getState().next()
+    expect(store.getState().origin).toBe('album:x')
+  })
+
+  it('is saved with the session and comes back with it; an older session has none', async () => {
+    const first = setup(songs())
+    await first.store.getState().init()
+    await first.store.getState().playList(['a', 'b'], 0, 'album:x')
+    expect(first.settings.get('session')).toMatchObject({ origin: 'album:x' })
+
+    const again = setup(songs(), Object.fromEntries(first.settings))
+    await again.store.getState().init()
+    expect(again.store.getState().origin).toBe('album:x')
+
+    const old = setup(songs(), { session: { list: ['a'], positions: [0], index: 0 } })
+    await old.store.getState().init()
+    expect(old.store.getState().origin).toBeNull()
+  })
+})
